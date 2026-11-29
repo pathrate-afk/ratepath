@@ -141,7 +141,7 @@ const state = {
       return "board";
     }
   })(),
-  amount: "100",
+  amount: "1",
   baseAssetId: "USD",
   targetAssetId: resolveInitialLang() === "ar" ? "SYP" : "EUR",
   selectedChartAssetId: "XAU_OZ",

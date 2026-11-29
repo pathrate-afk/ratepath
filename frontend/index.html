@@ -55,8 +55,8 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=swap" rel="stylesheet" /></noscript>
 
   <!-- Production Tailwind CSS (pre-built & minified via `tools/tailwind.config.cjs`, zero runtime JIT) -->
-  <link rel="stylesheet" href="./styles/tailwind.min.css?v=24" />
-  <link rel="stylesheet" href="./styles/terminal.css?v=24" />
+  <link rel="stylesheet" href="./styles/tailwind.min.css?v=25" />
+  <link rel="stylesheet" href="./styles/terminal.css?v=25" />
 
   <!-- Telegram Mini App SDK is lazy-loaded conditionally by app.js only inside Telegram WebView -->
 
@@ -195,33 +195,7 @@
   <!-- ===================================================================== -->
   <!-- ADAPTIVE TERMINAL (MOBILE <768 | TABLET 768-1023 | DESKTOP >=1024)    -->
   <!-- ===================================================================== -->
-  <main class="w-full max-w-[1600px] mx-auto px-2.5 sm:px-4 md:px-5 xl:px-6 2xl:px-8 pt-3 sm:pt-4 lg:pt-5 space-y-4 lg:space-y-5">
-    <!-- Compact Breaking Headlines Ticker Bar -->
-    <section id="top-breaking-news-bar" aria-label="Breaking Market Headlines"
-      class="rp-surface-card p-2 sm:p-2.5 rounded-2xl space-y-1.5 min-h-[122px] sm:min-h-[84px]">
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-500/20 text-rose-300 border border-rose-500/40 shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span>
-            <span data-i18n="breakingBarBadge">LIVE NEWS</span>
-          </span>
-          <span class="text-xs font-bold text-slate-200 truncate" data-i18n="breakingBarTitle">
-            Breaking Headlines — Tap any title to read full details below
-          </span>
-        </div>
-        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-          <span id="top-usdt-flow-pill" class="hidden px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-950 border border-slate-700 text-slate-200" dir="ltr"></span>
-          <button id="btn-jump-all-news" type="button"
-            class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap"
-            data-i18n="breakingBarReadAll">
-            Full Details ↓
-          </button>
-        </div>
-      </div>
-      <div id="top-breaking-headlines-strip" class="rp-ticker-strip flex items-center gap-2 overflow-x-auto pb-0.5">
-        <!-- Populated dynamically every 10m from /api/live-news -->
-      </div>
-    </section>
+  <main class="w-full max-w-[1600px] mx-auto px-3 sm:px-4 md:px-5 xl:px-6 2xl:px-8 pt-4 sm:pt-5 lg:pt-6 space-y-5 lg:space-y-6">
 
     <!-- =================================================================== -->
     <!-- ROW 1 (ABOVE THE FOLD): LIVE RATES BOARD (8/12) + MARKET NEWS (4/12)-->
@@ -278,7 +252,7 @@
               <button type="button" data-ws-filter="gold" class="ws-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-colors" data-i18n="filterGold">Gold &amp; Silver</button>
               <button type="button" data-ws-filter="crypto" class="ws-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-colors" data-i18n="filterCrypto">Crypto</button>
             </div>
-            <span id="catalog-coverage-badge" class="text-[11px] font-medium text-slate-400">
+            <span id="catalog-coverage-badge" class="hidden sm:inline text-[11px] font-medium text-slate-400">
               155+ FX • SYP • Gold/Silver • CMC 300+
             </span>
           </div>
@@ -330,10 +304,13 @@
               Live global macro, USD, Gold &amp; Crypto pulse — updated hourly
             </p>
           </div>
-          <button id="btn-refresh-live-news" type="button" aria-label="Refresh live news"
-            class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-colors shrink-0">
-            ↻
-          </button>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="top-usdt-flow-pill" class="hidden px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-950 border border-slate-700 text-slate-200" dir="ltr"></span>
+            <button id="btn-refresh-live-news" type="button" aria-label="Refresh live news"
+              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-colors shrink-0">
+              ↻
+            </button>
+          </div>
         </div>
 
         <div class="h-[455px] max-h-[455px] overflow-y-auto rp-thin-scroll space-y-3 pe-0.5">
@@ -379,7 +356,7 @@
                     inputmode="decimal"
                     autocomplete="off"
                     dir="ltr"
-                    value="100"
+                    value="1"
                     class="w-full h-12 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700/90 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/25 outline-none text-lg sm:text-xl font-extrabold font-mono text-white tabular-nums transition-all"
                   />
                 </div>
@@ -464,7 +441,7 @@
             <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800/90 space-y-2">
               <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="text-slate-400" data-i18n="usdValuePrefix">USD Value:</span>
-                <strong id="usd-equivalent-readout" class="font-mono text-amber-300 font-extrabold tabular-nums" dir="ltr">$100.00 USD</strong>
+                <strong id="usd-equivalent-readout" class="font-mono text-amber-300 font-extrabold tabular-nums" dir="ltr">$1.00 USD</strong>
               </div>
               <div id="converter-range-meter" class="space-y-1">
                 <div class="flex items-center justify-between text-[10px] font-mono text-slate-400" dir="ltr">
@@ -1182,7 +1159,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <div class="sm:col-span-5 relative">
-              <input id="detail-conv-amount" type="text" inputmode="decimal" autocomplete="off" dir="ltr" value="100"
+              <input id="detail-conv-amount" type="text" inputmode="decimal" autocomplete="off" dir="ltr" value="1"
                 class="w-full h-11 px-3.5 pe-14 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 outline-none text-base font-extrabold font-mono text-white tabular-nums" />
               <span id="detail-conv-source-code" class="absolute end-3 top-1/2 -translate-y-1/2 text-xs font-mono font-extrabold text-amber-300" dir="ltr">USD</span>
             </div>
@@ -1299,6 +1276,6 @@
   </div>
 
   <!-- Modular Vanilla JS Entry Point -->
-  <script type="module" src="./js/app.js?v=24"></script>
+  <script type="module" src="./js/app.js?v=25"></script>
 </body>
 </html>

@@ -324,16 +324,16 @@ def test_monetization_config_100_usd_default_and_cloud_files() -> None:
         manifest_text = (frontend_dir / "manifest.json").read_text(encoding="utf-8")
         assert "./logo.png" in manifest_text
 
-    # 2. Wired into app.js & index.html + strict `100 USD` initial default + dynamic EN/AR binding
+    # 2. Wired into app.js & index.html + strict `1 USD` initial default + dynamic EN/AR binding
     assert 'from "../monetization.config.js"' in app_js
-    assert 'amount: "100"' in app_js
+    assert 'amount: "1"' in app_js
     assert 'baseAssetId: "USD"' in app_js
     assert "applyLanguageAwareTelegramLinks" in app_js
     assert "publicChannelAr" in app_js and "vipChannelAr" in app_js
     assert "publicChannelEn" in app_js and "vipChannelEn" in app_js
     assert 'urlLang === "ar"' in app_js and 'path === "/ar"' in app_js
-    assert 'value="100"' in index_html
-    assert "$100.00 USD" in index_html
+    assert 'value="1"' in index_html
+    assert "$1.00 USD" in index_html
     assert "nowpayments-vip-link" in index_html
     assert 'data-tg-channel="vip"' in index_html
     assert 'data-tg-channel="public"' in index_html

@@ -78,7 +78,7 @@ export function createAssetDetailController({
     activeTf: "1d",
     loading: false,
     data: null,
-    convAmount: "100",
+    convAmount: "1",
     convTargetId: "USD",
     convSwapped: false,
     cache: new Map(),
@@ -139,7 +139,7 @@ export function createAssetDetailController({
     detailState.open = true;
     detailState.assetId = asset.id;
     detailState.activeTf = "1d";
-    detailState.convAmount = asset.category === "fiat" ? "100" : "1";
+    detailState.convAmount = "1";
     detailState.convTargetId = defaultTargetFor(asset.id);
     detailState.convSwapped = false;
 

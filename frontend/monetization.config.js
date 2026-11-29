@@ -31,7 +31,7 @@ export const FEATURE_FLAGS = {
   showFundingSpreads: true,
   showQuantRadar: true,
   showLiveNews: true,
-  showBreakingBar: true,
+  showBreakingBar: false,
   showPersonalBot: true,
   showPartnersShelf: true,
   showCloudSync: true,        // Automatically hidden if SUPABASE_URL or SUPABASE_ANON_KEY is empty
