@@ -210,36 +210,63 @@ export function createQuantAndBotController({
         .join("");
     }
 
-    // 2. Full Hourly News Details Cards below inside `#news-panel`
+    // 2. Full Hourly News Details Cards inside `#news-panel` (with clean SVG category visual thumbnails)
+    const thumbSvgFor = (cat) => {
+      if (cat === "crypto") {
+        return `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-amber-500/25 to-emerald-500/20 border border-amber-400/30 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-6 h-6 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>`;
+      }
+      if (cat === "whale") {
+        return `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-500/25 to-indigo-500/20 border border-sky-400/30 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-6 h-6 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z"/></svg>
+        </div>`;
+      }
+      if (cat === "corporate") {
+        return `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-emerald-500/25 to-teal-500/20 border border-emerald-400/30 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-6 h-6 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18L9 11.25l4.306 4.307a11.95 11.95 0 015.814-5.519l2.74-1.22m0 0l-5.94-2.28m5.94 2.28l-2.28 5.941"/></svg>
+        </div>`;
+      }
+      return `<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-slate-700/60 to-sky-500/20 border border-slate-600/50 flex items-center justify-center shrink-0" aria-hidden="true">
+        <svg class="w-6 h-6 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21a9.004 9.004 0 008.716-6.747M12 21a9.004 9.004 0 01-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 017.843 4.582M12 3a8.997 8.997 0 00-7.843 4.582"/></svg>
+      </div>`;
+    };
+
     if (listEl) {
+      fallbackNewsEl?.classList.add("hidden");
       listEl.innerHTML = data.items
         .map((item) => {
           const cm = catMeta(item.category);
-          const pubShort = String(item.published_at || "").slice(0, 16).replace("T", " ") + " UTC";
+          const pubShort = String(item.published_at || "").slice(11, 16) + " UTC";
           const hasSeparateSummary = item.summary && item.summary.trim() !== item.title.trim();
           return `
-            <article id="news-card-${esc(item.id)}" class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800/90 hover:border-amber-400/35 transition-all space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${cm.cls}">
-                    ${cm.icon} ${esc(cm.label)}
-                  </span>
-                  ${arrowHtml(item.direction)}
-                  <a href="${safeUrl(item.url)}" target="_blank" rel="noopener noreferrer"
-                    class="font-bold text-amber-300 hover:text-amber-200 underline decoration-amber-500/40">
-                    ${esc(item.source)} ↗
-                  </a>
+            <article id="news-card-${esc(item.id)}" class="p-3 rounded-xl bg-slate-950/75 border border-slate-800/85 hover:border-emerald-400/40 transition-all">
+              <div class="flex items-start gap-3">
+                ${thumbSvgFor(item.category)}
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="flex flex-wrap items-center justify-between gap-1.5 text-[11px]">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold border ${cm.cls}">
+                        ${esc(cm.label)}
+                      </span>
+                      ${arrowHtml(item.direction)}
+                      <a href="${safeUrl(item.url)}" target="_blank" rel="noopener noreferrer"
+                        class="font-bold text-amber-300 hover:text-amber-200 truncate">
+                        ${esc(item.source)} ↗
+                      </a>
+                    </div>
+                    <span class="text-[10px] text-slate-400 font-mono shrink-0" dir="ltr">${esc(pubShort)}</span>
+                  </div>
+                  <h3 class="text-xs font-bold text-white leading-snug line-clamp-2">
+                    ${esc(item.title)}
+                  </h3>
+                  ${
+                    hasSeparateSummary
+                      ? `<p class="text-[11px] text-slate-300 leading-snug line-clamp-1">${esc(item.summary)}</p>`
+                      : ""
+                  }
                 </div>
-                <span class="text-[10px] text-slate-400 font-mono" dir="ltr">${esc(pubShort)}</span>
               </div>
-              <h3 class="text-xs sm:text-sm font-extrabold text-white leading-snug">
-                ${esc(item.title)}
-              </h3>
-              ${
-                hasSeparateSummary
-                  ? `<p class="text-xs text-slate-300 leading-relaxed">${esc(item.summary)}</p>`
-                  : ""
-              }
             </article>
           `;
         })
@@ -1239,8 +1266,10 @@ export function createQuantAndBotController({
       renderLiveBreakingNews();
       renderPersonalBotHub();
       renderBotsAffiliateShelf();
-      fetchQuantSignals();
-      fetchLiveHourlyNews();
+      setTimeout(() => {
+        fetchQuantSignals();
+        fetchLiveHourlyNews();
+      }, 60);
       setInterval(() => fetchLiveHourlyNews(), 600000);
     },
     renderAll() {

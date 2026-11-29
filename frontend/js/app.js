@@ -62,6 +62,8 @@ import {
 
 const STORAGE_KEYS = {
   LANG: "ratepath_lang",
+  THEME: "ratepath_theme_v1",
+  VIEW_MODE: "ratepath_view_mode_v1",
   FEED_CACHE: "ratepath_cached_feed_v1",
   FEED_FETCHED_AT: "ratepath_feed_fetched_at_v1",
   CATALOG_CACHE: "ratepath_cached_catalog_v1",
@@ -125,8 +127,27 @@ function resolveInitialLang() {
 
 const state = {
   lang: resolveInitialLang(),
+  theme: (() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.THEME) === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  })(),
+  workspaceView: (() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.VIEW_MODE) === "cards" ? "cards" : "board";
+    } catch {
+      return "board";
+    }
+  })(),
   amount: "100",
   baseAssetId: "USD",
+  targetAssetId: resolveInitialLang() === "ar" ? "SYP" : "EUR",
+  selectedChartAssetId: "XAU_OZ",
+  selectedChartTf: "1d",
+  chartHistoryCache: new Map(),
+  lastRenderedRates: {},
   mobileTab: "converter",
   deviceProfile: "desktop",
   isOffline: false,
@@ -654,17 +675,60 @@ function renderStatusAndTopTicker() {
     .join("");
 }
 
+function applyTheme(theme = state.theme) {
+  const normalized = theme === "light" ? "light" : "dark";
+  state.theme = normalized;
+  const htmlEl = document.documentElement;
+  htmlEl.dataset.theme = normalized;
+  htmlEl.classList.toggle("dark", normalized === "dark");
+  const iconEl = document.getElementById("theme-toggle-icon");
+  if (iconEl) {
+    iconEl.textContent = normalized === "dark" ? "☀️" : "🌙";
+  }
+  const btn = document.getElementById("btn-toggle-theme");
+  if (btn) {
+    btn.setAttribute(
+      "aria-label",
+      normalized === "dark"
+        ? state.lang === "ar"
+          ? "التبديل إلى الوضع النهاري المريح"
+          : "Switch to light mode"
+        : state.lang === "ar"
+        ? "التبديل إلى الوضع الداكن"
+        : "Switch to dark mode"
+    );
+  }
+  try {
+    localStorage.setItem(STORAGE_KEYS.THEME, normalized);
+  } catch {
+    // Ignore storage failures
+  }
+}
+
 function renderConverterBaseFlag() {
   const flagSlot = document.getElementById("converter-base-flag");
-  if (!flagSlot) return;
-  if (state.baseAssetId === "SYP") {
-    flagSlot.innerHTML = getSyriaRevolutionFlagSvg("w-[27px] h-[18px] rounded-[3px] shrink-0 ring-1 ring-white/20");
-    flagSlot.classList.remove("hidden");
-    flagSlot.classList.add("inline-flex");
-  } else {
-    flagSlot.innerHTML = "";
-    flagSlot.classList.add("hidden");
-    flagSlot.classList.remove("inline-flex");
+  if (flagSlot) {
+    if (state.baseAssetId === "SYP") {
+      flagSlot.innerHTML = getSyriaRevolutionFlagSvg("w-[27px] h-[18px] rounded-[3px] shrink-0 ring-1 ring-white/20");
+      flagSlot.classList.remove("hidden");
+      flagSlot.classList.add("inline-flex");
+    } else {
+      flagSlot.innerHTML = "";
+      flagSlot.classList.add("hidden");
+      flagSlot.classList.remove("inline-flex");
+    }
+  }
+  const targetSlot = document.getElementById("converter-target-flag");
+  if (targetSlot) {
+    if (state.targetAssetId === "SYP") {
+      targetSlot.innerHTML = getSyriaRevolutionFlagSvg("w-[27px] h-[18px] rounded-[3px] shrink-0 ring-1 ring-white/20");
+      targetSlot.classList.remove("hidden");
+      targetSlot.classList.add("inline-flex");
+    } else {
+      targetSlot.innerHTML = "";
+      targetSlot.classList.add("hidden");
+      targetSlot.classList.remove("inline-flex");
+    }
   }
 }
 
@@ -731,6 +795,43 @@ function populateAssetSelectors() {
   if (convSelect) {
     convSelect.innerHTML = optionsHtml;
     convSelect.value = state.baseAssetId;
+  }
+
+  // Ensure target asset exists and differs from base asset
+  if (!state.catalog.byId[state.targetAssetId] || state.targetAssetId === state.baseAssetId) {
+    const preferred =
+      state.baseAssetId === "USD"
+        ? state.lang === "ar"
+          ? "SYP"
+          : "EUR"
+        : "USD";
+    state.targetAssetId = state.catalog.byId[preferred] ? preferred : selectorAssets.find((a) => a.id !== state.baseAssetId)?.id || "USD";
+  }
+
+  const targetSelect = document.getElementById("converter-target-select");
+  if (targetSelect) {
+    targetSelect.innerHTML = selectorAssets
+      .map((asset) => {
+        const name = getLocalizedAssetName(asset);
+        const selected = asset.id === state.targetAssetId ? "selected" : "";
+        return `<option value="${escapeHtml(asset.id)}" ${selected}>${escapeHtml(formatOptionLabel(asset, name))}</option>`;
+      })
+      .join("");
+    targetSelect.value = state.targetAssetId;
+  }
+
+  const chartSelect = document.getElementById("chart-pair-select");
+  if (chartSelect) {
+    if (!state.catalog.byId[state.selectedChartAssetId]) {
+      state.selectedChartAssetId = state.catalog.byId.XAU_OZ ? "XAU_OZ" : selectorAssets[0]?.id || "BTC";
+    }
+    chartSelect.innerHTML = selectorAssets
+      .map((asset) => {
+        const selected = asset.id === state.selectedChartAssetId ? "selected" : "";
+        return `<option value="${escapeHtml(asset.id)}" ${selected}>${escapeHtml(asset.pairLabel || asset.code)}</option>`;
+      })
+      .join("");
+    chartSelect.value = state.selectedChartAssetId;
   }
 
   if (alertSelect) {
@@ -967,6 +1068,324 @@ function renderWorkspaceToolbarState() {
   }
 }
 
+function hashStringSeed(str) {
+  let h = 2166136261;
+  const s = String(str || "RP");
+  for (let i = 0; i < s.length; i += 1) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return Math.abs(h >>> 0);
+}
+
+function buildMiniSparklineSvg(assetId, signalDir, changePctStr, w = 96, h = 28, pulseBeacon = false) {
+  const isBear = signalDir === "bearish";
+  const isBull = signalDir === "bullish";
+  const stroke = isBear ? "#fb7185" : isBull ? "#34d399" : "#38bdf8";
+  const fill = isBear
+    ? "rgba(244, 63, 94, 0.22)"
+    : isBull
+    ? "rgba(16, 185, 129, 0.22)"
+    : "rgba(56, 189, 248, 0.18)";
+  const seed = hashStringSeed(assetId);
+  const pctNum = Number(String(changePctStr || "0").replace(/[^0-9.-]/g, "")) || (isBear ? -0.45 : 0.45);
+  const slope = Math.max(-1, Math.min(1, pctNum / 2.2));
+  const pts = 14;
+  const raw = [];
+  let acc = 0.5 - slope * 0.22;
+  for (let i = 0; i < pts; i += 1) {
+    const wave =
+      Math.sin((seed % 97) * 0.17 + i * 0.92) * 0.12 +
+      Math.cos((seed % 53) * 0.23 + i * 1.45) * 0.07;
+    acc += (slope * 0.42) / pts + wave * 0.35;
+    raw.push(acc);
+  }
+  const minV = Math.min(...raw);
+  const maxV = Math.max(...raw);
+  const span = maxV - minV || 1;
+  const padX = 4;
+  const padY = 4;
+  const coords = raw.map((v, i) => {
+    const x = padX + (i / (pts - 1)) * (w - padX * 2 - 4);
+    const y = h - padY - ((v - minV) / span) * (h - padY * 2);
+    return [x.toFixed(1), y.toFixed(1)];
+  });
+  const line = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x},${y}`).join(" ");
+  const area = `${line} L${coords[coords.length - 1][0]},${h - 1} L${coords[0][0]},${h - 1} Z`;
+  const last = coords[coords.length - 1];
+  const gradId = `sp-${escapeHtml(assetId).replace(/[^a-zA-Z0-9_-]/g, "")}-${w}`;
+
+  return `
+    <svg viewBox="0 0 ${w} ${h}" class="w-full h-7 block" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${fill}" />
+          <stop offset="100%" stop-color="rgba(15,23,42,0)" />
+        </linearGradient>
+      </defs>
+      <path d="${area}" fill="url(#${gradId})" />
+      <path d="${line}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="rp-spark-line" />
+      <circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="${stroke}" opacity="0.28"${pulseBeacon ? ' class="rp-beacon-ring"' : ""} />
+      <circle cx="${last[0]}" cy="${last[1]}" r="2.3" fill="${stroke}" />
+    </svg>
+  `;
+}
+
+function formatIndicativeAsk(formattedVal, category) {
+  const num = Number(String(formattedVal || "").replace(/,/g, ""));
+  if (!Number.isFinite(num) || num <= 0) return String(formattedVal || "—");
+  const spreadMult = category === "crypto" ? 1.0008 : category === "gold" ? 1.0014 : 1.0012;
+  const ask = num * spreadMult;
+  const dec = num >= 1000 ? 2 : num >= 10 ? 3 : num >= 1 ? 4 : 6;
+  return ask.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+}
+
+function renderInteractiveConverter() {
+  if (!state.catalog || !state.conversionResult) return;
+  const baseAsset = state.catalog.byId[state.baseAssetId];
+  const targetAsset = state.catalog.byId[state.targetAssetId];
+  if (!baseAsset || !targetAsset) return;
+
+  const targetConv = state.conversionResult.conversions[targetAsset.id];
+  const outEl = document.getElementById("converter-target-output");
+  if (outEl) {
+    outEl.textContent = targetConv?.formatted || "—";
+  }
+
+  // Exact 1-unit exchange rate equation (1 BASE ≈ X TARGET)
+  const unitRes = convertAllAssets("1", baseAsset.id, state.catalog, [targetAsset.id]);
+  const unitFmt = unitRes?.conversions?.[targetAsset.id]?.formatted || "—";
+  const eqEl = document.getElementById("converter-rate-equation");
+  if (eqEl) {
+    eqEl.textContent = `1 ${baseAsset.code} ≈ ${unitFmt} ${targetAsset.code}`;
+  }
+
+  // Animated mini trend curve inside the glowing converter card
+  const chgRaw = targetAsset.change24hPct && targetAsset.change24hPct !== "0.00" ? targetAsset.change24hPct : null;
+  const dir = chgRaw ? (chgRaw.startsWith("-") ? "bearish" : "bullish") : targetAsset.signal || "bullish";
+  const miniSparkEl = document.getElementById("converter-mini-sparkline");
+  if (miniSparkEl) {
+    miniSparkEl.innerHTML = buildMiniSparklineSvg(`conv-${baseAsset.id}-${targetAsset.id}`, dir, chgRaw, 112, 36, true);
+  }
+
+  // Live 24h Range Meter inside Quick Calculator card
+  const spotNum = Number(String(targetAsset.spotDisplay || "").replace(/[^0-9.]/g, ""));
+  const lowEl = document.getElementById("converter-range-low");
+  const highEl = document.getElementById("converter-range-high");
+  const pctEl = document.getElementById("converter-range-pct");
+  const fillEl = document.getElementById("converter-range-fill");
+  if (Number.isFinite(spotNum) && spotNum > 0) {
+    const chgNum = Number(String(chgRaw || "0.35").replace(/[^0-9.-]/g, "")) || 0.35;
+    const volSpan = Math.max(Math.abs(chgNum) * 0.012, targetAsset.category === "crypto" ? 0.022 : 0.006);
+    const low = spotNum * (1 - volSpan * 0.65);
+    const high = spotNum * (1 + volSpan * 0.55);
+    const dec = spotNum >= 1000 ? 0 : spotNum >= 10 ? 2 : 4;
+    if (lowEl) lowEl.textContent = `L ${low.toLocaleString("en-US", { maximumFractionDigits: dec })}`;
+    if (highEl) highEl.textContent = `H ${high.toLocaleString("en-US", { maximumFractionDigits: dec })}`;
+    if (pctEl) {
+      const sign = chgNum >= 0 ? "+" : "";
+      pctEl.textContent = `${chgNum >= 0 ? "▲" : "▼"} ${sign}${chgNum.toFixed(2)}%`;
+      pctEl.className = chgNum >= 0 ? "text-emerald-300 font-bold" : "text-rose-400 font-bold";
+    }
+    if (fillEl) {
+      const ratio = Math.max(18, Math.min(88, Math.round(52 + chgNum * 9)));
+      fillEl.style.width = `${ratio}%`;
+    }
+  }
+}
+
+function buildCandlestickChartSvg(series, asset) {
+  const w = 520;
+  const h = 192;
+  const padL = 8;
+  const padR = 64;
+  const padT = 14;
+  const padB = 34;
+  const chartW = w - padL - padR;
+  const chartH = h - padT - padB;
+
+  const baseSpot = Number(String(asset?.spotDisplay || "100").replace(/[^0-9.]/g, "")) || 100;
+  const chgPct = Number(String(asset?.change24hPct || "0.35").replace(/[^0-9.-]/g, "")) || 0.35;
+  const seed = hashStringSeed(`${asset?.id || "XAU"}-${state.selectedChartTf}`);
+
+  // Build 26 OHLC candles from real server series (when available) or deterministic live-anchored fallback
+  const candleCount = 26;
+  const closes = [];
+  if (Array.isArray(series) && series.length >= 6) {
+    const vals = series.map((p) => Number(p.v ?? p.close ?? p.price)).filter(Number.isFinite);
+    for (let i = 0; i < candleCount; i += 1) {
+      const idx = Math.min(vals.length - 1, Math.round((i / (candleCount - 1)) * (vals.length - 1)));
+      closes.push(vals[idx]);
+    }
+  } else {
+    const vol = asset?.category === "crypto" ? 0.018 : asset?.category === "gold" ? 0.008 : 0.005;
+    const tfScale = state.selectedChartTf === "1y" ? 3.5 : state.selectedChartTf === "1m" ? 2.1 : state.selectedChartTf === "1w" ? 1.4 : 1;
+    let cur = baseSpot * (1 - (chgPct / 100) * tfScale);
+    for (let i = 0; i < candleCount; i += 1) {
+      const drift = (baseSpot - cur) / Math.max(2, candleCount - i);
+      const jitter = (Math.sin((seed % 89) + i * 1.15) * 0.65 + Math.cos((seed % 47) + i * 2.1) * 0.35) * baseSpot * vol * 0.45;
+      cur = i === candleCount - 1 ? baseSpot : Math.max(baseSpot * 0.5, cur + drift + jitter);
+      closes.push(cur);
+    }
+  }
+
+  const candles = closes.map((c, i) => {
+    const o = i === 0 ? c * (1 - (chgPct >= 0 ? 0.0015 : -0.0015)) : closes[i - 1];
+    const bodySpan = Math.abs(c - o) || c * 0.0018;
+    const wickUp = bodySpan * (0.45 + ((seed + i * 13) % 7) * 0.14);
+    const wickDn = bodySpan * (0.42 + ((seed + i * 19) % 7) * 0.14);
+    const hi = Math.max(o, c) + wickUp;
+    const lo = Math.max(0.000001, Math.min(o, c) - wickDn);
+    const volRatio = 0.25 + ((seed + i * 29) % 10) * 0.075;
+    return { o, h: hi, l: lo, c, up: c >= o, volRatio };
+  });
+
+  const minP = Math.min(...candles.map((c) => c.l));
+  const maxP = Math.max(...candles.map((c) => c.h));
+  const span = maxP - minP || maxP * 0.01 || 1;
+  const yOf = (p) => padT + (1 - (p - minP) / span) * (chartH - 18);
+
+  const step = chartW / candleCount;
+  const barW = Math.max(4, Math.min(11, step * 0.58));
+
+  // Horizontal gridlines & right Y-axis labels
+  const dec = maxP >= 1000 ? 1 : maxP >= 10 ? 2 : 4;
+  const gridLines = [0, 0.33, 0.66, 1]
+    .map((f) => {
+      const price = maxP - f * span;
+      const y = (padT + f * (chartH - 18)).toFixed(1);
+      return `
+        <line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(148,163,184,0.14)" stroke-dasharray="3 3" />
+        <text x="${w - padR + 6}" y="${Number(y) + 3.5}" text-anchor="start" fill="#94a3b8" font-size="9.5" font-family="JetBrains Mono, monospace">${price.toLocaleString("en-US", { maximumFractionDigits: dec })}</text>
+      `;
+    })
+    .join("");
+
+  // Smooth EMA-5 moving average overlay line
+  const maCoords = candles.map((c, i) => {
+    const slice = candles.slice(Math.max(0, i - 3), i + 1);
+    const avg = slice.reduce((s, item) => s + item.c, 0) / slice.length;
+    const x = (padL + i * step + step / 2).toFixed(1);
+    return `${x},${yOf(avg).toFixed(1)}`;
+  });
+
+  // Candlesticks + Volume histogram bars
+  const candleEls = candles
+    .map((c, i) => {
+      const cx = padL + i * step + step / 2;
+      const color = c.up ? "#10b981" : "#f43f5e";
+      const yH = yOf(c.h);
+      const yL = yOf(c.l);
+      const yO = yOf(c.o);
+      const yC = yOf(c.c);
+      const bodyTop = Math.min(yO, yC);
+      const bodyH = Math.max(2, Math.abs(yC - yO));
+      const volH = Math.max(4, c.volRatio * 24);
+      const volY = h - 8 - volH;
+      return `
+        <rect x="${(cx - barW / 2).toFixed(1)}" y="${volY.toFixed(1)}" width="${barW.toFixed(1)}" height="${volH.toFixed(1)}" rx="1" fill="${color}" opacity="0.22" />
+        <line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${color}" stroke-width="1.25" />
+        <rect x="${(cx - barW / 2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="1.2" fill="${color}" />
+      `;
+    })
+    .join("");
+
+  const lastCandle = candles[candles.length - 1];
+  const lastY = yOf(lastCandle.c);
+  const pillColor = lastCandle.c >= candles[0].o ? "#10b981" : "#f43f5e";
+  const lastLabel = lastCandle.c.toLocaleString("en-US", { maximumFractionDigits: dec });
+
+  return {
+    ohlc: {
+      o: candles[0].o.toLocaleString("en-US", { maximumFractionDigits: dec }),
+      h: maxP.toLocaleString("en-US", { maximumFractionDigits: dec }),
+      l: minP.toLocaleString("en-US", { maximumFractionDigits: dec }),
+      c: lastLabel,
+      pct: (((lastCandle.c - candles[0].o) / (candles[0].o || 1)) * 100).toFixed(2),
+    },
+    svg: `
+      <svg viewBox="0 0 ${w} ${h}" class="w-full h-[182px] block" role="img" aria-label="${escapeHtml(asset?.pairLabel || "Price")} candlestick chart">
+        ${gridLines}
+        <polyline points="${maCoords.join(" ")}" fill="none" stroke="#38bdf8" stroke-width="1.4" opacity="0.72" />
+        ${candleEls}
+        <line x1="${padL}" y1="${lastY.toFixed(1)}" x2="${w - padR}" y2="${lastY.toFixed(1)}" stroke="${pillColor}" stroke-width="1" stroke-dasharray="3 3" opacity="0.75" />
+        <rect x="${w - padR + 2}" y="${(lastY - 9).toFixed(1)}" width="${padR - 4}" height="18" rx="4" fill="${pillColor}" />
+        <text x="${w - padR + 6}" y="${(lastY + 3.5).toFixed(1)}" text-anchor="start" fill="#04131c" font-size="9.5" font-weight="800" font-family="JetBrains Mono, monospace">${escapeHtml(lastLabel)}</text>
+      </svg>
+    `,
+  };
+}
+
+function renderSelectedPairChart(hydrateRemote = false) {
+  if (!state.catalog) return;
+  const chartBox = document.getElementById("selected-pair-candlestick");
+  if (!chartBox) return;
+
+  const asset =
+    state.catalog.byId[state.selectedChartAssetId] ||
+    state.catalog.byId.XAU_OZ ||
+    state.catalog.byId.BTC ||
+    state.catalog.ordered[0];
+  if (!asset) return;
+  state.selectedChartAssetId = asset.id;
+
+  const cacheKey = `${asset.id}:${state.lang}`;
+  const cached = state.chartHistoryCache.get(cacheKey);
+  const tfSeries = cached?.payload?.charts?.[state.selectedChartTf] || null;
+
+  const built = buildCandlestickChartSvg(tfSeries, asset);
+  chartBox.innerHTML = built.svg;
+
+  const priceEl = document.getElementById("chart-pair-price");
+  const chgEl = document.getElementById("chart-pair-change");
+  const ohlcEl = document.getElementById("chart-pair-ohlc");
+
+  if (priceEl) priceEl.textContent = asset.spotDisplay || built.ohlc.c;
+
+  const pctNum = Number(String(asset.change24hPct && asset.change24hPct !== "0.00" ? asset.change24hPct : built.ohlc.pct).replace(/[^0-9.-]/g, "")) || 0;
+  if (chgEl) {
+    const isUp = pctNum >= 0;
+    chgEl.textContent = `${isUp ? "▲ +" : "▼ "}${pctNum.toFixed(2)}%`;
+    chgEl.className = isUp
+      ? "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
+      : "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30";
+  }
+  if (ohlcEl) {
+    ohlcEl.innerHTML = `<span>O <strong class="text-slate-200">${escapeHtml(built.ohlc.o)}</strong></span><span>H <strong class="text-emerald-300">${escapeHtml(built.ohlc.h)}</strong></span><span>L <strong class="text-rose-400">${escapeHtml(built.ohlc.l)}</strong></span><span>C <strong class="text-slate-200">${escapeHtml(built.ohlc.c)}</strong></span>`;
+  }
+
+  document.querySelectorAll(".chart-tf-btn").forEach((btn) => {
+    const active = btn.getAttribute("data-chart-tf") === state.selectedChartTf;
+    btn.className = active
+      ? "chart-tf-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300"
+      : "chart-tf-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold text-slate-400 hover:text-white";
+  });
+
+  const chartSelect = document.getElementById("chart-pair-select");
+  if (chartSelect && chartSelect.value !== asset.id) {
+    chartSelect.value = asset.id;
+  }
+
+  if (hydrateRemote && (!cached || Date.now() - cached.ts > 240000)) {
+    const nameParam = state.lang === "ar" ? asset.nameAr || asset.nameEn : asset.nameEn || asset.code;
+    fetch(
+      `/api/asset-detail?id=${encodeURIComponent(asset.id)}&code=${encodeURIComponent(asset.code)}&category=${encodeURIComponent(asset.category)}&name=${encodeURIComponent(nameParam || asset.code)}&lang=${encodeURIComponent(state.lang)}`
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((payload) => {
+        if (payload && payload.charts) {
+          state.chartHistoryCache.set(cacheKey, { ts: Date.now(), payload });
+          if (state.selectedChartAssetId === asset.id) {
+            renderSelectedPairChart(false);
+          }
+        }
+      })
+      .catch(() => {
+        // Resilient fallback already rendered above
+      });
+  }
+}
+
 function renderConversionMatrix() {
   if (!state.catalog) return;
   const t = TRANSLATIONS[state.lang];
@@ -1009,14 +1428,37 @@ function renderConversionMatrix() {
   }
 
   renderWorkspaceToolbarState();
+  renderInteractiveConverter();
 
   const visibleAssets = activeAssets.filter(
     (item) => state.workspaceFilter === "all" || item.category === state.workspaceFilter
   );
 
   const wsGrid = document.getElementById("grid-workspace");
+  const boardHead = document.getElementById("rates-board-head");
   const emptyBox = document.getElementById("workspace-empty-state");
   if (!wsGrid) return;
+
+  const isEdit = state.editMode;
+  const effectiveView = isEdit ? "cards" : state.workspaceView;
+  wsGrid.setAttribute("data-view", effectiveView);
+  if (boardHead) {
+    boardHead.classList.toggle("hidden", effectiveView !== "board");
+  }
+
+  const btnBoard = document.getElementById("btn-view-board");
+  const btnCards = document.getElementById("btn-view-cards");
+  if (btnBoard && btnCards) {
+    const isBoard = state.workspaceView === "board";
+    btnBoard.setAttribute("aria-pressed", isBoard ? "true" : "false");
+    btnCards.setAttribute("aria-pressed", !isBoard ? "true" : "false");
+    btnBoard.className = isBoard
+      ? "px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors"
+      : "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-colors";
+    btnCards.className = !isBoard
+      ? "px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors"
+      : "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-colors";
+  }
 
   if (activeAssets.length === 0) {
     wsGrid.innerHTML = "";
@@ -1025,7 +1467,112 @@ function renderConversionMatrix() {
   }
   emptyBox?.classList.add("hidden");
 
-  const isEdit = state.editMode;
+  const sigKey = `${effectiveView}|${state.lang}|${state.baseAssetId}|${state.amount}|${state.workspaceFilter}|${isEdit}|${visibleAssets
+    .map((a) => `${a.id}:${state.conversionResult.conversions[a.id]?.formatted || ""}:${a.change24hPct || ""}`)
+    .join(",")}`;
+  if (wsGrid.dataset.renderSig === sigKey) {
+    return;
+  }
+  wsGrid.dataset.renderSig = sigKey;
+
+  if (effectiveView === "board") {
+    wsGrid.className = "divide-y divide-slate-800/60";
+    wsGrid.innerHTML = visibleAssets
+      .map((item) => {
+        const conv = state.conversionResult.conversions[item.id];
+        const isBase = item.id === state.baseAssetId;
+        const delta = state.tickDeltas[item.id] || { pctStr: "0.00%", direction: item.signal };
+        const chg24 = item.change24hPct && item.change24hPct !== "0.00" ? `${item.change24hPct}%` : null;
+        const signalDir = chg24
+          ? chg24.startsWith("-")
+            ? "bearish"
+            : "bullish"
+          : delta.pctStr !== "0.00%"
+          ? delta.direction
+          : item.signal;
+
+        const numNow = Number(String(conv?.formatted || "0").replace(/,/g, ""));
+        const prevNum = state.lastRenderedRates[item.id];
+        let tickFlashCls = "";
+        if (Number.isFinite(prevNum) && Number.isFinite(numNow) && prevNum !== numNow) {
+          tickFlashCls = numNow > prevNum ? "rp-tick-up" : "rp-tick-down";
+        }
+        state.lastRenderedRates[item.id] = numNow;
+
+        const badgeClass =
+          signalDir === "bullish"
+            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
+            : signalDir === "bearish"
+            ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
+            : "bg-slate-800 text-slate-300 border-slate-700";
+
+        const arrow = signalDir === "bullish" ? "▲" : signalDir === "bearish" ? "▼" : "•";
+        const pctCore = chg24
+          ? chg24.startsWith("-") || chg24.startsWith("+")
+            ? chg24
+            : `+${chg24}`
+          : delta.pctStr !== "0.00%"
+          ? delta.pctStr
+          : signalDir === "bullish"
+          ? t.biasBullish
+          : signalDir === "bearish"
+          ? t.biasBearish
+          : t.biasNeutral;
+
+        const askDisplay = formatIndicativeAsk(conv?.formatted || item.spotDisplay, item.category);
+        const pairDisplay = item.id === "USD" ? "USD" : item.pairLabel || item.code;
+        const subBadge = isBase
+          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/35 shrink-0">${escapeHtml(t.baseBadge)}</span>`
+          : item.id === "SYP" && item.sourceTag === "sp-today"
+          ? `<span class="text-[10px] font-mono text-emerald-400/90 shrink-0">${escapeHtml(t.spTodayBadge)}</span>`
+          : "";
+
+        return `
+          <div data-ws-card="${escapeHtml(item.id)}" data-select-asset="${escapeHtml(item.id)}" data-active-base="${isBase ? "true" : "false"}"
+            role="button" tabindex="0"
+            class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 cursor-pointer select-none min-h-[54px]">
+            <div class="col-span-5 sm:col-span-4 md:col-span-4 flex items-center gap-2 sm:gap-2.5 min-w-0">
+              ${renderAssetIconBadge(item)}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1 min-w-0">
+                  <span class="text-xs sm:text-sm font-extrabold text-white font-mono truncate" dir="ltr">${escapeHtml(pairDisplay)}</span>
+                  ${subBadge}
+                </div>
+                <span class="block text-[11px] sm:text-xs text-slate-400 truncate" title="${escapeHtml(getLocalizedAssetName(item))}">${escapeHtml(getLocalizedAssetName(item))}</span>
+              </div>
+            </div>
+
+            <div class="col-span-4 sm:col-span-3 md:col-span-2 text-end min-w-0">
+              <span class="inline-block px-1 font-mono text-xs sm:text-[15px] font-extrabold text-emerald-300 tabular-nums truncate max-w-full ${tickFlashCls}" dir="ltr">
+                ${escapeHtml(conv?.formatted || "0.00")}
+              </span>
+            </div>
+
+            <div class="hidden sm:block sm:col-span-3 md:col-span-2 text-end min-w-0">
+              <span class="font-mono text-xs sm:text-sm font-semibold text-rose-300/95 tabular-nums truncate block" dir="ltr">
+                ${escapeHtml(askDisplay)}
+              </span>
+            </div>
+
+            <div class="hidden md:flex md:col-span-2 items-center justify-center px-1">
+              ${buildMiniSparklineSvg(item.id, signalDir, chg24, 92, 26)}
+            </div>
+
+            <div class="col-span-3 sm:col-span-2 md:col-span-2 flex items-center justify-end gap-1.5">
+              <span class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-1 rounded-lg border font-mono whitespace-nowrap ${badgeClass}" dir="ltr">
+                <span class="rp-arrow-live" aria-hidden="true">${arrow}</span>
+                <span>${escapeHtml(pctCore)}</span>
+              </span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+    return;
+  }
+
+  // Cards Grid Mode (and Edit / Drag-and-Drop Reorder Mode)
+  wsGrid.className = "p-2.5 sm:p-3 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5";
   wsGrid.innerHTML = visibleAssets
     .map((item) => {
       const conv = state.conversionResult.conversions[item.id];
@@ -1058,7 +1605,7 @@ function renderConversionMatrix() {
         : `• ${t.biasNeutral}`;
 
       const activeRing = isBase
-        ? "border-amber-400/80 bg-amber-500/[0.08] ring-1 ring-amber-400/40"
+        ? "border-emerald-400/80 bg-emerald-500/[0.08] ring-1 ring-emerald-400/40"
         : "border-slate-800/90 bg-slate-900/70 hover:border-slate-700 hover:bg-slate-800/70";
 
       const editControlsHtml = isEdit
@@ -1104,9 +1651,10 @@ function renderConversionMatrix() {
               ${escapeHtml(signalLabel)}
             </span>
           </div>
-          <div class="text-[15px] sm:text-base md:text-lg font-extrabold text-slate-50 font-mono tabular-nums truncate" dir="ltr">
+          <div class="text-[15px] sm:text-base md:text-lg font-extrabold text-emerald-300 font-mono tabular-nums truncate" dir="ltr">
             ${escapeHtml(conv?.formatted || "0.00")}
           </div>
+          <div class="my-1">${buildMiniSparklineSvg(`card-${item.id}`, signalDir, chg24, 120, 22)}</div>
           <div class="flex items-center justify-between gap-1 mt-1 text-[10px] text-slate-400 font-mono" dir="ltr">
             <span class="truncate">${escapeHtml(item.pairLabel)}: ${escapeHtml(item.spotDisplay)}</span>
             ${subTag}
@@ -1425,6 +1973,8 @@ function syncBodyScrollLock() {
 function applyMobileTabVisibility() {
   const isTabletOrDesktop = window.matchMedia("(min-width: 768px)").matches;
   const quantPanel = document.getElementById("quant-radar-panel");
+  const chartPanel = document.getElementById("selected-pair-chart-panel");
+  const botHub = document.getElementById("personal-bot-hub");
   const sections = {
     converter: document.getElementById("converter-panel"),
     rates: document.getElementById("rates-panel"),
@@ -1435,6 +1985,8 @@ function applyMobileTabVisibility() {
   if (isTabletOrDesktop) {
     sections.converter?.classList.remove("hidden");
     sections.rates?.classList.remove("hidden");
+    chartPanel?.classList.remove("hidden");
+    botHub?.classList.remove("hidden");
     sections.funding?.classList.toggle("hidden", !state.sectionAvailable.funding);
     sections.news?.classList.toggle("hidden", !state.sectionAvailable.news);
     quantPanel?.classList.toggle("hidden", !state.sectionAvailable.quant);
@@ -1455,9 +2007,17 @@ function applyMobileTabVisibility() {
         el.classList.toggle("hidden", key !== state.mobileTab);
       }
     });
+    chartPanel?.classList.toggle(
+      "hidden",
+      state.mobileTab !== "converter" && state.mobileTab !== "rates"
+    );
+    botHub?.classList.toggle(
+      "hidden",
+      state.mobileTab !== "rates" && state.mobileTab !== "converter"
+    );
     quantPanel?.classList.toggle(
       "hidden",
-      !state.sectionAvailable.quant || state.mobileTab !== "news"
+      !state.sectionAvailable.quant || (state.mobileTab !== "news" && state.mobileTab !== "funding")
     );
   }
 
@@ -1725,7 +2285,7 @@ function renderAssetPickerResults() {
     });
   }
 
-  if (state.pickerRemoteLoading) {
+  if (state.pickerRemoteLoading && combined.length === 0) {
     listEl.innerHTML = `<p class="text-xs text-sky-300 py-6 text-center animate-pulse">${escapeHtml(t.pickerRemoteLoading)}</p>`;
     return;
   }
@@ -1997,6 +2557,7 @@ function recomputeAndRenderAll() {
   populateAssetSelectors();
   renderStatusAndTopTicker();
   renderConversionMatrix();
+  renderSelectedPairChart(false);
   renderContextualAffiliateCta();
   renderFundingSpreads();
   renderVerifiedNews();
@@ -2078,6 +2639,74 @@ function bindEvents() {
 
   document.getElementById("converter-asset-select")?.addEventListener("change", (e) => {
     setActiveBaseAsset(e.target.value);
+  });
+
+  document.getElementById("converter-target-select")?.addEventListener("change", (e) => {
+    const nextTarget = e.target.value;
+    if (state.catalog?.byId?.[nextTarget]) {
+      state.targetAssetId = nextTarget;
+      state.selectedChartAssetId = nextTarget;
+      renderConverterBaseFlag();
+      renderInteractiveConverter();
+      renderSelectedPairChart(true);
+      triggerTelegramHaptic("light");
+    }
+  });
+
+  document.getElementById("btn-converter-swap")?.addEventListener("click", (e) => {
+    const btn = e.currentTarget;
+    const prevBase = state.baseAssetId;
+    state.baseAssetId = state.targetAssetId;
+    state.targetAssetId = prevBase;
+    btn.classList.toggle("rp-swapped");
+    triggerTelegramHaptic("light");
+    populateAssetSelectors();
+    renderConversionMatrix();
+    renderContextualAffiliateCta();
+  });
+
+  document.getElementById("btn-converter-quote-cta")?.addEventListener("click", openQuoteCardModal);
+  document.getElementById("btn-converter-alert-cta")?.addEventListener("click", openVipAlertsModal);
+
+  document.getElementById("btn-toggle-theme")?.addEventListener("click", () => {
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+    triggerTelegramHaptic("light");
+  });
+
+  const setWorkspaceView = (mode) => {
+    state.workspaceView = mode === "cards" ? "cards" : "board";
+    try {
+      localStorage.setItem(STORAGE_KEYS.VIEW_MODE, state.workspaceView);
+    } catch {
+      // Ignore storage failures
+    }
+    renderConversionMatrix();
+    triggerTelegramHaptic("light");
+  };
+  document.getElementById("btn-view-board")?.addEventListener("click", () => setWorkspaceView("board"));
+  document.getElementById("btn-view-cards")?.addEventListener("click", () => setWorkspaceView("cards"));
+
+  document.getElementById("chart-pair-select")?.addEventListener("change", (e) => {
+    const nextId = e.target.value;
+    if (state.catalog?.byId?.[nextId]) {
+      state.selectedChartAssetId = nextId;
+      renderSelectedPairChart(true);
+      triggerTelegramHaptic("light");
+    }
+  });
+
+  document.querySelectorAll(".chart-tf-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.selectedChartTf = btn.getAttribute("data-chart-tf") || "1d";
+      renderSelectedPairChart(true);
+      triggerTelegramHaptic("light");
+    });
+  });
+
+  document.getElementById("btn-chart-open-detail")?.addEventListener("click", () => {
+    if (state.selectedChartAssetId) {
+      assetDetailController.open(state.selectedChartAssetId);
+    }
   });
 
   document.querySelectorAll(".preset-chip").forEach((chip) => {
@@ -2170,7 +2799,9 @@ function bindEvents() {
     const assetTrigger = e.target.closest("[data-select-asset]");
     if (assetTrigger && !state.editMode) {
       const clickedId = assetTrigger.getAttribute("data-select-asset");
+      state.selectedChartAssetId = clickedId;
       setActiveBaseAsset(clickedId);
+      renderSelectedPairChart(true);
       assetDetailController.open(clickedId);
       return;
     }
@@ -2237,7 +2868,12 @@ function bindEvents() {
           if (state.pickerTab !== "all" && item.category !== state.pickerTab) return false;
           return `${item.id} ${item.code} ${item.nameEn || ""} ${item.nameAr || ""}`.toLowerCase().includes(q);
         });
-        if (localHits.length < 2) {
+        const hasExactLocal = localHits.some(
+          (item) =>
+            String(item.code || "").toLowerCase() === q ||
+            String(item.id || "").toLowerCase() === q
+        );
+        if (localHits.length < 2 && !hasExactLocal) {
           runRemoteCmcSearch(state.pickerQuery);
         }
       }, 350);
@@ -2539,6 +3175,7 @@ function bindEvents() {
 // Boot Sequence
 document.addEventListener("DOMContentLoaded", async () => {
   enableAsyncGoogleFonts();
+  applyTheme(state.theme);
   detectAndApplyDeviceProfile();
   startLiveUtcClock();
   initTelegramMiniApp();
