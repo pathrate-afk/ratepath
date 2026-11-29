@@ -28,7 +28,7 @@ export const PARTNER_GEO_RULES = Object.freeze({
   bybit: {
     id: "bybit",
     name: "Bybit",
-    categories: ["crypto", "gold", "bots"],
+    categories: ["crypto", "gold", "fiat", "bots"],
     payout: "USDT",
     blocked: new Set(["US", "GB", "CA", "FR", "NL", "BE", "SG", "HK", "CN", ...SANCTIONED_RESTRICTED]),
     priority: 100,
@@ -131,7 +131,7 @@ export const PARTNER_GEO_RULES = Object.freeze({
     name: "Exness",
     categories: ["gold", "fiat", "bots"],
     payout: "USDT",
-    blocked: new Set(["US", "CA", "GB", "AU", "JP", ...EU_EEA_COUNTRIES, ...SANCTIONED_RESTRICTED]),
+    blocked: new Set(["US", "CA", "GB", "AU", "JP", "TR", ...EU_EEA_COUNTRIES, ...SANCTIONED_RESTRICTED]),
     priority: 98,
     badgeEn: "Gold XAU & FX Zero Spread",
     badgeAr: "تداول الذهب XAU والعملات",
@@ -286,7 +286,7 @@ export function selectGeoCompliantPartners({
     if ((cc === "US" || cc === "GB" || cc === "CA" || EU_EEA_COUNTRIES.has(cc)) && (key === "kraken" || key === "coinbase" || key === "wise")) {
       score += 15;
     }
-    if (cat === "gold" && key === "exness") {
+    if ((cat === "gold" || cat === "fiat") && key === "exness") {
       score += 12;
     }
 

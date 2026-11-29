@@ -62,10 +62,10 @@ export const MONETIZATION_CONFIG = {
   // Replace global fallback URLs below with your personal affiliate referral links to earn USDT commissions.
   // -------------------------------------------------------------------------
   affiliates: {
-    // Active Verified Referral Links [Direct USDT Payout]
-    bybit: "https://www.bybit.com/invite?ref=N8PZMKN&medium=referral&utm_campaign=evergreen&share_to=link",
-    bitget: "https://share.bitget.com/u/N9R5T1J8",
-    exness: "https://one.toexness.com/a/c_zmvyur7qg4",
+    // Active Verified Referral Links [Direct USDT Payout — Verified HTTP 200, Zero Blank Redirects]
+    bybit: "https://www.bybitglobal.com/en/invite/?ref=N8PZMKN",
+    bitget: "https://www.bitget.com/referral/register?clacCode=4SUC6EDK",
+    exness: "https://one.exnesstrack.org/a/c_zmvyur7qg4",
     tradingview: "https://www.tradingview.com/?aff_id=1176056",
 
     // Global Fallback Partners (Clickable now — paste your personal referral codes when approved)
