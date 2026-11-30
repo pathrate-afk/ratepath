@@ -212,21 +212,41 @@ def grade_prediction_24h(
 
     hits_summary = ", ".join(hits) if hits else "none"
     misses_summary = ", ".join(misses) if misses else "none"
+    hard_misses = [m for m in misses if "vs realized neutral" not in m and "predicted neutral" not in m]
+
+    if hard_misses:
+        correction_en = (
+            f"Stage 5 Correction: tighten confluence bar on reversed assets [{', '.join(hard_misses[:3])}] "
+            f"and avoid chasing stretched moves without 2-factor confirmation."
+        )
+        correction_ar = (
+            f"إجراء التصحيح (المرحلة 5): تشديد شرط توافق العوامل على الأصول المنعكسة [{', '.join(hard_misses[:3])}] "
+            f"وتجنب ملاحقة الحركات المتمددة بدون تأكيد عاملين."
+        )
+    else:
+        correction_en = (
+            "Stage 5 Correction: no hard directional reversals; preserve selective abstention inside +/-0.15% noise."
+        )
+        correction_ar = (
+            "إجراء التصحيح (المرحلة 5): لا توجد انعكاسات اتجاهية حادة؛ الاستمرار في الحياد الانتقائي ضمن نطاق تذبذب 0.15%."
+        )
 
     lesson_en = (
-        f"24h Self-Evaluation Score: {accuracy_str}/100. "
+        f"Stage 4 Outcome Audit (24h): {accuracy_str}/100. "
         f"Accurate calls: [{hits_summary}]. Divergences: [{misses_summary}]. "
-        f"Calibration rule: discount consensus headlines when 24h drift stays inside +/-0.15%."
+        f"{correction_en}"
     )
     lesson_ar = (
-        f"نتيجة التقييم الذاتي بعد 24 ساعة في ريت باث: {accuracy_str} من 100. "
+        f"نتيجة التقييم الذاتي بعد 24 ساعة (المرحلة 4) في ريت باث: {accuracy_str} من 100. "
         f"التوقعات الصائبة: [{hits_summary}]. الانحرافات المسجلة: [{misses_summary}]. "
-        f"درس المعايرة المؤسسي: تقليص وزن الأخبار المسعّرة مسبقاً عند بقاء التذبذب ضمن نطاق 0.15%."
+        f"{correction_ar}"
     )
 
     return {
         "accuracy_score": accuracy_str,
         "realized_changes_pct": realized_changes_pct,
+        "exact_hits_count": len(hits),
+        "hard_misses_count": len(hard_misses),
         "lesson_en": lesson_en,
         "lesson_ar": lesson_ar,
     }

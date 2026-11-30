@@ -42,22 +42,40 @@ async def _check_defillama_tvl_change(client: httpx.AsyncClient) -> Decimal | No
         return ((curr_tvl - prev_tvl) / prev_tvl) * Decimal("100")
 
 
-async def _check_stablecoin_pegs(client: httpx.AsyncClient) -> dict[str, Decimal]:
+async def _check_stablecoin_pegs_and_flow(client: httpx.AsyncClient) -> tuple[dict[str, Decimal], Decimal | None]:
+    """Fetch USDT/USDC/DAI pegs AND 24h net stablecoin mint/burn flow ($M) in one call."""
     resp = await client.get(DEFILLAMA_STABLECOINS_URL, timeout=httpx.Timeout(8))
     resp.raise_for_status()
     data = loads_decimal_json(resp.text)
     pegged = data.get("peggedAssets", [])
     prices: dict[str, Decimal] = {}
+    net_flow_usd = Decimal("0")
+    flow_found = False
     for row in pegged:
         if not isinstance(row, dict):
             continue
         sym = str(row.get("symbol", "")).upper()
-        if sym in ("USDT", "USDC", "DAI") and row.get("price") is not None:
-            try:
-                prices[sym] = parse_strict_decimal(row["price"], field_name=f"peg.{sym}")
-            except Exception:
-                continue
-    return prices
+        if sym in ("USDT", "USDC", "DAI"):
+            if row.get("price") is not None:
+                try:
+                    prices[sym] = parse_strict_decimal(row["price"], field_name=f"peg.{sym}")
+                except Exception:
+                    pass
+            if sym in ("USDT", "USDC"):
+                try:
+                    curr_mcap = row.get("circulating", {}).get("peggedUSD")
+                    prev_mcap = row.get("circulatingPrevDay", {}).get("peggedUSD")
+                    if curr_mcap is not None and prev_mcap is not None:
+                        net_flow_usd += parse_strict_decimal(curr_mcap, field_name=f"mcap.{sym}.curr") - parse_strict_decimal(prev_mcap, field_name=f"mcap.{sym}.prev")
+                        flow_found = True
+                except Exception:
+                    pass
+    net_flow_m: Decimal | None = None
+    if flow_found:
+        with localcontext() as ctx:
+            ctx.prec = 28
+            net_flow_m = (net_flow_usd / Decimal("1000000")).quantize(QUANT_2DP)
+    return prices, net_flow_m
 
 
 async def _check_btc_spot_volume(client: httpx.AsyncClient) -> tuple[Decimal | None, Decimal | None]:
@@ -84,6 +102,7 @@ def evaluate_solvency_telemetry(
     stablecoin_pegs: dict[str, Decimal],
     btc_quote_volume_usd: Decimal | None,
     btc_24h_change_pct: Decimal | None,
+    stablecoin_net_flow_24h_m: Decimal | None = None,
 ) -> AgentReport:
     """Pure-Decimal solvency analyzer matching TVL drains & stablecoin depegs to Crypto History."""
     flags: list[str] = []
@@ -113,6 +132,12 @@ def evaluate_solvency_telemetry(
 
     if btc_quote_volume_usd is not None and btc_quote_volume_usd >= VOLUME_SPIKE_QUOTE_USD:
         flags.append("VOLUME_ANOMALY")
+
+    if stablecoin_net_flow_24h_m is not None:
+        if stablecoin_net_flow_24h_m >= Decimal("150.00"):
+            flags.append("STABLECOIN_INFLOW")
+        elif stablecoin_net_flow_24h_m <= Decimal("-150.00"):
+            flags.append("STABLECOIN_OUTFLOW")
 
     if "STABLECOIN_DEPEG" in flags or "TVL_DRAIN" in flags:
         direction = "stress"
@@ -149,6 +174,8 @@ def evaluate_solvency_telemetry(
     }
     if btc_quote_volume_usd is not None:
         metrics["btc_quote_volume_usd"] = format_decimal(btc_quote_volume_usd, QUANT_2DP)
+    if stablecoin_net_flow_24h_m is not None:
+        metrics["stablecoin_net_flow_24h_m"] = format_decimal(stablecoin_net_flow_24h_m, QUANT_2DP)
 
     return AgentReport(
         agent_id="agent_5_crypto_solvency",
@@ -172,12 +199,12 @@ async def collect_crypto_solvency(client: httpx.AsyncClient | None = None) -> Ag
     try:
         tvl_res, peg_res, vol_res = await asyncio.gather(
             _check_defillama_tvl_change(http_client),
-            _check_stablecoin_pegs(http_client),
+            _check_stablecoin_pegs_and_flow(http_client),
             _check_btc_spot_volume(http_client),
             return_exceptions=True,
         )
         tvl_chg = tvl_res if isinstance(tvl_res, Decimal) else None
-        pegs = peg_res if isinstance(peg_res, dict) else {}
+        pegs, stable_flow_m = peg_res if isinstance(peg_res, tuple) else ({}, None)
         btc_vol, btc_chg = vol_res if isinstance(vol_res, tuple) else (None, None)
 
         if tvl_chg is None and not pegs and btc_vol is None:
@@ -197,6 +224,7 @@ async def collect_crypto_solvency(client: httpx.AsyncClient | None = None) -> Ag
             stablecoin_pegs=pegs,
             btc_quote_volume_usd=btc_vol,
             btc_24h_change_pct=btc_chg,
+            stablecoin_net_flow_24h_m=stable_flow_m,
         )
     except Exception as exc:
         return AgentReport(

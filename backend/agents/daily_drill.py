@@ -33,6 +33,13 @@ from backend.agents.orchestrator import (
     load_dynamic_trust_weights,
 )
 from backend.agents.price_guardian import evaluate_screen_vs_real_price
+from backend.agents.strategic_planner import (
+    DEFAULT_ABSTENTION_BAND,
+    compute_stage4_per_asset_audit,
+    compute_stage5_evolution_profile,
+    load_local_evolution_profile,
+    save_local_evolution_profile,
+)
 from backend.ai_strategist import (
     OPENROUTER_PRIMARY_MODEL,
     MultiProviderRotator,
@@ -371,33 +378,30 @@ async def run_daily_calibration_lab(
         graded_rows = []
 
     prev_weights = await load_dynamic_trust_weights(cfg)
+    prev_evo = load_local_evolution_profile()
+    stage4_audit = compute_stage4_per_asset_audit(graded_rows)
+    stage5_evo = compute_stage5_evolution_profile(
+        stage4_audit,
+        current_weights=prev_weights,
+        previous_abstention_band=int(prev_evo.get("abstention_band", DEFAULT_ABSTENTION_BAND)),
+    )
+
     if graded_rows:
-        total_acc = sum(
-            parse_strict_decimal(str(r.get("accuracy_score", "0")), allow_zero=True)
-            for r in graded_rows
+        avg_acc_str: str | None = str(stage5_evo["overall_accuracy_pct"])
+        new_weights = calibrate_source_trust_weights(
+            stage5_evo["trust_weights"],
+            parse_strict_decimal(avg_acc_str, allow_zero=True),
         )
-        avg_acc = (total_acc / Decimal(len(graded_rows))).quantize(Decimal("0.01"))
-        avg_acc_str: str | None = format(avg_acc, "f")
-        new_weights = calibrate_source_trust_weights(prev_weights, avg_acc)
+        stage5_evo["trust_weights"] = new_weights
         await save_source_trust_weights(new_weights, cfg)
-        lesson_en = (
-            f"24h Accuracy {avg_acc_str}% across {len(graded_rows)} graded calls: "
-            f"maintain 3x weighting on hard liquidity/macro truth and block RETAIL_TRAP euphoria."
-        )
-        lesson_ar = (
-            f"دقة تقييم 24 ساعة بلغت {avg_acc_str}% عبر {len(graded_rows)} توقعات: "
-            f"الاستمرار في ترجيح السيولة الحقيقية 3 أضعاف وحجب فخاخ حماس الأفراد."
-        )
+        save_local_evolution_profile(stage5_evo)
+        lesson_en = str(stage5_evo["lesson_en"])
+        lesson_ar = str(stage5_evo["lesson_ar"])
     else:
         avg_acc_str = None
-        lesson_en = (
-            "0 predictions reached the 24h grading window today: "
-            "keeping calibrated source trust weights unchanged."
-        )
-        lesson_ar = (
-            "لم تصل أي توقعات إلى نافذة التقييم (24 ساعة) اليوم: "
-            "الإبقاء على أوزان ثقة المصادر الحالية دون تعديل."
-        )
+        save_local_evolution_profile(stage5_evo)
+        lesson_en = str(stage5_evo["lesson_en"])
+        lesson_ar = str(stage5_evo["lesson_ar"])
 
     # 2. Store 1-line Calibration Lesson in Supabase (NULL accuracy_score when 0 calls graded)
     lesson_status = await store_calibration_lesson(
@@ -427,7 +431,8 @@ async def run_daily_calibration_lab(
             f"(Spike={gauntlet['drills']['corrupt_9pct_spike_blocked']}, "
             f"Trap={gauntlet['drills']['retail_trap_tvl_drain_caught']}, "
             f"Crisis={gauntlet['drills']['blind_crisis_replay_passed']})\n"
-            f"24h Accuracy: {acc_label} (graded={len(graded_rows)}, lesson={lesson_status})\n"
+            f"Stage 4 Audit: 24h Acc={acc_label}, DirPrecision={stage5_evo['directional_precision_pct']}% (graded={len(graded_rows)}, lesson={lesson_status})\n"
+            f"Stage 5 Evolution: AdaptiveBand=+/-{stage5_evo['abstention_band']}, WeakPenalized={stage5_evo['weak_assets'] or 'none'}\n"
             f"Fastest Healthy Model: {bench['fastest_healthy_model']}\n"
             f"90d Transient Cleanup: ran={cleanup.get('ran')}\n"
             f"Subscriptions: reminded={sub_lifecycle.get('reminded', 0)}, downgraded={sub_lifecycle.get('downgraded', 0)}"
@@ -442,6 +447,9 @@ async def run_daily_calibration_lab(
         "readiness_pct": gauntlet["readiness_pct"],
         "drills": gauntlet["drills"],
         "accuracy_24h_pct": avg_acc_str,
+        "directional_precision_pct": stage5_evo["directional_precision_pct"],
+        "adaptive_abstention_band": stage5_evo["abstention_band"],
+        "weak_assets_penalized": stage5_evo["weak_assets"],
         "graded_count": len(graded_rows),
         "lesson_storage": lesson_status,
         "fastest_healthy_model": bench["fastest_healthy_model"],

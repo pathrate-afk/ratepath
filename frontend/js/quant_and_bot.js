@@ -371,6 +371,16 @@ export function createQuantAndBotController({
           `<span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-800 text-[10px] font-mono text-slate-300" dir="ltr">US10Y ${esc(mc.us10y_yield)}% <strong class="${up ? "text-amber-300" : "text-sky-300"}">${up ? "▲" : "▼"}${esc(Math.abs(mc.us10y_24h_pct || 0))}%</strong></span>`
         );
       }
+      const sf = data.strategic_framework || {};
+      if (sf.adaptive_abstention_band != null) {
+        pills.push(
+          `<span class="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-bold text-emerald-300">${
+            isAr
+              ? `خماسي تكيفي ±${esc(sf.adaptive_abstention_band)}`
+              : `5-Stage ±${esc(sf.adaptive_abstention_band)}`
+          }</span>`
+        );
+      }
       macroBar.innerHTML = pills.join("");
     }
 
@@ -416,6 +426,20 @@ export function createQuantAndBotController({
               .filter(Boolean)
               .join(`<span class="text-slate-600" aria-hidden="true">·</span>`);
             const reason = isAr ? sig.reason_ar : sig.reason_en;
+            const s5 = sig.strategic_5stage || null;
+            const swotThreat = s5?.swot ? (isAr ? s5.swot.threat_ar : s5.swot.threat_en) : "";
+            const levelStrip =
+              s5 && (s5.target_level != null || s5.invalidation_level != null)
+                ? `<div class="flex flex-wrap items-center gap-2 text-[10px] font-mono pt-1 border-t border-slate-800/70" dir="ltr">
+                    ${s5.target_level != null ? `<span class="text-emerald-300">${isAr ? "هدف" : "Tgt"} ${esc(s5.target_level)}</span>` : ""}
+                    ${s5.invalidation_level != null ? `<span class="text-rose-300">${isAr ? "إلغاء" : "Inv"} ${esc(s5.invalidation_level)}</span>` : ""}
+                    ${s5.confluence_count != null ? `<span class="text-slate-400 ms-auto">${esc(s5.confluence_count)} ${isAr ? "عوامل" : "factors"}</span>` : ""}
+                  </div>`
+                : "";
+            const threatHtml =
+              swotThreat && !swotThreat.includes("الاعتيادية") && !swotThreat.includes("Standard macro")
+                ? `<p class="text-[10px] text-amber-300/90 leading-snug">⚠️ ${esc(swotThreat)}</p>`
+                : "";
             return `
               <div class="p-2.5 rounded-xl bg-slate-950/75 border border-slate-800/90 space-y-1.5 min-w-0">
                 <div class="flex items-center justify-between gap-2">
@@ -427,6 +451,8 @@ export function createQuantAndBotController({
                   <span class="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5">${metaSpans}</span>
                 </div>
                 <p class="text-[11px] text-slate-300 leading-snug">${esc(reason)}</p>
+                ${threatHtml}
+                ${levelStrip}
               </div>
             `;
           })

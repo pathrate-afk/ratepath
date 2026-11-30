@@ -96,17 +96,25 @@ async def collect_social_pulse(client: httpx.AsyncClient | None = None) -> Agent
             value, label, prev = fng_res
             metrics["fear_greed_value"] = str(value)
             metrics["fear_greed_label"] = label
+            delta = (value - prev) if prev is not None else 0
             if prev is not None:
                 metrics["fear_greed_previous"] = str(prev)
-            headline = f"Crypto Fear & Greed Index: {value}/100 ({label})"
+                metrics["fear_greed_24h_delta"] = str(delta)
+            headline = f"Crypto Fear & Greed Index: {value}/100 ({label}, 24h delta {delta:+d})"
             if value >= EXTREME_GREED_MIN:
                 direction = "euphoria"
                 flags.append("RETAIL_EUPHORIA")
-                confidence = 64
+                confidence = 68 if delta >= 8 else 64
             elif value <= EXTREME_FEAR_MAX:
                 direction = "risk_off"
                 flags.append("CROWD_PANIC")
-                confidence = 60
+                confidence = 65 if delta <= -8 else 60
+            elif delta >= 12:
+                flags.append("SENTIMENT_GREED_SPIKE")
+                confidence = 56
+            elif delta <= -12:
+                flags.append("SENTIMENT_FEAR_SPIKE")
+                confidence = 56
         elif reddit_items:
             headline = f"Community Pulse ({len(reddit_items)} posts): {reddit_items[0][0][:180]}"
 

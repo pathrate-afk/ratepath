@@ -100,17 +100,25 @@ async def collect_macro_life_filter(client: httpx.AsyncClient | None = None) -> 
         if life_hits:
             flags.append("HOUSEHOLD_POLICY_PRESSURE")
 
+        risk_off_count = sum(1 for r in rows if _RISK_OFF_RE.search(r[1]))
+        easing_count = sum(1 for r in rows if _EASING_RE.search(r[1]))
+        tightening_count = sum(1 for r in rows if _TIGHTENING_RE.search(r[1]))
+
         lead = (energy_hits or life_hits or rows)[0]
         lead_title = lead[1]
-        if _RISK_OFF_RE.search(lead_title):
+        # Multi-headline consensus calibration: require stronger confirmation for peak confidence
+        if _RISK_OFF_RE.search(lead_title) or risk_off_count >= 2:
             direction = "risk_off"
-            confidence = 84
-        elif _EASING_RE.search(lead_title):
+            confidence = 88 if risk_off_count >= 2 else 82
+            flags.append("MACRO_CONSENSUS_RISK_OFF")
+        elif _EASING_RE.search(lead_title) and easing_count >= tightening_count:
             direction = "bullish"
-            confidence = 82
-        elif _TIGHTENING_RE.search(lead_title):
+            confidence = 85 if easing_count >= 2 else 79
+            flags.append("MACRO_DOVISH_EASING")
+        elif _TIGHTENING_RE.search(lead_title) and tightening_count >= easing_count:
             direction = "bearish"
-            confidence = 80
+            confidence = 85 if tightening_count >= 2 else 79
+            flags.append("MACRO_HAWKISH_TIGHTENING")
         elif energy_hits or life_hits:
             direction = "neutral"
             confidence = 74
@@ -132,6 +140,8 @@ async def collect_macro_life_filter(client: httpx.AsyncClient | None = None) -> 
                 "headlines_scanned": str(len(rows)),
                 "energy_shipping_hits": str(len(energy_hits)),
                 "household_policy_hits": str(len(life_hits)),
+                "risk_off_consensus": str(risk_off_count),
+                "dovish_vs_hawkish": f"{easing_count}:{tightening_count}",
             },
             flags=flags,
         )

@@ -858,6 +858,11 @@ async def analyze_macro_news_batch(
                 try:
                     strat_sys = (
                         "You are the Principal Macro Strategist at RatePath (ريت باث). "
+                        "Apply the 5-Stage Strategic Planning Protocol to every event: "
+                        "(1) Where Are We Now: assess current macro regime & SWOT (strengths/weaknesses/threats); "
+                        "(2) Where Do We Want to Go: compare baseline vs reality-vs-target gap (never chase priced-in stretched moves); "
+                        "(3) How Will We Get There: require multi-factor confluence and use selective abstention ('neutral') on uncertain assets; "
+                        "(4-5) Outcome & Self-Correction: discount weak noisy headlines and state risks transparently. "
                         "Produce institutional English and Modern Standard Arabic macro analysis, "
                         "priced-in risk warning, and 24h biases (bullish/bearish/neutral). "
                         f"{NO_RAW_SYRIA_EMOJI_PROMPT_RULE}"
