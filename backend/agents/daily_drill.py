@@ -427,7 +427,16 @@ async def run_daily_calibration_lab(
     stage5_evo["factor_weights"] = dict(prev_evo.get("factor_weights") or DEFAULT_FACTOR_WEIGHTS)
     stage5_evo["forecast_stats"] = dict(
         prev_evo.get("forecast_stats")
-        or {"vip_hits": 0, "vip_misses": 0, "shadow_hits": 0, "shadow_misses": 0}
+        or {
+            "vip_hits": 0,
+            "vip_misses": 0,
+            "shadow_hits": 0,
+            "shadow_misses": 0,
+            "short_term_hits": 0,
+            "short_term_misses": 0,
+            "long_term_hits": 0,
+            "long_term_misses": 0,
+        }
     )
 
     if audit_rows:
@@ -482,7 +491,7 @@ async def run_daily_calibration_lab(
             f"Crisis={gauntlet['drills']['blind_crisis_replay_passed']})\n"
             f"Stage 4 Audit: 24h Acc={acc_label}, DirPrecision={stage5_evo['directional_precision_pct']}% (graded_24h={len(graded_rows)}, audit_rows={len(audit_rows)}, lesson={lesson_status})\n"
             f"Stage 5 Evolution: AdaptiveBand=+/-{stage5_evo['abstention_band']}, WeakPenalized={stage5_evo['weak_assets'] or 'none'}\n"
-            f"Forecast Trainer: VIP={f_stats.get('vip_hits', 0)}H/{f_stats.get('vip_misses', 0)}M, Shadow={f_stats.get('shadow_hits', 0)}H/{f_stats.get('shadow_misses', 0)}M\n"
+            f"Forecast Trainer: VIP={f_stats.get('vip_hits', 0)}H/{f_stats.get('vip_misses', 0)}M, Shadow={f_stats.get('shadow_hits', 0)}H/{f_stats.get('shadow_misses', 0)}M | Scalp={f_stats.get('short_term_hits', 0)}H/{f_stats.get('short_term_misses', 0)}M, Long={f_stats.get('long_term_hits', 0)}H/{f_stats.get('long_term_misses', 0)}M\n"
             f"Fastest Healthy Model: {bench['fastest_healthy_model']}\n"
             f"90d Transient Cleanup: ran={cleanup.get('ran')}\n"
             f"Subscriptions: reminded={sub_lifecycle.get('reminded', 0)}, downgraded={sub_lifecycle.get('downgraded', 0)}"

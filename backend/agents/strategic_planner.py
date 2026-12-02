@@ -47,6 +47,7 @@ DEFAULT_FACTOR_WEIGHTS: dict[str, int] = {
     "derivatives_funding": 100,
     "macro_dxy_yield": 100,
     "stablecoin_flow": 100,
+    "structural_trend": 100,
 }
 CRYPTO_STRATEGIC_ASSETS: frozenset[str] = frozenset({"BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"})
 EVOLUTION_PROFILE_REDIS_KEY: str = "ratepath:evolution_profile_v1"
@@ -425,6 +426,10 @@ def _default_evolution_profile() -> dict[str, Any]:
             "vip_misses": 0,
             "shadow_hits": 0,
             "shadow_misses": 0,
+            "short_term_hits": 0,
+            "short_term_misses": 0,
+            "long_term_hits": 0,
+            "long_term_misses": 0,
         },
     }
 

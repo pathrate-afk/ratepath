@@ -97,12 +97,18 @@ REMOTE_CATALOG_FEED_URL: str = (
     "https://raw.githubusercontent.com/pathrate-afk/ratepath/live-data/catalog_feed.json"
 )
 
-VIP_COOLDOWN_SECONDS: int = 86400     # 24 hours per asset for published VIP calls
-SHADOW_COOLDOWN_SECONDS: int = 21600  # 6 hours per asset for hidden shadow training calls
+ForecastHorizon = Literal["short_term_scalp", "long_term_invest"]
+
+VIP_COOLDOWN_SECONDS: int = 86400        # 24 hours per asset for short-term VIP calls
+VIP_LONG_COOLDOWN_SECONDS: int = 604800  # 7 days per asset for long-term investment VIP calls
+SHADOW_COOLDOWN_SECONDS: int = 21600     # 6 hours per asset for short-term shadow training
+SHADOW_LONG_COOLDOWN_SECONDS: int = 172800  # 48 hours per asset for long-term shadow training
 MAX_VIP_FORECASTS_PER_CYCLE: int = 2
-MAX_ACTIVE_LEDGER_SIZE: int = 80
+MAX_ACTIVE_LEDGER_SIZE: int = 120
 FORECAST_MATURITY_HOURS: int = 24
 FORECAST_EXPIRY_HOURS: int = 48
+LONG_TERM_DEFAULT_MATURITY_HOURS: int = 240
+LONG_TERM_DEFAULT_EXPIRY_HOURS: int = 504
 
 VIP_MIN_ABS_SCORE: int = 52
 VIP_WEAK_ASSET_MIN_ABS_SCORE: int = 64
@@ -110,6 +116,9 @@ VIP_MIN_CONFIDENCE: int = 72
 VIP_MIN_ORCHESTRATOR_CONVICTION: int = 74
 SHADOW_MIN_ABS_SCORE: int = 35
 SHADOW_CONFLUENCE_MIN_ABS_SCORE: int = 28
+LONG_TERM_VIP_MIN_ABS_SCORE: int = 62
+LONG_TERM_WEAK_MIN_ABS_SCORE: int = 70
+LONG_TERM_SHADOW_MIN_ABS_SCORE: int = 46
 
 EPOCH_UTC: datetime = datetime(1970, 1, 1, tzinfo=timezone.utc)
 PCT_100: Decimal = Decimal("100")
@@ -150,6 +159,7 @@ _FACTOR_LABELS_AR: dict[str, str] = {
     "derivatives_funding": "تمويل المشتقات والرافعة المالية",
     "macro_dxy_yield": "ضغط الدولار والعوائد (DXY / US10Y)",
     "stablecoin_flow": "تدفقات العملات المستقرة (USDT / USDC)",
+    "structural_trend": "الاتجاه الهيكلي طويل المدى (EMA20/50 والميل الأسبوعي)",
 }
 
 _FACTOR_LABELS_EN: dict[str, str] = {
@@ -159,6 +169,7 @@ _FACTOR_LABELS_EN: dict[str, str] = {
     "derivatives_funding": "perpetual funding positioning",
     "macro_dxy_yield": "USD Index (DXY) & US10Y macro driver",
     "stablecoin_flow": "USDT/USDC net liquidity flow",
+    "structural_trend": "multi-week structural trend (EMA20/50 slope)",
 }
 
 
@@ -193,6 +204,16 @@ def _format_elapsed_label(seconds: int, lang: Literal["ar", "en"]) -> str:
         return f"{mins} دقيقة" if lang == "ar" else f"{mins}m"
     hours = mins // 60
     rem_mins = mins % 60
+    if hours >= 24:
+        days = hours // 24
+        rem_hours = hours % 24
+        if lang == "ar":
+            if days == 1:
+                return f"يوم و{rem_hours} ساعات" if rem_hours >= 2 else "يوم واحد"
+            if days == 2:
+                return "يومين"
+            return f"{days} أيام" if days <= 10 else f"{days} يوماً"
+        return f"{days}d {rem_hours}h" if rem_hours >= 2 else f"{days}d"
     if lang == "ar":
         if hours == 1:
             return f"ساعة و{rem_mins} دقيقة" if rem_mins >= 5 else "ساعة واحدة"
@@ -455,13 +476,17 @@ class ForecastLedgerStore:
         asset: str,
         *,
         mode: Literal["vip_published", "shadow"],
+        horizon: ForecastHorizon = "short_term_scalp",
         now_utc: datetime | None = None,
         client: httpx.AsyncClient | None = None,
     ) -> bool:
-        """Atomically claim per-asset cooldown (24h VIP / 6h Shadow). Returns True if allowed."""
+        """Atomically claim per-asset+horizon cooldown (24h/7d VIP, 6h/48h Shadow). Returns True if allowed."""
         prefix = VIP_COOLDOWN_REDIS_PREFIX if mode == "vip_published" else SHADOW_COOLDOWN_REDIS_PREFIX
-        ttl = VIP_COOLDOWN_SECONDS if mode == "vip_published" else SHADOW_COOLDOWN_SECONDS
-        redis_key = f"{prefix}{asset.upper()}"
+        if mode == "vip_published":
+            ttl = VIP_LONG_COOLDOWN_SECONDS if horizon == "long_term_invest" else VIP_COOLDOWN_SECONDS
+        else:
+            ttl = SHADOW_LONG_COOLDOWN_SECONDS if horizon == "long_term_invest" else SHADOW_COOLDOWN_SECONDS
+        redis_key = f"{prefix}{asset.upper()}:{horizon}"
         now_ts = _utc_epoch_seconds(now_utc)
 
         if self.settings.has_live_upstash:
@@ -522,6 +547,49 @@ def _extract_macro_context(reports: list[AgentReport]) -> dict[str, str]:
     if solvency and solvency.metrics.get("stablecoin_net_flow_24h_m") is not None:
         ctx["stablecoin_net_flow_24h_m"] = str(solvency.metrics["stablecoin_net_flow_24h_m"])
     return ctx
+
+
+def _anchor_horizon_levels(
+    entry_dec: Decimal,
+    direction: Literal["bullish", "bearish"],
+    horizon: ForecastHorizon,
+    volatility_pct: Any,
+    spec: ForecastAssetSpec,
+) -> tuple[str, str]:
+    """Compute target & invalidation levels strictly anchored to live `entry_dec` (ZERO drift vs daily close)."""
+    vol_dec: Decimal | None = None
+    if volatility_pct is not None and str(volatility_pct).strip():
+        try:
+            v = parse_strict_decimal(str(volatility_pct), field_name="anchor.vol")
+            if v > Decimal("0.20"):
+                vol_dec = v
+        except Exception:
+            vol_dec = None
+    if vol_dec is None:
+        vol_dec = Decimal("1.80") if spec.category == "crypto" else Decimal("0.55")
+
+    tgt_mult = Decimal("4.2") if horizon == "long_term_invest" else Decimal("1.4")
+    inv_mult = Decimal("2.4") if horizon == "long_term_invest" else Decimal("1.0")
+    min_tgt_pct = (
+        (spec.hit_pct * Decimal("2.4")) if horizon == "long_term_invest" else spec.hit_pct
+    )
+    min_inv_pct = (
+        (spec.miss_pct * Decimal("1.8")) if horizon == "long_term_invest" else spec.miss_pct
+    )
+
+    with localcontext() as ctx:
+        ctx.prec = 28
+        tgt_pct = max(min_tgt_pct, vol_dec * tgt_mult)
+        inv_pct = max(min_inv_pct, vol_dec * inv_mult)
+        step_tgt = entry_dec * (tgt_pct / PCT_100)
+        step_inv = entry_dec * (inv_pct / PCT_100)
+        if direction == "bullish":
+            target = (entry_dec + step_tgt).quantize(spec.quant, rounding=ROUND_HALF_UP)
+            inval = max(Decimal("0.0001"), (entry_dec - step_inv)).quantize(spec.quant, rounding=ROUND_HALF_UP)
+        else:
+            target = max(Decimal("0.0001"), (entry_dec - step_tgt)).quantize(spec.quant, rounding=ROUND_HALF_UP)
+            inval = (entry_dec + step_inv).quantize(spec.quant, rounding=ROUND_HALF_UP)
+    return format(target, "f"), format(inval, "f")
 
 
 def select_forecast_candidates(
@@ -599,34 +667,24 @@ def select_forecast_candidates(
         if entry_dec is None or entry_dec <= Decimal("0"):
             continue
 
-        # Determine directional lean (allow sub-threshold directional lean for hidden shadow training!)
-        direction: Literal["bullish", "bearish"] | None = None
-        if bias in ("bullish", "bearish"):
-            direction = bias  # type: ignore[assignment]
-        elif abs_score >= SHADOW_CONFLUENCE_MIN_ABS_SCORE and confirming >= 2:
-            direction = "bullish" if score > 0 else "bearish"
-
-        if direction is None:
-            continue
+        st_info = data.get("short_term") if isinstance(data.get("short_term"), dict) else {}
+        lt_info = data.get("long_term") if isinstance(data.get("long_term"), dict) else {}
+        default_st_eta_ar = "8 إلى 24 ساعة تقريباً" if spec.category == "crypto" else "12 إلى 36 ساعة تقريباً"
+        default_st_eta_en = "~8–24 hours" if spec.category == "crypto" else "~12–36 hours"
+        default_lt_eta_ar = "1 إلى 3 أسابيع تقريباً" if spec.category == "crypto" else "2 إلى 4 أسابيع تقريباً"
+        default_lt_eta_en = "~1–3 weeks" if spec.category == "crypto" else "~2–4 weeks"
 
         factor_votes = dict(data.get("factor_votes") or {})
         if spec.category == "crypto" and stable_flow_vote != 0 and int(factor_votes.get("stablecoin_flow", 0)) == 0:
             factor_votes["stablecoin_flow"] = stable_flow_vote
 
-        candidate: dict[str, Any] = {
+        is_weak = sym in weak_assets
+        common_fields: dict[str, Any] = {
             "asset": sym,
             "category": spec.category,
-            "direction": direction,
-            "score": score,
-            "abs_score": abs_score,
-            "confidence": conf,
-            "confirming_factors": confirming,
-            "effective_band": eff_band,
             "entry_price": format_decimal(entry_dec, spec.quant),
             "price_basis": price_basis,
             "proxy_entry_price": format_decimal(prices["USD_PROXY"], QUANT_4DP) if sym == "USD" and prices.get("USD_PROXY") else None,
-            "target_level": data.get("target_level"),
-            "invalidation_level": data.get("invalidation_level"),
             "regime": str(data.get("regime", "unknown")),
             "volatility_pct": data.get("volatility_pct"),
             "rsi14": data.get("rsi14"),
@@ -638,50 +696,135 @@ def select_forecast_candidates(
             "swot_threat_en": data.get("swot_threat_en") or "",
         }
 
-        # Strict VIP High-Conviction Gate
-        is_weak = sym in weak_assets
-        vip_score_bar = (
-            max(VIP_WEAK_ASSET_MIN_ABS_SCORE, eff_band + 12)
-            if is_weak
-            else max(VIP_MIN_ABS_SCORE, eff_band + 12)
-        )
-        vip_min_factors = 3 if is_weak else 2
+        # ---- Horizon A: Short-Term Speculation / Fast Trading (`المضاربة السريعة`) ----
+        direction: Literal["bullish", "bearish"] | None = None
+        if bias in ("bullish", "bearish"):
+            direction = bias  # type: ignore[assignment]
+        elif abs_score >= SHADOW_CONFLUENCE_MIN_ABS_SCORE and confirming >= 2:
+            direction = "bullish" if score > 0 else "bearish"
 
-        contradicts_agent6 = (
-            sym in CANONICAL_BIAS_ASSETS
-            and decision.brief.assets_bias_24h.get(sym) in ("bullish", "bearish")
-            and decision.brief.assets_bias_24h.get(sym) != direction
-        )
-        blocked_by_trap = decision.retail_trap_flagged and spec.category == "crypto" and direction == "bullish"
+        if direction is not None:
+            st_tgt_str, st_inv_str = _anchor_horizon_levels(
+                entry_dec, direction, "short_term_scalp", data.get("volatility_pct"), spec
+            )
+            counterpart_lt = {
+                "horizon": "long_term_invest",
+                "bias": str(lt_info.get("bias", "neutral")).lower(),
+                "eta_ar": str(lt_info.get("eta_ar") or default_lt_eta_ar),
+                "eta_en": str(lt_info.get("eta_en") or default_lt_eta_en),
+                "target_level": lt_info.get("target_level"),
+            }
+            st_candidate: dict[str, Any] = {
+                **common_fields,
+                "horizon": "short_term_scalp",
+                "direction": direction,
+                "score": score,
+                "abs_score": abs_score,
+                "confidence": conf,
+                "confirming_factors": confirming,
+                "effective_band": eff_band,
+                "target_level": st_tgt_str,
+                "invalidation_level": st_inv_str,
+                "eta_ar": str(st_info.get("eta_ar") or default_st_eta_ar),
+                "eta_en": str(st_info.get("eta_en") or default_st_eta_en),
+                "maturity_hours": int(st_info.get("maturity_hours", FORECAST_MATURITY_HOURS)),
+                "expiry_hours": int(st_info.get("expiry_hours", FORECAST_EXPIRY_HOURS)),
+                "counterpart_outlook": counterpart_lt if lt_info else None,
+            }
 
-        strong_standalone_quant = (
-            not is_weak
-            and abs_score >= max(62, eff_band + 20)
-            and confirming >= 3
-            and conf >= 73
-        )
-        macro_aligned_quant = (
-            decision.conviction_score >= VIP_MIN_ORCHESTRATOR_CONVICTION
-            and abs_score >= vip_score_bar
-            and confirming >= vip_min_factors
-            and conf >= VIP_MIN_CONFIDENCE
-        )
+            vip_score_bar = (
+                max(VIP_WEAK_ASSET_MIN_ABS_SCORE, eff_band + 12)
+                if is_weak
+                else max(VIP_MIN_ABS_SCORE, eff_band + 12)
+            )
+            vip_min_factors = 3 if is_weak else 2
+            contradicts_agent6 = (
+                sym in CANONICAL_BIAS_ASSETS
+                and decision.brief.assets_bias_24h.get(sym) in ("bullish", "bearish")
+                and decision.brief.assets_bias_24h.get(sym) != direction
+            )
+            blocked_by_trap = decision.retail_trap_flagged and spec.category == "crypto" and direction == "bullish"
 
-        qualifies_vip = (
-            bias in ("bullish", "bearish")
-            and decision.auditor_approved
-            and not decision.corrupt_price_rejected
-            and not blocked_by_trap
-            and not contradicts_agent6
-            and (macro_aligned_quant or strong_standalone_quant)
-        )
+            strong_standalone_quant = (
+                not is_weak
+                and abs_score >= max(62, eff_band + 20)
+                and confirming >= 3
+                and conf >= 73
+            )
+            macro_aligned_quant = (
+                decision.conviction_score >= VIP_MIN_ORCHESTRATOR_CONVICTION
+                and abs_score >= vip_score_bar
+                and confirming >= vip_min_factors
+                and conf >= VIP_MIN_CONFIDENCE
+            )
 
-        if qualifies_vip:
-            vip_candidates.append(candidate)
-        elif abs_score >= SHADOW_MIN_ABS_SCORE or (
-            abs_score >= SHADOW_CONFLUENCE_MIN_ABS_SCORE and confirming >= 2
-        ):
-            shadow_candidates.append(candidate)
+            qualifies_vip = (
+                bias in ("bullish", "bearish")
+                and decision.auditor_approved
+                and not decision.corrupt_price_rejected
+                and not blocked_by_trap
+                and not contradicts_agent6
+                and (macro_aligned_quant or strong_standalone_quant)
+            )
+
+            if qualifies_vip:
+                vip_candidates.append(st_candidate)
+            elif abs_score >= SHADOW_MIN_ABS_SCORE or (
+                abs_score >= SHADOW_CONFLUENCE_MIN_ABS_SCORE and confirming >= 2
+            ):
+                shadow_candidates.append(st_candidate)
+
+        # ---- Horizon B: Medium/Long-Term Structural Investment (`الاستثمار الطويل`) ----
+        if lt_info:
+            lt_bias = str(lt_info.get("bias", "neutral")).lower()
+            lt_score = int(lt_info.get("score", 0))
+            lt_abs = abs(lt_score)
+            lt_conf = int(lt_info.get("confidence", 55))
+            lt_confirming = int(lt_info.get("confirming_factors", 0))
+            if lt_bias in ("bullish", "bearish") and lt_confirming >= 2:
+                lt_dir: Literal["bullish", "bearish"] = lt_bias  # type: ignore[assignment]
+                lt_tgt_str, lt_inv_str = _anchor_horizon_levels(
+                    entry_dec, lt_dir, "long_term_invest", data.get("volatility_pct"), spec
+                )
+                counterpart_st = {
+                    "horizon": "short_term_scalp",
+                    "bias": bias,
+                    "eta_ar": str(st_info.get("eta_ar") or default_st_eta_ar),
+                    "eta_en": str(st_info.get("eta_en") or default_st_eta_en),
+                    "target_level": st_info.get("target_level") or data.get("target_level"),
+                }
+                lt_candidate: dict[str, Any] = {
+                    **common_fields,
+                    "horizon": "long_term_invest",
+                    "direction": lt_dir,
+                    "score": lt_score,
+                    "abs_score": lt_abs,
+                    "confidence": lt_conf,
+                    "confirming_factors": lt_confirming,
+                    "effective_band": eff_band,
+                    "target_level": lt_tgt_str,
+                    "invalidation_level": lt_inv_str,
+                    "eta_ar": str(lt_info.get("eta_ar") or default_lt_eta_ar),
+                    "eta_en": str(lt_info.get("eta_en") or default_lt_eta_en),
+                    "maturity_hours": int(lt_info.get("maturity_hours", LONG_TERM_DEFAULT_MATURITY_HOURS)),
+                    "expiry_hours": int(lt_info.get("expiry_hours", LONG_TERM_DEFAULT_EXPIRY_HOURS)),
+                    "counterpart_outlook": counterpart_st,
+                }
+                lt_blocked_by_trap = decision.retail_trap_flagged and spec.category == "crypto" and lt_dir == "bullish"
+                lt_vip_bar = LONG_TERM_WEAK_MIN_ABS_SCORE if is_weak else LONG_TERM_VIP_MIN_ABS_SCORE
+                lt_vip_factors = 3 if is_weak else (2 if lt_abs >= 72 else 3)
+                lt_qualifies_vip = (
+                    decision.auditor_approved
+                    and not decision.corrupt_price_rejected
+                    and not lt_blocked_by_trap
+                    and lt_abs >= lt_vip_bar
+                    and lt_confirming >= lt_vip_factors
+                    and lt_conf >= VIP_MIN_CONFIDENCE
+                )
+                if lt_qualifies_vip:
+                    vip_candidates.append(lt_candidate)
+                elif lt_abs >= LONG_TERM_SHADOW_MIN_ABS_SCORE:
+                    shadow_candidates.append(lt_candidate)
 
     vip_candidates.sort(key=lambda c: (c["abs_score"], c["confirming_factors"]), reverse=True)
     shadow_candidates.sort(key=lambda c: c["abs_score"], reverse=True)
@@ -711,19 +854,44 @@ def _describe_supporting_factors(
     return sep.join(aligned[:3])
 
 
+def _format_horizon_badge(horizon: str, lang: Literal["ar", "en"]) -> str:
+    if horizon == "long_term_invest":
+        return "🏦 استثمار طويل/متوسط المدى" if lang == "ar" else "🏦 Medium/Long-Term Investment"
+    return "⚡ مضاربة سريعة (قصير المدى)" if lang == "ar" else "⚡ Fast Trading / Short-Term"
+
+
+def _format_bias_short(bias: str, lang: Literal["ar", "en"]) -> str:
+    b = str(bias or "neutral").lower()
+    if lang == "ar":
+        return "▲ صعود مرجّح" if b == "bullish" else ("🔻 هبوط مرجّح" if b == "bearish" else "➖ محايد / تجميع")
+    return "▲ Bullish" if b == "bullish" else ("🔻 Bearish" if b == "bearish" else "➖ Neutral / Range")
+
+
 def build_vip_forecast_payload(
     candidate: dict[str, Any],
     *,
     chat_id: str,
     lang: Literal["ar", "en"],
 ) -> dict[str, Any]:
-    """Build high-conviction VIP directional forecast post with explicit disclaimer ('والله أعلم')."""
+    """Build dual-horizon high-conviction VIP forecast post with approximate ETA & disclaimer ('والله أعلم')."""
     sym = str(candidate["asset"]).upper()
     spec = FORECAST_ASSET_SPECS[sym]
     direction: Literal["bullish", "bearish"] = candidate["direction"]
+    horizon = str(candidate.get("horizon") or "short_term_scalp")
+    is_long = horizon == "long_term_invest"
+
     entry_dec = parse_strict_decimal(str(candidate["entry_price"]), field_name=f"fmt.{sym}")
     entry_str = _fmt_price(spec, entry_dec)
     factors_text = _describe_supporting_factors(candidate.get("factor_votes", {}), direction, lang)
+
+    eta_ar = str(
+        candidate.get("eta_ar")
+        or ("1 إلى 3 أسابيع تقريباً" if is_long else "8 إلى 24 ساعة تقريباً")
+    )
+    eta_en = str(
+        candidate.get("eta_en")
+        or ("~1–3 weeks" if is_long else "~8–24 hours")
+    )
 
     target_raw = candidate.get("target_level")
     inval_raw = candidate.get("invalidation_level")
@@ -738,32 +906,62 @@ def build_vip_forecast_payload(
         except Exception:
             pass
 
+    counterpart = candidate.get("counterpart_outlook")
+    counterpart_block_ar = ""
+    counterpart_block_en = ""
+    if isinstance(counterpart, dict) and counterpart.get("bias"):
+        cp_horizon = str(counterpart.get("horizon", "long_term_invest"))
+        cp_badge_ar = "🏦 الاستثمار الطويل" if cp_horizon == "long_term_invest" else "⚡ المضاربة السريعة"
+        cp_badge_en = "🏦 Long-Term View" if cp_horizon == "long_term_invest" else "⚡ Fast-Trading View"
+        cp_eta_ar = str(counterpart.get("eta_ar") or "")
+        cp_eta_en = str(counterpart.get("eta_en") or "")
+        cp_bias_ar = _format_bias_short(str(counterpart["bias"]), "ar")
+        cp_bias_en = _format_bias_short(str(counterpart["bias"]), "en")
+        counterpart_block_ar = (
+            f"\n\n🧭 <b>نظرة الأفق الآخر:</b>\n"
+            f"• {cp_badge_ar} ({_esc(cp_eta_ar)}): <b>{cp_bias_ar}</b>"
+        )
+        counterpart_block_en = (
+            f"\n\n🧭 <b>Other Timeframe Context:</b>\n"
+            f"• {cp_badge_en} ({_esc(cp_eta_en)}): <b>{cp_bias_en}</b>"
+        )
+
+    horizon_badge = _format_horizon_badge(horizon, lang)
+
     if lang == "ar":
         dir_label = "▲ صعود مرجّح" if direction == "bullish" else "🔻 هبوط مرجّح"
+        title_prefix = "🏦 توقّع استثمار طويل المدى" if is_long else "⚡ توقّع مضاربة سريعة"
         body = (
-            f"🎯 <b>توقّع اتجاه عالي الثقة — {spec.emoji} {_esc(spec.name_ar)}</b>\n\n"
+            f"🎯 <b>{title_prefix} — {spec.emoji} {_esc(spec.name_ar)}</b>\n\n"
             f"📊 <b>القراءة الرقمية الآن:</b>\n"
+            f"• نوع الفرصة: <b>{horizon_badge}</b>\n"
             f"• الاتجاه المرجّح: <b>{dir_label}</b>\n"
             f"• السعر وقت التوقّع: <code>{_esc(entry_str)}</code>"
-            f"{levels_line_ar}\n\n"
+            f"{levels_line_ar}\n"
+            f"• ⏳ الوقت التقريبي المتوقّع: <b>{_esc(eta_ar)}</b>"
+            f"{counterpart_block_ar}\n\n"
             f"🔎 <b>البيانات الداعمة:</b>\n"
             f"• {_esc(factors_text)}\n\n"
-            f"⚖️ <i>تنويه مهم: هذا مجرد توقّع وتخمين احتمالي مبني على قراءة البيانات والمؤشرات الحالية فقط، "
-            f"وليس استشارة مالية أو توصية استثمارية دقيقة — والله أعلم.</i>"
+            f"⚖️ <i>تنويه مهم: هذا مجرد توقّع وتخمين احتمالي (مع وقت تقريبي) مبني على قراءة البيانات "
+            f"والمؤشرات الحالية فقط، وليس استشارة مالية أو توصية استثمارية دقيقة — والله أعلم.</i>"
         )
         text = sanitize_syria_flag_emoji(normalize_preserve_newlines(body), lang="ar")
     else:
         dir_label = "▲ Bullish Bias" if direction == "bullish" else "🔻 Bearish Bias"
+        title_prefix = "🏦 Long-Term Investment Forecast" if is_long else "⚡ Fast Trading Forecast"
         body = (
-            f"🎯 <b>High-Confidence Direction Forecast — {spec.emoji} {_esc(spec.name_en)}</b>\n\n"
+            f"🎯 <b>{title_prefix} — {spec.emoji} {_esc(spec.name_en)}</b>\n\n"
             f"📊 <b>Live Quantitative Reading:</b>\n"
+            f"• Strategy Horizon: <b>{horizon_badge}</b>\n"
             f"• Projected Direction: <b>{dir_label}</b>\n"
             f"• Price at Forecast: <code>{_esc(entry_str)}</code>"
-            f"{levels_line_en}\n\n"
+            f"{levels_line_en}\n"
+            f"• ⏳ Approximate Timeframe: <b>{_esc(eta_en)}</b>"
+            f"{counterpart_block_en}\n\n"
             f"🔎 <b>Confirming Data Drivers:</b>\n"
             f"• {_esc(factors_text)}\n\n"
-            f"⚖️ <i>Disclaimer: This is strictly a data-driven probabilistic forecast based on current "
-            f"market indicators, not exact financial or investment advice — and God knows best.</i>"
+            f"⚖️ <i>Disclaimer: This is strictly a data-driven probabilistic forecast (with approximate "
+            f"timeframe) based on current market indicators, not exact financial or investment advice — and God knows best.</i>"
         )
         text = sanitize_syria_flag_emoji(normalize_preserve_newlines(body), lang="en")
 
@@ -789,6 +987,8 @@ def build_vip_hit_reply_payload(
     sym = str(record["asset"]).upper()
     spec = FORECAST_ASSET_SPECS[sym]
     direction = str(record["direction"]).lower()
+    horizon = str(record.get("horizon") or "short_term_scalp")
+    horizon_badge = _format_horizon_badge(horizon, lang)
     entry_dec = parse_strict_decimal(str(record["entry_price"]), field_name=f"reply.{sym}.entry")
     entry_str = _fmt_price(spec, entry_dec)
     curr_str = _fmt_price(spec, current_price)
@@ -801,9 +1001,10 @@ def build_vip_hit_reply_payload(
         body = (
             f"✅ <b>تأكيد نجاح التوقّع السابق — {spec.emoji} {_esc(spec.name_ar)}</b>\n\n"
             f"📈 <b>الحركة الفعلية المسجّلة:</b>\n"
+            f"• الأفق: <b>{horizon_badge}</b>\n"
             f"• السعر وقت التوقّع: <code>{_esc(entry_str)}</code>\n"
             f"• السعر الآن: <code>{_esc(curr_str)}</code> (<b>{arrow}{pct_str}%</b>)\n"
-            f"• المدة: خلال <b>{_esc(elapsed_lbl)}</b>\n\n"
+            f"• المدة الفعلية: خلال <b>{_esc(elapsed_lbl)}</b>\n\n"
             f"💡 تحققت القراءة الاتجاهية السابقة {move_word} كما أشرنا في المنشور المرجعي أعلاه.\n\n"
             f"⚖️ <i>تذكير: تبقى جميع القراءات تحليل بيانات احتمالي وليست ضماناً للنتائج المستقبلية ولا استشارة مالية — والله أعلم.</i>"
         )
@@ -813,9 +1014,10 @@ def build_vip_hit_reply_payload(
         body = (
             f"✅ <b>Forecast Confirmed — {spec.emoji} {_esc(spec.name_en)}</b>\n\n"
             f"📈 <b>Realized Market Move:</b>\n"
+            f"• Horizon: <b>{horizon_badge}</b>\n"
             f"• Entry Forecast Price: <code>{_esc(entry_str)}</code>\n"
             f"• Current Price: <code>{_esc(curr_str)}</code> (<b>{arrow}{pct_str}%</b>)\n"
-            f"• Elapsed: <b>{_esc(elapsed_lbl)}</b>\n\n"
+            f"• Actual Elapsed: <b>{_esc(elapsed_lbl)}</b>\n\n"
             f"💡 The projected move {move_word} referenced in the original post above materialized cleanly.\n\n"
             f"⚖️ <i>Reminder: All signals remain probabilistic data analytics and not guaranteed outcomes or financial advice — and God knows best.</i>"
         )
@@ -949,6 +1151,9 @@ def diagnose_and_reinforce_forecast(
     ):
         root_causes.append("high_volatility_whipsaw")
 
+    if record.get("horizon") == "long_term_invest":
+        root_causes.append("structural_trend_reversal")
+
     if not root_causes:
         root_causes.append("false_technical_signal")
 
@@ -971,6 +1176,7 @@ def diagnose_and_reinforce_forecast(
         "derivatives_funding_flush": "تصفية رافعة مالية وتغير مفاجئ في التمويل",
         "macro_news_override": "خبر اقتصادي/سياسي طارئ غلب المؤشرات الفنية",
         "high_volatility_whipsaw": "تقلب سعري مرتفع وارتداد عكسي سريع",
+        "structural_trend_reversal": "انكسار الاتجاه الهيكلي طويل المدى",
         "false_technical_signal": "إشارة فنية غير مدعومة بسيولة مستمرة",
     }
     causes_en = ", ".join(root_causes)
@@ -1126,8 +1332,29 @@ async def evaluate_active_forecasts(
             else:
                 curr_price = prices.get(sym)
 
+            horizon = str(rec.get("horizon") or "short_term_scalp")
+            is_long = horizon == "long_term_invest"
+            rec_maturity_h = int(
+                rec.get("maturity_hours")
+                or (LONG_TERM_DEFAULT_MATURITY_HOURS if is_long else FORECAST_MATURITY_HOURS)
+            )
+            rec_expiry_h = int(
+                rec.get("expiry_hours")
+                or (LONG_TERM_DEFAULT_EXPIRY_HOURS if is_long else FORECAST_EXPIRY_HOURS)
+            )
+            if is_long:
+                with localcontext() as ctx:
+                    ctx.prec = 28
+                    hit_bar = (spec.hit_pct * Decimal("2.4")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
+                    mature_hit_bar = (spec.mature_hit_pct * Decimal("2.2")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
+                    miss_bar = (spec.miss_pct * Decimal("2.0")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
+            else:
+                hit_bar = spec.hit_pct
+                mature_hit_bar = spec.mature_hit_pct
+                miss_bar = spec.miss_pct
+
             if curr_price is None or not entry_price_str:
-                if elapsed_hours >= FORECAST_EXPIRY_HOURS:
+                if elapsed_hours >= rec_expiry_h:
                     rec["status"] = "expired_flat"
                     rec["evaluated_at"] = utc_now_iso()
                     expired += 1
@@ -1150,17 +1377,17 @@ async def evaluate_active_forecasts(
             signed_fav_pct = move_pct if direction == "bullish" else -move_pct
 
             outcome: Literal["hit", "miss", "expired_flat"] | None = None
-            if signed_fav_pct >= spec.hit_pct:
+            if signed_fav_pct >= hit_bar:
                 outcome = "hit"
-            elif signed_fav_pct <= -(spec.miss_pct * Decimal("1.4")):
+            elif signed_fav_pct <= -(miss_bar * Decimal("1.4")):
                 # Decisive early invalidation against predicted direction
                 outcome = "miss"
-            elif elapsed_hours >= FORECAST_MATURITY_HOURS:
-                if signed_fav_pct >= spec.mature_hit_pct:
+            elif elapsed_hours >= rec_maturity_h:
+                if signed_fav_pct >= mature_hit_bar:
                     outcome = "hit"
-                elif signed_fav_pct <= -spec.miss_pct:
+                elif signed_fav_pct <= -miss_bar:
                     outcome = "miss"
-                elif elapsed_hours >= FORECAST_EXPIRY_HOURS:
+                elif elapsed_hours >= rec_expiry_h:
                     outcome = "expired_flat"
 
             if outcome is None:
@@ -1194,6 +1421,8 @@ async def evaluate_active_forecasts(
                 hits += 1
                 stat_key = "vip_hits" if is_vip else "shadow_hits"
                 stats[stat_key] = int(stats.get(stat_key, 0)) + 1
+                h_stat_key = "long_term_hits" if is_long else "short_term_hits"
+                stats[h_stat_key] = int(stats.get(h_stat_key, 0)) + 1
                 evo_dirty = True
 
                 # Direct Telegram Reply to original VIP post (`reply_to_message_id`)
@@ -1241,6 +1470,8 @@ async def evaluate_active_forecasts(
                 misses += 1
                 stat_key = "vip_misses" if is_vip else "shadow_misses"
                 stats[stat_key] = int(stats.get(stat_key, 0)) + 1
+                h_stat_key = "long_term_misses" if is_long else "short_term_misses"
+                stats[h_stat_key] = int(stats.get(h_stat_key, 0)) + 1
                 evo_dirty = True
                 if not dry_run:
                     await _record_diagnostic_lesson_to_supabase(
@@ -1276,8 +1507,10 @@ async def evaluate_active_forecasts(
 # ---------------------------------------------------------------------------
 
 
-def _make_forecast_id(asset: str, direction: str, mode: str, now_iso: str) -> str:
-    raw = f"{asset}|{direction}|{mode}|{now_iso[:16]}"
+def _make_forecast_id(
+    asset: str, direction: str, mode: str, now_iso: str, horizon: str = "short_term_scalp"
+) -> str:
+    raw = f"{asset}|{horizon}|{direction}|{mode}|{now_iso[:16]}"
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:14]
 
 
@@ -1338,13 +1571,13 @@ async def process_swarm_forecasts(
     )
 
     records = await store.load_forecasts(client=client)
-    active_vip_assets = {
-        str(r.get("asset", "")).upper()
+    active_vip_keys = {
+        (str(r.get("asset", "")).upper(), str(r.get("horizon") or "short_term_scalp"))
         for r in records
         if r.get("status") == "active" and r.get("mode") == "vip_published"
     }
-    active_shadow_assets = {
-        str(r.get("asset", "")).upper()
+    active_shadow_keys = {
+        (str(r.get("asset", "")).upper(), str(r.get("horizon") or "short_term_scalp"))
         for r in records
         if r.get("status") == "active" and r.get("mode") == "shadow"
     }
@@ -1365,11 +1598,19 @@ async def process_swarm_forecasts(
                 shadow_cands.append(cand)
                 continue
             sym = str(cand["asset"]).upper()
-            if sym in active_vip_assets:
+            horizon: ForecastHorizon = (
+                "long_term_invest"
+                if cand.get("horizon") == "long_term_invest"
+                else "short_term_scalp"
+            )
+            key = (sym, horizon)
+            if key in active_vip_keys:
                 continue
 
             if not dry_run:
-                allowed = await store.claim_cooldown(sym, mode="vip_published", client=http_client)
+                allowed = await store.claim_cooldown(
+                    sym, mode="vip_published", horizon=horizon, client=http_client
+                )
                 if not allowed:
                     continue
 
@@ -1404,11 +1645,11 @@ async def process_swarm_forecasts(
 
             if sent_any or dry_run:
                 vip_published_count += 1
-                active_vip_assets.add(sym)
+                active_vip_keys.add(key)
                 if not dry_run:
                     records.append(
                         {
-                            "id": _make_forecast_id(sym, cand["direction"], "vip_published", now_iso),
+                            "id": _make_forecast_id(sym, cand["direction"], "vip_published", now_iso, horizon),
                             "mode": "vip_published",
                             "is_shadow": False,
                             "status": "active",
@@ -1422,15 +1663,23 @@ async def process_swarm_forecasts(
         # 2b. Silently Record Hidden Shadow Training Predictions (ZERO Telegram output)
         for cand in shadow_cands:
             sym = str(cand["asset"]).upper()
-            if sym in active_shadow_assets or sym in active_vip_assets:
+            horizon = (
+                "long_term_invest"
+                if cand.get("horizon") == "long_term_invest"
+                else "short_term_scalp"
+            )
+            key = (sym, horizon)
+            if key in active_shadow_keys or key in active_vip_keys:
                 continue
             if not dry_run:
-                allowed = await store.claim_cooldown(sym, mode="shadow", client=http_client)
+                allowed = await store.claim_cooldown(
+                    sym, mode="shadow", horizon=horizon, client=http_client
+                )
                 if not allowed:
                     continue
                 records.append(
                     {
-                        "id": _make_forecast_id(sym, cand["direction"], "shadow", now_iso),
+                        "id": _make_forecast_id(sym, cand["direction"], "shadow", now_iso, horizon),
                         "mode": "shadow",
                         "is_shadow": True,
                         "status": "active",
@@ -1441,7 +1690,7 @@ async def process_swarm_forecasts(
                     }
                 )
             shadow_recorded_count += 1
-            active_shadow_assets.add(sym)
+            active_shadow_keys.add(key)
 
         if (vip_published_count > 0 or shadow_recorded_count > 0) and not dry_run:
             await store.save_forecasts(records, client=http_client)

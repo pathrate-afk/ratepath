@@ -484,3 +484,163 @@ def test_extended_11_assets_price_map_and_retail_trap_blocks_vip_crypto() -> Non
     vip_cands, shadow_cands = select_forecast_candidates(reports, trap_decision, live_prices=prices)
     assert vip_cands == []
     assert len(shadow_cands) == 1  # Still records silently for training!
+
+
+def test_dual_horizon_scalp_and_long_term_investment_with_approximate_eta(tmp_path: Path) -> None:
+    """Verify Agent 8 & Forecast Tracker separate Fast Speculation vs Long-Term Investment with approximate ETAs & multi-day reply."""
+    # Steady 60-day uptrend in Gold -> strong structural long-term investment + short-term momentum
+    uptrend_gold = [Decimal("3200") + Decimal(i) * Decimal("7") for i in range(60)]
+    q_res = score_asset_quant_signal(
+        asset="XAU",
+        closes=uptrend_gold,
+        dxy_change_pct=Decimal("-0.55"),
+        us10y_change_pct=Decimal("-1.25"),
+    )
+    assert q_res["short_term"] is not None
+    assert q_res["long_term"] is not None
+    st = q_res["short_term"]
+    lt = q_res["long_term"]
+    assert st["horizon"] == "short_term_scalp"
+    assert lt["horizon"] == "long_term_invest"
+    assert lt["bias"] == "bullish" and lt["score"] >= 60
+    assert "ساعة" in st["eta_ar"] and "hours" in st["eta_en"]
+    assert ("أيام" in lt["eta_ar"] or "يوماً" in lt["eta_ar"] or "أسابيع" in lt["eta_ar"])
+    assert ("days" in lt["eta_en"] or "weeks" in lt["eta_en"])
+    assert lt["maturity_hours"] >= 168 and lt["expiry_hours"] >= 336
+
+    # Build VIP card for Long-Term Investment & verify ETA + counterpart fast-trading view + disclaimer
+    lt_candidate = {
+        "asset": "XAU",
+        "category": "metal",
+        "horizon": "long_term_invest",
+        "direction": "bullish",
+        "entry_price": "3613.00",
+        "target_level": lt["target_level"],
+        "invalidation_level": lt["invalidation_level"],
+        "eta_ar": lt["eta_ar"],
+        "eta_en": lt["eta_en"],
+        "maturity_hours": lt["maturity_hours"],
+        "expiry_hours": lt["expiry_hours"],
+        "factor_votes": q_res["factor_votes"],
+        "counterpart_outlook": {
+            "horizon": "short_term_scalp",
+            "bias": st["bias"],
+            "eta_ar": st["eta_ar"],
+            "eta_en": st["eta_en"],
+        },
+    }
+    ar_card = build_vip_forecast_payload(lt_candidate, chat_id="-100444444", lang="ar")["text"]
+    en_card = build_vip_forecast_payload(lt_candidate, chat_id="-100333333", lang="en")["text"]
+    assert "استثمار طويل" in ar_card and "الوقت التقريبي" in ar_card and "المضاربة السريعة" in ar_card
+    assert "والله أعلم" in ar_card
+    assert "Long-Term Investment" in en_card and "Approximate Timeframe" in en_card and "God knows best" in en_card
+
+    # Multi-day tracking test: a long-term Gold forecast must NOT expire at 72h, and must reply on day 6 when +2.50% hits!
+    redis_kv: dict[str, str] = {}
+    replies_sent: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "mock-upstash.example.com" in url:
+            cmd = json.loads(request.content.decode("utf-8"))
+            op = cmd[0].upper()
+            if op == "GET":
+                return httpx.Response(200, json={"result": redis_kv.get(cmd[1])})
+            if op == "SET":
+                redis_kv[cmd[1]] = cmd[2]
+                return httpx.Response(200, json={"result": "OK"})
+        if "api.telegram.org" in url and "/sendMessage" in url:
+            replies_sent.append(json.loads(request.content.decode("utf-8")))
+            return httpx.Response(200, json={"ok": True, "result": {"message_id": 901}})
+        return httpx.Response(404)
+
+    cfg = _make_settings(live_tg=True, live_redis=True)
+    ledger = ForecastLedgerStore(
+        settings=cfg,
+        local_ledger_path=tmp_path / "lt_forecasts.tmp.json",
+        local_cooldown_path=tmp_path / "lt_cooldowns.tmp.json",
+    )
+    evo_tmp = tmp_path / "lt_evo.tmp.json"
+    t0 = datetime(2026, 12, 1, 10, 0, tzinfo=timezone.utc)
+
+    async def _run() -> None:
+        transport = httpx.MockTransport(handler)
+        async with httpx.AsyncClient(transport=transport) as client:
+            await ledger.save_forecasts(
+                [
+                    {
+                        "id": "lt-xau-1",
+                        "mode": "vip_published",
+                        "is_shadow": False,
+                        "status": "active",
+                        "created_at": t0.strftime("%Y-%m-%dT%H:%M:%SZ"),
+                        "confirmed_reply_sent": False,
+                        "vip_message_ids": {"vip_ar": 888, "vip_en": 889},
+                        **lt_candidate,
+                    }
+                ],
+                client=client,
+            )
+
+            # Day 3 (72h): Gold only +1.10% (would trigger scalp +0.90%, MUST NOT close long-term +2.16% yet!)
+            day3_res = await check_and_confirm_active_forecasts(
+                {"gold": {"prices": {"XAU_OZ": "3652.74"}}},
+                None,
+                settings=cfg,
+                ledger=ledger,
+                client=client,
+                now_utc=t0 + timedelta(days=3),
+                local_evo_path=evo_tmp,
+            )
+            assert day3_res["hits"] == 0 and day3_res["expired"] == 0 and day3_res["vip_replies_sent"] == 0
+
+            # Day 6 (144h): Gold rises +2.50% ($3613 -> $3703.33) -> Long-Term VIP Reply fires referencing msg 888/889!
+            day6_res = await check_and_confirm_active_forecasts(
+                {"gold": {"prices": {"XAU_OZ": "3703.33"}}},
+                None,
+                settings=cfg,
+                ledger=ledger,
+                client=client,
+                now_utc=t0 + timedelta(days=6),
+                local_evo_path=evo_tmp,
+            )
+            assert day6_res["hits"] == 1 and day6_res["vip_replies_sent"] == 2
+            ar_rep = next(p for p in replies_sent if p["chat_id"] == "-100444444")
+            assert ar_rep["reply_to_message_id"] == 888
+            assert "استثمار طويل" in ar_rep["text"]
+            assert "6 أيام" in ar_rep["text"]
+            assert day6_res["forecast_stats"]["long_term_hits"] == 1
+
+    asyncio.run(_run())
+
+    # Verify live-anchored target/invalidation invariant: for bearish GBP, target < entry < invalidation ALWAYS
+    gbp_ext = {
+        "GBP": {
+            "bias": "bearish",
+            "score": -68,
+            "confidence": 78,
+            "latest_price": "1.3005",
+            "confirming_factors": 3,
+            "effective_band": 35,
+            "factor_votes": {"ema_trend": -1, "rsi_momentum": -1, "macd_slope": -1},
+            "volatility_pct": "0.55",
+        }
+    }
+    gbp_rep = [
+        AgentReport(
+            agent_id="agent_8_quant_macro",
+            tier="hard_truth",
+            healthy=True,
+            signal_direction="bearish",
+            confidence=78,
+            headline="GBP bearish",
+            metrics={"extended_quant_json": json.dumps(gbp_ext, ensure_ascii=False)},
+        )
+    ]
+    vip_gbp, _ = select_forecast_candidates(
+        gbp_rep,
+        _sample_decision(biases={"USD": "bullish", "EUR": "bearish", "GBP": "bearish", "XAU": "neutral", "BTC": "neutral", "ETH": "neutral", "SOL": "neutral"}),
+        live_prices={"GBP": Decimal("1.3106")},
+    )
+    assert len(vip_gbp) == 1
+    assert Decimal(vip_gbp[0]["target_level"]) < Decimal("1.3106") < Decimal(vip_gbp[0]["invalidation_level"])
