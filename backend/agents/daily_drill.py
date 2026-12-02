@@ -35,6 +35,7 @@ from backend.agents.orchestrator import (
 from backend.agents.price_guardian import evaluate_screen_vs_real_price
 from backend.agents.strategic_planner import (
     DEFAULT_ABSTENTION_BAND,
+    DEFAULT_FACTOR_WEIGHTS,
     compute_stage4_per_asset_audit,
     compute_stage5_evolution_profile,
     load_evolution_profile,
@@ -422,6 +423,12 @@ async def run_daily_calibration_lab(
         current_weights=prev_weights,
         previous_abstention_band=int(prev_evo.get("abstention_band", DEFAULT_ABSTENTION_BAND)),
     )
+    # Preserve learned indicator factor weights & VIP/shadow training stats across daily recalibrations
+    stage5_evo["factor_weights"] = dict(prev_evo.get("factor_weights") or DEFAULT_FACTOR_WEIGHTS)
+    stage5_evo["forecast_stats"] = dict(
+        prev_evo.get("forecast_stats")
+        or {"vip_hits": 0, "vip_misses": 0, "shadow_hits": 0, "shadow_misses": 0}
+    )
 
     if audit_rows:
         avg_acc_str: str | None = str(stage5_evo["overall_accuracy_pct"])
@@ -467,6 +474,7 @@ async def run_daily_calibration_lab(
     admin_sent = False
     if send_admin_report:
         acc_label = f"{avg_acc_str}%" if avg_acc_str is not None else "N/A (0 due)"
+        f_stats = stage5_evo.get("forecast_stats") or {}
         scorecard_text = (
             f"Readiness: {gauntlet['readiness_pct']}% "
             f"(Spike={gauntlet['drills']['corrupt_9pct_spike_blocked']}, "
@@ -474,6 +482,7 @@ async def run_daily_calibration_lab(
             f"Crisis={gauntlet['drills']['blind_crisis_replay_passed']})\n"
             f"Stage 4 Audit: 24h Acc={acc_label}, DirPrecision={stage5_evo['directional_precision_pct']}% (graded_24h={len(graded_rows)}, audit_rows={len(audit_rows)}, lesson={lesson_status})\n"
             f"Stage 5 Evolution: AdaptiveBand=+/-{stage5_evo['abstention_band']}, WeakPenalized={stage5_evo['weak_assets'] or 'none'}\n"
+            f"Forecast Trainer: VIP={f_stats.get('vip_hits', 0)}H/{f_stats.get('vip_misses', 0)}M, Shadow={f_stats.get('shadow_hits', 0)}H/{f_stats.get('shadow_misses', 0)}M\n"
             f"Fastest Healthy Model: {bench['fastest_healthy_model']}\n"
             f"90d Transient Cleanup: ran={cleanup.get('ran')}\n"
             f"Subscriptions: reminded={sub_lifecycle.get('reminded', 0)}, downgraded={sub_lifecycle.get('downgraded', 0)}"

@@ -22,6 +22,9 @@ import httpx
 
 from backend.agents.contracts import AgentReport, BiasDirection, CANONICAL_BIAS_ASSETS, utc_now_iso
 from backend.agents.strategic_planner import (
+    DEFAULT_FACTOR_WEIGHTS,
+    MAX_FACTOR_WEIGHT,
+    MIN_FACTOR_WEIGHT,
     build_asset_strategic_assessment,
     compute_close_volatility_pct,
     compute_macd_decimal,
@@ -34,6 +37,20 @@ from backend.math_engine import parse_strict_decimal
 ABSTENTION_BAND: int = 35
 QUANT_2DP = Decimal("0.01")
 QUANT_4DP = Decimal("0.0001")
+CRYPTO_QUANT_ASSETS: tuple[str, ...] = ("BTC", "ETH", "SOL", "XRP", "BNB", "DOGE")
+EXTENDED_QUANT_ASSETS: tuple[str, ...] = (
+    "USD",
+    "EUR",
+    "GBP",
+    "XAU",
+    "XAG",
+    "BTC",
+    "ETH",
+    "SOL",
+    "XRP",
+    "BNB",
+    "DOGE",
+)
 
 _HTTP_HEADERS = {
     "Accept": "application/json",
@@ -113,6 +130,14 @@ def compute_atr_pct_decimal(
         return atr_pct.quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
 
 
+def _scale_factor_pts(raw_pts: int, weight: int) -> int:
+    """Scale integer score contribution by learned factor weight (`50..150`, baseline `100`, ZERO floats)."""
+    bounded_w = max(MIN_FACTOR_WEIGHT, min(MAX_FACTOR_WEIGHT, int(weight)))
+    if raw_pts >= 0:
+        return (raw_pts * bounded_w) // 100
+    return -((-raw_pts * bounded_w) // 100)
+
+
 def score_asset_quant_signal(
     *,
     asset: str,
@@ -122,23 +147,40 @@ def score_asset_quant_signal(
     us10y_change_pct: Decimal | None = None,
     abstention_band: int | None = None,
     asset_caution_penalty: int = 0,
+    factor_weights: dict[str, int] | None = None,
+    stablecoin_net_flow_m: Decimal | None = None,
 ) -> dict[str, Any]:
     """5-Stage Strategic Quant Scorer (EMA10/20/50 + MACD + RSI + Funding + DXY + SWOT + Gap Guard).
 
-    Applies Stage 3 Multi-Factor Confluence Gate (minimum 2 independent confirming factors)
+    Applies learned integer `factor_weights` (`50..150`, default `100`) reinforced from prior
+    VIP + hidden shadow training outcomes, Stage 3 Multi-Factor Confluence Gate (>= 2 factors),
     and Stage 5 Adaptive Selective Abstention (`[-effective_band, +effective_band]` -> `neutral`).
     """
+    fw = dict(DEFAULT_FACTOR_WEIGHTS)
+    if isinstance(factor_weights, dict):
+        for fk, fv in factor_weights.items():
+            if fk in fw:
+                try:
+                    fw[fk] = max(MIN_FACTOR_WEIGHT, min(MAX_FACTOR_WEIGHT, int(fv)))
+                except Exception:
+                    continue
+
     effective_band = (
         max(30, min(60, abstention_band + max(0, asset_caution_penalty)))
         if abstention_band is not None
         else max(30, min(60, ABSTENTION_BAND + max(0, asset_caution_penalty)))
     )
+    empty_votes = {k: 0 for k in DEFAULT_FACTOR_WEIGHTS}
     if len(closes) < 20 or closes[-1] <= Decimal("0"):
         return {
             "asset": asset,
             "score": 0,
             "bias": "neutral",
             "confidence": 40,
+            "latest_price": None,
+            "confirming_factors": 0,
+            "effective_band": effective_band,
+            "factor_votes": empty_votes,
             "ema20": None,
             "ema50": None,
             "rsi14": None,
@@ -154,56 +196,71 @@ def score_asset_quant_signal(
     _, _, macd_hist = compute_macd_decimal(closes)
     vol_pct = compute_close_volatility_pct(closes, 14)
 
+    is_crypto = asset in CRYPTO_QUANT_ASSETS
     score = 0
     bull_factors = 0
     bear_factors = 0
+    factor_votes: dict[str, int] = dict(empty_votes)
 
-    # 1. Multi-timeframe Trend Structure: EMA10 / EMA20 / EMA50 (max +/- 38 pts)
+    # 1. Multi-timeframe Trend Structure: EMA10 / EMA20 / EMA50 (max +/- 40 pts, weighted)
     if ema20 is not None and ema50 is not None and ema50 > Decimal("0"):
         with localcontext() as ctx:
             ctx.prec = 28
             spread_pct = ((ema20 - ema50) / ema50) * Decimal("100")
             gap_ema50_pct = ((latest - ema50) / ema50) * Decimal("100")
+        ema_raw = 0
         if latest > ema20 and ema20 > ema50 and spread_pct >= Decimal("0.10"):
             pts = 38 if spread_pct >= Decimal("0.30") else 24
             if ema10 is not None and latest > ema10 and ema10 > ema20:
                 pts = min(40, pts + 4)
-            score += pts
+            ema_raw = pts
             bull_factors += 1
+            factor_votes["ema_trend"] = 1
         elif latest < ema20 and ema20 < ema50 and spread_pct <= Decimal("-0.10"):
             pts = 38 if spread_pct <= Decimal("-0.30") else 24
             if ema10 is not None and latest < ema10 and ema10 < ema20:
                 pts = min(40, pts + 4)
-            score -= pts
+            ema_raw = -pts
             bear_factors += 1
+            factor_votes["ema_trend"] = -1
         elif latest > ema20 and gap_ema50_pct >= Decimal("0.25"):
-            score += 10
+            ema_raw = 10
             bull_factors += 1
+            factor_votes["ema_trend"] = 1
         elif latest < ema20 and gap_ema50_pct <= Decimal("-0.25"):
-            score -= 10
+            ema_raw = -10
             bear_factors += 1
+            factor_votes["ema_trend"] = -1
+
+        score += _scale_factor_pts(ema_raw, fw["ema_trend"])
 
         # Stage 2 Anti-Chasing Reality-vs-Target Gap Guard: cool stretched parabolic moves
-        stretch_cap = Decimal("11.00") if asset in ("BTC", "ETH", "SOL") else Decimal("4.00")
+        stretch_cap = Decimal("11.00") if is_crypto else Decimal("4.00")
         if gap_ema50_pct >= stretch_cap:
             score -= 14
         elif gap_ema50_pct <= -stretch_cap:
             score += 14
 
-    # 2. RSI(14) + MACD(12,26,9) Momentum Confluence (max +/- 28 pts)
+    # 2. RSI(14) + MACD(12,26,9) Momentum Confluence (weighted)
     if rsi14 is not None:
+        rsi_raw = 0
         if Decimal("54") <= rsi14 <= Decimal("69"):
-            score += 20
+            rsi_raw = 20
             bull_factors += 1
+            factor_votes["rsi_momentum"] = 1
         elif Decimal("31") <= rsi14 <= Decimal("46"):
-            score -= 20
+            rsi_raw = -20
             bear_factors += 1
+            factor_votes["rsi_momentum"] = -1
         elif rsi14 > Decimal("76"):
-            score -= 15
+            rsi_raw = -15
             bear_factors += 1
+            factor_votes["rsi_momentum"] = -1
         elif rsi14 < Decimal("24"):
-            score += 15
+            rsi_raw = 15
             bull_factors += 1
+            factor_votes["rsi_momentum"] = 1
+        score += _scale_factor_pts(rsi_raw, fw["rsi_momentum"])
 
     if macd_hist is not None and latest > Decimal("0"):
         with localcontext() as ctx:
@@ -211,51 +268,72 @@ def score_asset_quant_signal(
             macd_norm = abs(macd_hist) / latest
         if macd_norm >= Decimal("0.0005"):
             if macd_hist > Decimal("0"):
-                score += 8
+                score += _scale_factor_pts(8, fw["macd_slope"])
                 bull_factors += 1
+                factor_votes["macd_slope"] = 1
             elif macd_hist < Decimal("0"):
-                score -= 8
+                score += _scale_factor_pts(-8, fw["macd_slope"])
                 bear_factors += 1
+                factor_votes["macd_slope"] = -1
 
-    # 3. Crypto Derivatives Positioning (max +/- 32 pts)
-    if asset in ("BTC", "ETH", "SOL") and funding_rate_pct is not None:
+    # 3. Crypto Derivatives Positioning & Stablecoin Liquidity Flow (weighted)
+    if is_crypto and funding_rate_pct is not None:
+        fund_raw = 0
         if funding_rate_pct >= Decimal("0.045"):
-            score -= 30
+            fund_raw = -30
             bear_factors += 1
+            factor_votes["derivatives_funding"] = -1
         elif funding_rate_pct <= Decimal("-0.015"):
-            score += 30
+            fund_raw = 30
             bull_factors += 1
+            factor_votes["derivatives_funding"] = 1
         elif Decimal("0.005") <= funding_rate_pct <= Decimal("0.025"):
-            score += 10
+            fund_raw = 10
             bull_factors += 1
+            factor_votes["derivatives_funding"] = 1
+        score += _scale_factor_pts(fund_raw, fw["derivatives_funding"])
 
-    # 4. Macro DXY & US10Y Driver for Gold, Silver, Euro, Pound, USD (max +/- 35 pts)
+    if is_crypto and stablecoin_net_flow_m is not None:
+        if stablecoin_net_flow_m >= Decimal("200.00"):
+            score += _scale_factor_pts(10, fw["stablecoin_flow"])
+            bull_factors += 1
+            factor_votes["stablecoin_flow"] = 1
+        elif stablecoin_net_flow_m <= Decimal("-200.00"):
+            score += _scale_factor_pts(-10, fw["stablecoin_flow"])
+            bear_factors += 1
+            factor_votes["stablecoin_flow"] = -1
+
+    # 4. Macro DXY & US10Y Driver for Gold, Silver, Euro, Pound, USD (weighted)
+    macro_raw = 0
     if asset in ("XAU", "XAG", "EUR", "GBP"):
         if dxy_change_pct is not None:
             if dxy_change_pct <= Decimal("-0.30"):
-                score += 22
+                macro_raw += 22
                 bull_factors += 1
             elif dxy_change_pct >= Decimal("0.30"):
-                score -= 22
+                macro_raw -= 22
                 bear_factors += 1
         if us10y_change_pct is not None and asset in ("XAU", "XAG"):
             if us10y_change_pct <= Decimal("-1.00"):
-                score += 13
+                macro_raw += 13
                 bull_factors += 1
             elif us10y_change_pct >= Decimal("1.00"):
-                score -= 13
+                macro_raw -= 13
                 bear_factors += 1
     elif asset == "USD":
         if dxy_change_pct is not None:
             if dxy_change_pct >= Decimal("0.30"):
-                score += 28
+                macro_raw += 28
                 bull_factors += 1
             elif dxy_change_pct <= Decimal("-0.30"):
-                score -= 28
+                macro_raw -= 28
                 bear_factors += 1
 
+    if macro_raw != 0:
+        score += _scale_factor_pts(macro_raw, fw["macro_dxy_yield"])
+        factor_votes["macro_dxy_yield"] = 1 if macro_raw > 0 else -1
+
     # Stage 3 Choppy High-Volatility Dampener (reduces whipsaw false calls)
-    is_crypto = asset in ("BTC", "ETH", "SOL")
     chop_vol = Decimal("3.80") if is_crypto else Decimal("1.10")
     if (
         vol_pct is not None
@@ -308,6 +386,10 @@ def score_asset_quant_signal(
         "score": score,
         "bias": bias,
         "confidence": confidence,
+        "latest_price": format(latest, "f"),
+        "confirming_factors": confirming,
+        "effective_band": effective_band,
+        "factor_votes": factor_votes,
         "ema20": format(ema20, "f") if ema20 is not None else None,
         "ema50": format(ema50, "f") if ema50 is not None else None,
         "rsi14": format(rsi14, "f") if rsi14 is not None else None,
@@ -410,17 +492,25 @@ async def collect_quant_macro_signals(
     *,
     settings: Settings | None = None,
     evolution_profile: dict[str, Any] | None = None,
+    stablecoin_net_flow_m: Decimal | None = None,
 ) -> AgentReport:
-    """Agent 8 collector: combines technical EMA/RSI, crypto funding, and DXY/US10Y macro."""
+    """Agent 8 collector: combines technical EMA/RSI/MACD, crypto funding & DXY/US10Y across 11 most-traded assets."""
     try:
         (
             btc_closes,
             eth_closes,
             sol_closes,
+            xrp_closes,
+            bnb_closes,
+            doge_closes,
             btc_funding,
             eth_funding,
             sol_funding,
+            xrp_funding,
+            bnb_funding,
+            doge_funding,
             xau_res,
+            xag_res,
             eur_res,
             gbp_res,
             dxy_res,
@@ -429,10 +519,17 @@ async def collect_quant_macro_signals(
             _fetch_kucoin_4h_closes(client, "BTC"),
             _fetch_kucoin_4h_closes(client, "ETH"),
             _fetch_kucoin_4h_closes(client, "SOL"),
+            _fetch_kucoin_4h_closes(client, "XRP"),
+            _fetch_kucoin_4h_closes(client, "BNB"),
+            _fetch_kucoin_4h_closes(client, "DOGE"),
             _fetch_okx_funding_pct(client, "BTC"),
             _fetch_okx_funding_pct(client, "ETH"),
             _fetch_okx_funding_pct(client, "SOL"),
+            _fetch_okx_funding_pct(client, "XRP"),
+            _fetch_okx_funding_pct(client, "BNB"),
+            _fetch_okx_funding_pct(client, "DOGE"),
             _fetch_yahoo_daily_closes(client, "GC=F"),
+            _fetch_yahoo_daily_closes(client, "SI=F"),
             _fetch_yahoo_daily_closes(client, "EURUSD=X"),
             _fetch_yahoo_daily_closes(client, "GBPUSD=X"),
             _fetch_yahoo_daily_closes(client, "DX-Y.NYB"),
@@ -453,10 +550,11 @@ async def collect_quant_macro_signals(
     dxy_closes, dxy_chg = dxy_res
     _, us10y_chg = us10y_res
     xau_closes, _ = xau_res
+    xag_closes, _ = xag_res
     eur_closes, _ = eur_res
     gbp_closes, _ = gbp_res
 
-    # Stage 5 Closed-Loop Self-Evolution: apply calibrated abstention band & per-asset caution penalties
+    # Stage 5 Closed-Loop Self-Evolution: apply calibrated abstention band, penalties & learned factor weights
     if evolution_profile is not None:
         evo = evolution_profile
     elif settings is not None:
@@ -465,39 +563,72 @@ async def collect_quant_macro_signals(
         evo = load_local_evolution_profile()
     evo_band = int(evo.get("abstention_band", ABSTENTION_BAND))
     evo_penalties = evo.get("asset_penalties", {}) if isinstance(evo.get("asset_penalties"), dict) else {}
+    evo_factor_weights = (
+        evo.get("factor_weights", dict(DEFAULT_FACTOR_WEIGHTS))
+        if isinstance(evo.get("factor_weights"), dict)
+        else dict(DEFAULT_FACTOR_WEIGHTS)
+    )
 
     asset_scores: dict[str, dict[str, Any]] = {
         "USD": score_asset_quant_signal(
             asset="USD", closes=dxy_closes, dxy_change_pct=dxy_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("USD", 0)),
+            factor_weights=evo_factor_weights,
         ),
         "EUR": score_asset_quant_signal(
             asset="EUR", closes=eur_closes, dxy_change_pct=dxy_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("EUR", 0)),
+            factor_weights=evo_factor_weights,
         ),
         "GBP": score_asset_quant_signal(
             asset="GBP", closes=gbp_closes, dxy_change_pct=dxy_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("GBP", 0)),
+            factor_weights=evo_factor_weights,
         ),
         "XAU": score_asset_quant_signal(
             asset="XAU", closes=xau_closes, dxy_change_pct=dxy_chg, us10y_change_pct=us10y_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("XAU", 0)),
+            factor_weights=evo_factor_weights,
+        ),
+        "XAG": score_asset_quant_signal(
+            asset="XAG", closes=xag_closes, dxy_change_pct=dxy_chg, us10y_change_pct=us10y_chg,
+            abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("XAG", 0)),
+            factor_weights=evo_factor_weights,
         ),
         "BTC": score_asset_quant_signal(
             asset="BTC", closes=btc_closes, funding_rate_pct=btc_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("BTC", 0)),
+            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
         "ETH": score_asset_quant_signal(
             asset="ETH", closes=eth_closes, funding_rate_pct=eth_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("ETH", 0)),
+            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
         "SOL": score_asset_quant_signal(
             asset="SOL", closes=sol_closes, funding_rate_pct=sol_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("SOL", 0)),
+            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+        ),
+        "XRP": score_asset_quant_signal(
+            asset="XRP", closes=xrp_closes, funding_rate_pct=xrp_funding,
+            abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("XRP", 0)),
+            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+        ),
+        "BNB": score_asset_quant_signal(
+            asset="BNB", closes=bnb_closes, funding_rate_pct=bnb_funding,
+            abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("BNB", 0)),
+            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+        ),
+        "DOGE": score_asset_quant_signal(
+            asset="DOGE", closes=doge_closes, funding_rate_pct=doge_funding,
+            abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("DOGE", 0)),
+            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
     }
 
     active_assets = [a for a in CANONICAL_BIAS_ASSETS if asset_scores[a]["ema20"] is not None]
+    active_extended = [a for a in EXTENDED_QUANT_ASSETS if asset_scores[a]["ema20"] is not None]
     if not active_assets:
         return AgentReport(
             agent_id="agent_8_quant_macro",
@@ -522,12 +653,12 @@ async def collect_quant_macro_signals(
 
     directional = [
         f"{sym}:{asset_scores[sym]['bias']}({asset_scores[sym]['score']:+d})"
-        for sym in ("XAU", "EUR", "BTC", "ETH")
+        for sym in ("XAU", "XAG", "EUR", "BTC", "ETH", "SOL", "XRP", "BNB")
         if asset_scores[sym]["bias"] != "neutral"
     ]
     headline = (
-        f"Quant Ensemble ({len(active_assets)}/7 assets): "
-        + (", ".join(directional) if directional else "Range-bound neutral regime (selective abstention)")
+        f"Quant Ensemble ({len(active_extended)}/{len(EXTENDED_QUANT_ASSETS)} assets): "
+        + (", ".join(directional[:5]) if directional else "Range-bound neutral regime (selective abstention)")
     )[:300]
 
     # Determine aggregate direction & confidence
@@ -542,6 +673,29 @@ async def collect_quant_macro_signals(
         overall_dir = "neutral"
 
     confidence = min(90, 50 + (max_abs * 40) // 100)
+
+    extended_payload: dict[str, dict[str, Any]] = {}
+    for sym in EXTENDED_QUANT_ASSETS:
+        row = asset_scores[sym]
+        plan = row.get("strategic_plan") or {}
+        extended_payload[sym] = {
+            "bias": row["bias"],
+            "score": int(row["score"]),
+            "confidence": int(row["confidence"]),
+            "latest_price": row.get("latest_price"),
+            "confirming_factors": int(row.get("confirming_factors", 0)),
+            "effective_band": int(row.get("effective_band", evo_band)),
+            "factor_votes": row.get("factor_votes", {}),
+            "rsi14": row.get("rsi14"),
+            "regime": plan.get("stage_1_regime", "unknown"),
+            "target_level": plan.get("target_level"),
+            "invalidation_level": plan.get("invalidation_level"),
+            "volatility_pct": plan.get("volatility_pct"),
+            "swot_strength_ar": (plan.get("swot") or {}).get("strength_ar"),
+            "swot_strength_en": (plan.get("swot") or {}).get("strength_en"),
+            "swot_threat_ar": (plan.get("swot") or {}).get("threat_ar"),
+            "swot_threat_en": (plan.get("swot") or {}).get("threat_en"),
+        }
 
     metrics: dict[str, str] = {
         "quant_biases_json": json.dumps(
@@ -559,8 +713,10 @@ async def collect_quant_macro_signals(
             },
             ensure_ascii=False,
         ),
+        "extended_quant_json": json.dumps(extended_payload, ensure_ascii=False),
+        "factor_weights_json": json.dumps(evo_factor_weights, ensure_ascii=False),
         "adaptive_abstention_band": str(evo_band),
-        "active_quant_assets": str(len(active_assets)),
+        "active_quant_assets": str(len(active_extended)),
     }
     if dxy_chg is not None:
         metrics["dxy_24h_pct"] = format(dxy_chg, "f")
@@ -568,7 +724,7 @@ async def collect_quant_macro_signals(
         metrics["us10y_24h_pct"] = format(us10y_chg, "f")
     if btc_funding is not None:
         metrics["btc_funding_8h_pct"] = format(btc_funding, "f")
-    for sym in ("XAU", "EUR", "BTC"):
+    for sym in ("XAU", "XAG", "EUR", "BTC"):
         if asset_scores[sym]["rsi14"] is not None:
             metrics[f"rsi14_{sym.lower()}"] = str(asset_scores[sym]["rsi14"])
 

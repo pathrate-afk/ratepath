@@ -1,0 +1,486 @@
+"""Tests for High-Conviction VIP Forecasts, Reply-on-Hit Confirmation, Shadow Trainer & Factor Learning."""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+from pathlib import Path
+from typing import Any
+
+import httpx
+
+from backend.agents.contracts import AgentReport, OrchestratorDecision, StrategistBrief
+from backend.agents.forecast_tracker import (
+    FORECAST_ASSET_SPECS,
+    ForecastLedgerStore,
+    build_vip_forecast_payload,
+    build_vip_hit_reply_payload,
+    check_and_confirm_active_forecasts,
+    diagnose_and_reinforce_forecast,
+    extract_extended_price_map,
+    process_swarm_forecasts,
+    select_forecast_candidates,
+)
+from backend.agents.quant_macro_signals import score_asset_quant_signal
+from backend.agents.strategic_planner import (
+    DEFAULT_FACTOR_WEIGHTS,
+    EVOLUTION_PROFILE_REDIS_KEY,
+    load_evolution_profile,
+)
+from backend.config import Settings
+
+
+def _make_settings(*, live_tg: bool = True, live_redis: bool = True) -> Settings:
+    return Settings(
+        gemini_api_key="placeholder",
+        groq_api_key="placeholder",
+        openrouter_api_key="placeholder",
+        supabase_url="placeholder",
+        supabase_key="placeholder",
+        upstash_redis_rest_url="https://mock-upstash.example.com" if live_redis else "placeholder",
+        upstash_redis_rest_token="mock_token" if live_redis else "placeholder",
+        telegram_bot_token="123456:MOCK_BOT_TOKEN" if live_tg else "placeholder",
+        telegram_public_channel="placeholder",
+        telegram_vip_channel="placeholder",
+        telegram_public_channel_en="-100111111",
+        telegram_public_channel_ar="-100222222",
+        telegram_vip_channel_en="-100333333",
+        telegram_vip_channel_ar="-100444444",
+        admin_chat_id="-100999999",
+    )
+
+
+def _sample_decision(
+    *,
+    conviction: int = 84,
+    auditor_ok: bool = True,
+    retail_trap: bool = False,
+    corrupt_price: bool = False,
+    biases: dict[str, str] | None = None,
+) -> OrchestratorDecision:
+    brief = StrategistBrief(
+        event_en="Institutional demand drives Gold and major crypto rotation",
+        event_ar="طلب مؤسسي يقود تحرك الذهب وأبرز العملات الرقمية",
+        money_flow_en="Liquidity rotating into precious metals and high-beta leaders.",
+        money_flow_ar="تحوّل السيولة نحو المعادن الثمينة وأبرز العملات الرقمية.",
+        verdict_en="Multi-factor confirmation supports directional follow-through.",
+        verdict_ar="توافق عدة مؤشرات يدعم استمرارية الزخم الحالي بحذر.",
+        matched_twin_key="hist-1973-oil-embargo-stagflation",
+        stage="stage_2_hard_asset_rotation",
+        priced_in_active=False,
+        assets_bias_24h=biases
+        or {
+            "USD": "bearish",
+            "EUR": "bullish",
+            "GBP": "neutral",
+            "XAU": "bullish",
+            "BTC": "bullish",
+            "ETH": "neutral",
+            "SOL": "bullish",
+        },
+        raw_conviction=conviction,
+        provider_used="deterministic_swarm",
+    )
+    return OrchestratorDecision(
+        publish_allowed=True,
+        auditor_approved=auditor_ok,
+        conviction_score=conviction,
+        retail_trap_flagged=retail_trap,
+        corrupt_price_rejected=corrupt_price,
+        content_hash="abcdef1234567890",
+        brief=brief,
+        agent_reports=[],
+    )
+
+
+def _sample_reports_with_extended_quant() -> list[AgentReport]:
+    extended_quant = {
+        "XAU": {
+            "bias": "bullish",
+            "score": 68,
+            "confidence": 78,
+            "latest_price": "3600.00",
+            "confirming_factors": 3,
+            "effective_band": 35,
+            "factor_votes": {
+                "ema_trend": 1,
+                "rsi_momentum": 1,
+                "macd_slope": 1,
+                "derivatives_funding": 0,
+                "macro_dxy_yield": 1,
+                "stablecoin_flow": 0,
+            },
+            "regime": "strong_uptrend",
+            "target_level": "3655.00",
+            "invalidation_level": "3565.00",
+            "volatility_pct": "0.75",
+        },
+        "XAG": {
+            "bias": "bullish",
+            "score": 62,
+            "confidence": 75,
+            "latest_price": "43.50",
+            "confirming_factors": 3,
+            "effective_band": 35,
+            "factor_votes": {
+                "ema_trend": 1,
+                "rsi_momentum": 1,
+                "macd_slope": 1,
+                "derivatives_funding": 0,
+                "macro_dxy_yield": 1,
+                "stablecoin_flow": 0,
+            },
+            "regime": "strong_uptrend",
+            "target_level": "44.60",
+            "invalidation_level": "42.80",
+            "volatility_pct": "1.10",
+        },
+        "XRP": {
+            "bias": "bullish",
+            "score": 40,  # Below VIP bar (52), qualifies for HIDDEN SHADOW training!
+            "confidence": 63,
+            "latest_price": "2.4500",
+            "confirming_factors": 2,
+            "effective_band": 35,
+            "factor_votes": {
+                "ema_trend": 1,
+                "rsi_momentum": 1,
+                "macd_slope": 0,
+                "derivatives_funding": 0,
+                "macro_dxy_yield": 0,
+                "stablecoin_flow": 0,
+            },
+            "regime": "strong_uptrend",
+            "target_level": "2.6000",
+            "invalidation_level": "2.3500",
+            "volatility_pct": "2.80",
+        },
+    }
+    return [
+        AgentReport(
+            agent_id="agent_4_macro_life_filter",
+            tier="hard_truth",
+            healthy=True,
+            signal_direction="risk_off",
+            confidence=85,
+            headline="Oil shipping stress lifts safe-haven demand",
+            flags=["ENERGY_SHIPPING_PRESSURE"],
+        ),
+        AgentReport(
+            agent_id="agent_5_crypto_solvency",
+            tier="hard_truth",
+            healthy=True,
+            signal_direction="bullish",
+            confidence=82,
+            headline="Stablecoin inflows expanding",
+            flags=["STABLECOIN_INFLOW"],
+            metrics={"stablecoin_net_flow_24h_m": "310.00"},
+        ),
+        AgentReport(
+            agent_id="agent_8_quant_macro",
+            tier="hard_truth",
+            healthy=True,
+            signal_direction="bullish",
+            confidence=82,
+            headline="Quant Ensemble (11/11 assets): XAU:bullish(+68), XAG:bullish(+62)",
+            metrics={
+                "extended_quant_json": json.dumps(extended_quant, ensure_ascii=False),
+                "dxy_24h_pct": "-0.45",
+                "us10y_24h_pct": "-1.25",
+                "btc_funding_8h_pct": "0.0080",
+            },
+            flags=["QUANT_ENSEMBLE_ACTIVE"],
+        ),
+    ]
+
+
+def test_vip_only_forecast_disclaimer_shadow_separation_and_reply_on_hit(tmp_path: Path) -> None:
+    """Verify VIP-only forecast dispatch, hidden shadow recording, direct reply_to_message_id on hit & zero duplicates."""
+    redis_kv: dict[str, str] = {}
+    sent_tg_payloads: list[dict[str, Any]] = []
+    next_msg_id = {"val": 500}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        if "mock-upstash.example.com" in url:
+            cmd = json.loads(request.content.decode("utf-8"))
+            op = cmd[0].upper()
+            if op == "GET":
+                return httpx.Response(200, json={"result": redis_kv.get(cmd[1])})
+            if op == "SET":
+                is_nx = "NX" in [str(x).upper() for x in cmd[3:]]
+                if is_nx and cmd[1] in redis_kv:
+                    return httpx.Response(200, json={"result": None})
+                redis_kv[cmd[1]] = cmd[2]
+                return httpx.Response(200, json={"result": "OK"})
+            return httpx.Response(400, json={"error": "unsupported"})
+
+        if "api.telegram.org" in url and "/sendMessage" in url:
+            body = json.loads(request.content.decode("utf-8"))
+            sent_tg_payloads.append(body)
+            next_msg_id["val"] += 1
+            return httpx.Response(
+                200,
+                json={"ok": True, "result": {"message_id": next_msg_id["val"]}},
+            )
+
+        return httpx.Response(404, text="not mocked")
+
+    cfg = _make_settings(live_tg=True, live_redis=True)
+    ledger = ForecastLedgerStore(
+        settings=cfg,
+        local_ledger_path=tmp_path / "forecasts.tmp.json",
+        local_cooldown_path=tmp_path / "cooldowns.tmp.json",
+    )
+    reports = _sample_reports_with_extended_quant()
+    decision = _sample_decision()
+
+    live_feed_t0 = {
+        "gold": {"prices": {"XAU_OZ": "3600.00"}},
+        "fiat": {
+            "rates": {
+                "EUR": {"usd_per_unit": "1.0850"},
+                "GBP": {"usd_per_unit": "1.2700"},
+            }
+        },
+        "crypto": {
+            "assets": {
+                "BTC": {"spot_price": "92000.00"},
+                "ETH": {"spot_price": "3200.00"},
+                "SOL": {"spot_price": "190.00"},
+            }
+        },
+    }
+    catalog_t0 = {
+        "metals": {"XAG_OZ": {"price_usd": "43.50"}},
+        "crypto": [
+            {"symbol": "XRP", "price_usd": "2.4500"},
+            {"symbol": "BNB", "price_usd": "640.00"},
+            {"symbol": "DOGE", "price_usd": "0.3200"},
+        ],
+    }
+
+    async def _run() -> None:
+        transport = httpx.MockTransport(handler)
+        evo_tmp = tmp_path / "evo_state.tmp.json"
+        async with httpx.AsyncClient(transport=transport) as client:
+            res = await process_swarm_forecasts(
+                reports,
+                decision,
+                live_feed=live_feed_t0,
+                catalog_feed=catalog_t0,
+                settings=cfg,
+                ledger=ledger,
+                client=client,
+                dry_run=False,
+                local_evo_path=evo_tmp,
+            )
+            # XAU & XAG are high-conviction VIP; XRP is logged silently as shadow!
+            assert res["vip_published"] == 2
+            assert res["shadow_recorded"] == 1
+
+            # Ensure ZERO messages went to public channels (-100111111, -100222222) and ZERO for shadow XRP
+            chat_ids_sent = {p["chat_id"] for p in sent_tg_payloads}
+            assert chat_ids_sent == {"-100444444", "-100333333"}
+            assert len(sent_tg_payloads) == 4  # XAU (AR+EN) + XAG (AR+EN)
+            assert all("XRP" not in p["text"] for p in sent_tg_payloads)
+
+            # Verify Arabic & English disclaimers ("والله أعلم" / "God knows best")
+            ar_posts = [p["text"] for p in sent_tg_payloads if p["chat_id"] == "-100444444"]
+            en_posts = [p["text"] for p in sent_tg_payloads if p["chat_id"] == "-100333333"]
+            assert all("والله أعلم" in txt and "ليس استشارة" in txt for txt in ar_posts)
+            assert all("God knows best" in txt and "not exact financial" in txt for txt in en_posts)
+
+            # Verify exact Telegram message_ids were captured for reply-on-hit
+            saved = await ledger.load_forecasts(client=client)
+            xau_rec = next(r for r in saved if r["asset"] == "XAU")
+            xrp_rec = next(r for r in saved if r["asset"] == "XRP")
+            assert xau_rec["mode"] == "vip_published" and xau_rec["is_shadow"] is False
+            assert xau_rec["vip_message_ids"]["vip_ar"] > 500
+            assert xau_rec["vip_message_ids"]["vip_en"] > 500
+            assert xrp_rec["mode"] == "shadow" and xrp_rec["is_shadow"] is True
+            assert xrp_rec["vip_message_ids"] == {}
+
+            # Simulate Gold rising +1.50% ($3600 -> $3654) AND Shadow XRP rising +4.08% ($2.45 -> $2.55)
+            live_feed_t1 = {
+                **live_feed_t0,
+                "gold": {"prices": {"XAU_OZ": "3654.00"}},
+            }
+            catalog_t1 = {
+                "metals": {"XAG_OZ": {"price_usd": "43.60"}},  # Not yet at +1.40% hit
+                "crypto": [{"symbol": "XRP", "price_usd": "2.5500"}],
+            }
+
+            sent_before_reply = len(sent_tg_payloads)
+            confirm = await check_and_confirm_active_forecasts(
+                live_feed_t1,
+                catalog_t1,
+                settings=cfg,
+                ledger=ledger,
+                client=client,
+                now_utc=datetime.now(timezone.utc) + timedelta(hours=3),
+                local_evo_path=evo_tmp,
+            )
+            assert confirm["hits"] == 2  # XAU VIP hit + XRP shadow hit
+            assert confirm["vip_replies_sent"] == 2  # Reply in vip_ar + vip_en ONLY for XAU (ZERO for shadow XRP!)
+
+            replies = sent_tg_payloads[sent_before_reply:]
+            assert len(replies) == 2
+            ar_reply = next(p for p in replies if p["chat_id"] == "-100444444")
+            en_reply = next(p for p in replies if p["chat_id"] == "-100333333")
+            assert ar_reply["reply_to_message_id"] == xau_rec["vip_message_ids"]["vip_ar"]
+            assert en_reply["reply_to_message_id"] == xau_rec["vip_message_ids"]["vip_en"]
+            assert "تأكيد نجاح التوقّع السابق" in ar_reply["text"]
+            assert "+1.50%" in ar_reply["text"]
+            assert "Forecast Confirmed" in en_reply["text"]
+
+            # Verify winning factor weights were reinforced in Upstash Redis evolution profile!
+            assert EVOLUTION_PROFILE_REDIS_KEY in redis_kv
+            evo = await load_evolution_profile(settings=cfg, client=client, local_path=evo_tmp)
+            assert evo["factor_weights"]["ema_trend"] > DEFAULT_FACTOR_WEIGHTS["ema_trend"]
+            assert evo["factor_weights"]["rsi_momentum"] > DEFAULT_FACTOR_WEIGHTS["rsi_momentum"]
+            assert evo["forecast_stats"]["vip_hits"] == 1
+            assert evo["forecast_stats"]["shadow_hits"] == 1
+
+            # Running a second check must NOT send duplicate replies!
+            second_confirm = await check_and_confirm_active_forecasts(
+                live_feed_t1,
+                catalog_t1,
+                settings=cfg,
+                ledger=ledger,
+                client=client,
+                now_utc=datetime.now(timezone.utc) + timedelta(hours=4),
+                local_evo_path=evo_tmp,
+            )
+            assert second_confirm["vip_replies_sent"] == 0
+
+    asyncio.run(_run())
+
+
+def test_miss_root_cause_diagnosis_and_factor_weight_rebalancing() -> None:
+    """Verify on MISS: diagnoses WHAT CHANGED, penalizes wrong factors, rewards dissenting factor, and alters Agent 8 score."""
+    failed_record = {
+        "id": "shadow-fail-1",
+        "asset": "BTC",
+        "category": "crypto",
+        "mode": "shadow",
+        "direction": "bullish",
+        "entry_price": "92000.00",
+        "volatility_pct": "4.20",
+        "factor_votes": {
+            "ema_trend": 1,
+            "rsi_momentum": 1,
+            "macd_slope": 0,
+            "derivatives_funding": -1,  # Dissented! Warned of crowded longs
+            "macro_dxy_yield": 0,
+            "stablecoin_flow": -1,
+        },
+        "entry_macro": {
+            "dxy_24h_pct": "-0.10",
+            "us10y_24h_pct": "0.20",
+            "btc_funding_8h_pct": "0.0500",
+            "macro_direction": "neutral",
+        },
+    }
+    current_macro = {
+        "dxy_24h_pct": "0.75",        # +0.85 DXY reversal!
+        "us10y_24h_pct": "2.40",      # +2.20 yield shock!
+        "btc_funding_8h_pct": "0.0050",  # Funding flush!
+        "macro_direction": "risk_off",   # Macro shock override!
+    }
+
+    diag = diagnose_and_reinforce_forecast(
+        failed_record,
+        outcome="miss",
+        move_pct=Decimal("-4.10"),
+        current_macro=current_macro,
+        factor_weights=dict(DEFAULT_FACTOR_WEIGHTS),
+    )
+
+    # Must identify the exact market shifts that flipped the result
+    assert "dxy_reversal" in diag["root_causes"]
+    assert "yield_shock" in diag["root_causes"]
+    assert "derivatives_funding_flush" in diag["root_causes"]
+    assert "macro_news_override" in diag["root_causes"]
+    assert "high_volatility_whipsaw" in diag["root_causes"]
+
+    # Must penalize wrong bullish factors and reward dissenting bearish warnings!
+    new_fw = diag["updated_factor_weights"]
+    assert new_fw["ema_trend"] < 100
+    assert new_fw["rsi_momentum"] < 100
+    assert new_fw["derivatives_funding"] > 100
+    assert new_fw["stablecoin_flow"] > 100
+    assert "ما الذي تغيّر" in diag["lesson_ar"]
+    assert "what changed" in diag["lesson_en"]
+
+    # Verify learned factor weights actually impact Agent 8 quant scoring in pure Decimal
+    uptrend = [Decimal("100") + Decimal(i) * Decimal("1") for i in range(55)]
+    base_score = score_asset_quant_signal(
+        asset="XRP", closes=uptrend, factor_weights=dict(DEFAULT_FACTOR_WEIGHTS)
+    )["score"]
+    boosted_fw = {**DEFAULT_FACTOR_WEIGHTS, "ema_trend": 140, "rsi_momentum": 135}
+    boosted_score = score_asset_quant_signal(
+        asset="XRP", closes=uptrend, factor_weights=boosted_fw
+    )["score"]
+    assert boosted_score > base_score
+
+
+def test_extended_11_assets_price_map_and_retail_trap_blocks_vip_crypto() -> None:
+    """Verify all 11 most-traded assets resolve cleanly as pure Decimal and RETAIL_TRAP blocks bullish crypto VIP calls."""
+    assert set(FORECAST_ASSET_SPECS.keys()) == {
+        "XAU", "XAG", "USD", "EUR", "GBP", "BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"
+    }
+    prices = extract_extended_price_map(
+        {
+            "gold": {"prices": {"XAU_OZ": "3600.00"}},
+            "fiat": {"rates": {"EUR": {"usd_per_unit": "1.0800"}, "GBP": {"usd_per_unit": "1.2650"}}},
+            "crypto": {
+                "assets": {
+                    "BTC": {"spot_price": "91000.00"},
+                    "ETH": {"spot_price": "3100.00"},
+                    "SOL": {"spot_price": "185.00"},
+                }
+            },
+        },
+        {
+            "metals": {"XAG_OZ": {"price_usd": "43.25"}},
+            "crypto": [
+                {"symbol": "XRP", "price_usd": "2.4200"},
+                {"symbol": "BNB", "price_usd": "635.00"},
+                {"symbol": "DOGE", "price_usd": "0.3150"},
+            ],
+        },
+        quant_prices={"USD": "100.45"},
+    )
+    for sym in FORECAST_ASSET_SPECS:
+        assert isinstance(prices[sym], Decimal) and prices[sym] > Decimal("0")
+
+    # Under active RETAIL_TRAP, bullish crypto must NEVER qualify for VIP publication
+    trap_decision = _sample_decision(retail_trap=True)
+    ext = {
+        "BTC": {
+            "bias": "bullish",
+            "score": 72,
+            "confidence": 82,
+            "latest_price": "91000.00",
+            "confirming_factors": 3,
+            "effective_band": 35,
+            "factor_votes": {"ema_trend": 1, "rsi_momentum": 1, "macd_slope": 1},
+        }
+    }
+    reports = [
+        AgentReport(
+            agent_id="agent_8_quant_macro",
+            tier="hard_truth",
+            healthy=True,
+            signal_direction="bullish",
+            confidence=82,
+            headline="BTC strong",
+            metrics={"extended_quant_json": json.dumps(ext, ensure_ascii=False)},
+        )
+    ]
+    vip_cands, shadow_cands = select_forecast_candidates(reports, trap_decision, live_prices=prices)
+    assert vip_cands == []
+    assert len(shadow_cands) == 1  # Still records silently for training!

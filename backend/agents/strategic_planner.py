@@ -38,6 +38,17 @@ QUANT_4DP = Decimal("0.0001")
 DEFAULT_ABSTENTION_BAND: int = 35
 MIN_ABSTENTION_BAND: int = 30
 MAX_ABSTENTION_BAND: int = 50
+MIN_FACTOR_WEIGHT: int = 50
+MAX_FACTOR_WEIGHT: int = 150
+DEFAULT_FACTOR_WEIGHTS: dict[str, int] = {
+    "ema_trend": 100,
+    "rsi_momentum": 100,
+    "macd_slope": 100,
+    "derivatives_funding": 100,
+    "macro_dxy_yield": 100,
+    "stablecoin_flow": 100,
+}
+CRYPTO_STRATEGIC_ASSETS: frozenset[str] = frozenset({"BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"})
 EVOLUTION_PROFILE_REDIS_KEY: str = "ratepath:evolution_profile_v1"
 LOCAL_EVOLUTION_STATE_PATH: Path = WORKSPACE_ROOT / "backend" / "evolution_state.tmp.json"
 
@@ -125,7 +136,7 @@ def build_asset_strategic_assessment(
             else Decimal("0.00")
         )
 
-    is_crypto = asset in ("BTC", "ETH", "SOL")
+    is_crypto = asset in CRYPTO_STRATEGIC_ASSETS
     stretch_limit = Decimal("10.00") if is_crypto else Decimal("3.50")
     high_vol_threshold = Decimal("3.80") if is_crypto else Decimal("1.10")
     is_high_vol = volatility_pct is not None and volatility_pct >= high_vol_threshold
@@ -408,6 +419,13 @@ def _default_evolution_profile() -> dict[str, Any]:
         "strong_assets": [],
         "overall_accuracy_pct": None,
         "directional_precision_pct": None,
+        "factor_weights": dict(DEFAULT_FACTOR_WEIGHTS),
+        "forecast_stats": {
+            "vip_hits": 0,
+            "vip_misses": 0,
+            "shadow_hits": 0,
+            "shadow_misses": 0,
+        },
     }
 
 
@@ -433,6 +451,23 @@ def _sanitize_evolution_profile(parsed: Any) -> dict[str, Any]:
         defaults["weak_assets"] = [str(x).upper() for x in parsed["weak_assets"]]
     if isinstance(parsed.get("strong_assets"), list):
         defaults["strong_assets"] = [str(x).upper() for x in parsed["strong_assets"]]
+    if isinstance(parsed.get("factor_weights"), dict):
+        merged_fw = dict(DEFAULT_FACTOR_WEIGHTS)
+        for fk, fv in parsed["factor_weights"].items():
+            if fk in merged_fw:
+                try:
+                    merged_fw[fk] = max(MIN_FACTOR_WEIGHT, min(MAX_FACTOR_WEIGHT, int(fv)))
+                except Exception:
+                    continue
+        defaults["factor_weights"] = merged_fw
+    if isinstance(parsed.get("forecast_stats"), dict):
+        stats_clean: dict[str, int] = dict(defaults["forecast_stats"])
+        for sk in stats_clean:
+            try:
+                stats_clean[sk] = max(0, int(parsed["forecast_stats"].get(sk, 0)))
+            except Exception:
+                continue
+        defaults["forecast_stats"] = stats_clean
     defaults["overall_accuracy_pct"] = parsed.get("overall_accuracy_pct")
     defaults["directional_precision_pct"] = parsed.get("directional_precision_pct")
     if parsed.get("updated_at"):
@@ -608,6 +643,8 @@ def build_swarm_5stage_strategic_briefing(
         },
         "stage_5_correction_and_evolution": {
             "penalized_assets_extra_caution": evo.get("asset_penalties", {}),
+            "learned_factor_weights": evo.get("factor_weights", dict(DEFAULT_FACTOR_WEIGHTS)),
+            "forecast_training_stats": evo.get("forecast_stats", {}),
             "directive": (
                 f"Apply extra skepticism and prefer neutral on weak assets {evo.get('weak_assets', [])} unless hard confluence is overwhelming."
                 if evo.get("weak_assets")

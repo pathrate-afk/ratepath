@@ -19,6 +19,7 @@ from typing import Any
 
 import httpx
 
+from backend.agents.forecast_tracker import check_and_confirm_active_forecasts
 from backend.config import (
     CATALOG_FEED_TARGET_PATH,
     CONTRACT_SCHEMA_PATH,
@@ -269,10 +270,21 @@ async def run_single_cycle(
                 client=http_client,
                 now_utc=now_dt,
             )
+            try:
+                vip_forecast_check = await check_and_confirm_active_forecasts(
+                    feed_payload,
+                    catalog_payload,
+                    settings=cfg,
+                    client=http_client,
+                    now_utc=now_dt,
+                )
+            except Exception as fc_exc:
+                vip_forecast_check = {"status": "error", "error": type(fc_exc).__name__}
         else:
             personal_bot_summary = {"status": "skipped_mock_cycle", "profiles_checked": 0, "alerts_sent": 0, "digests_sent": 0}
             session_summary = {"status": "skipped_mock_cycle", "session": None, "sent": 0}
             digest_4h_summary = {"status": "skipped_mock_cycle", "slot": None, "sent": 0}
+            vip_forecast_check = {"status": "skipped_mock_cycle", "checked": 0, "vip_replies_sent": 0}
 
         # 3. Hourly 24h Self-Evaluation Gate via Upstash `ratepath:last_eval_ts`
         last_ts, gate_backend = await gate.get_last_eval_ts(client=http_client)
@@ -312,6 +324,7 @@ async def run_single_cycle(
             "personal_bot": personal_bot_summary,
             "market_session": session_summary,
             "digest_4h": digest_4h_summary,
+            "vip_forecast_check": vip_forecast_check,
             "news_broadcast_disabled_in_worker": True,
             "evaluator_ran": eval_due,
             "graded_count": graded_count,

@@ -30,6 +30,10 @@ from backend.agents.contracts import (
     utc_now_iso,
 )
 from backend.agents.crypto_solvency import collect_crypto_solvency
+from backend.agents.forecast_tracker import (
+    load_latest_catalog_feed,
+    process_swarm_forecasts,
+)
 from backend.agents.macro_life_filter import collect_macro_life_filter
 from backend.agents.master_strategist import synthesize_master_strategy
 from backend.agents.price_guardian import verify_gold_with_price_guardian
@@ -615,6 +619,7 @@ async def run_lane2_swarm(
             evolution_profile=evolution_profile,
         )
 
+        feed_snapshot: dict[str, Any] | None = None
         if decision.publish_allowed and not dry_run:
             feed_snapshot = await load_latest_live_feed(feed_path, client=client)
 
@@ -687,6 +692,24 @@ async def run_lane2_swarm(
                 )
             except Exception:
                 pass
+
+        # High-Conviction VIP Forecasts (VIP channels only) + Hidden Shadow Training + Reply-on-Hit
+        try:
+            if feed_snapshot is None:
+                feed_snapshot = await load_latest_live_feed(feed_path, client=client)
+            catalog_snapshot = await load_latest_catalog_feed(client=client)
+            await process_swarm_forecasts(
+                reports,
+                decision,
+                live_feed=feed_snapshot,
+                catalog_feed=catalog_snapshot,
+                evolution_profile=evolution_profile,
+                settings=cfg,
+                client=client,
+                dry_run=dry_run,
+            )
+        except Exception:
+            pass
 
         return decision
 
