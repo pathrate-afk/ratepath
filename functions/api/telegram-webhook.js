@@ -915,7 +915,7 @@ async function generateVipAiBrief(parsedAsset, snapshot, headlines, env, fetchIm
     .map((k) => String(k || "").trim())
     .filter((k, i, arr) => k && k.toLowerCase() !== "placeholder" && arr.indexOf(k) === i);
   for (const groqKey of groqKeys) {
-    for (const modelName of ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]) {
+    for (const modelName of ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]) {
       try {
         const resp = await fetchImpl(
           "https://api.groq.com/openai/v1/chat/completions",
@@ -952,7 +952,7 @@ async function generateVipAiBrief(parsedAsset, snapshot, headlines, env, fetchIm
     .map((k) => String(k || "").trim())
     .filter((k, i, arr) => k && k.toLowerCase() !== "placeholder" && arr.indexOf(k) === i);
   for (const geminiKey of geminiKeys) {
-    for (const gModel of ["gemini-3.5-flash-lite", "gemini-2.5-flash"]) {
+    for (const gModel of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]) {
       try {
         const resp = await fetchImpl(
           `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${encodeURIComponent(geminiKey)}`,
@@ -1093,7 +1093,7 @@ export async function generateAiSupportReply(userText, historyTurns, replyLang, 
     .filter((k, i, arr) => k && k.toLowerCase() !== "placeholder" && arr.indexOf(k) === i);
   for (const groqKey of groqKeys) {
     if (remainingMs() < 900) break;
-    for (const modelName of ["llama-3.3-70b-versatile", "openai/gpt-oss-120b"]) {
+    for (const modelName of ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]) {
       const budget = remainingMs();
       if (budget < 900) break;
       try {
@@ -1135,7 +1135,7 @@ export async function generateAiSupportReply(userText, historyTurns, replyLang, 
     .filter((k, i, arr) => k && k.toLowerCase() !== "placeholder" && arr.indexOf(k) === i);
   for (const geminiKey of geminiKeys) {
     if (remainingMs() < 900) break;
-    for (const gModel of ["gemini-2.5-flash", "gemini-3.5-flash-lite"]) {
+    for (const gModel of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]) {
       const budget = remainingMs();
       if (budget < 900) break;
       try {
@@ -1187,7 +1187,7 @@ export async function generateAiSupportReply(userText, historyTurns, replyLang, 
             "X-Title": "RatePath Support Bot",
           },
           body: JSON.stringify({
-            model: "google/gemini-2.0-flash-exp:free",
+            model: "meta-llama/llama-3.3-70b-instruct",
             temperature: 0.25,
             max_tokens: 320,
             messages,

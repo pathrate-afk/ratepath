@@ -25,8 +25,10 @@ from backend.agents.strategic_planner import (
     build_asset_strategic_assessment,
     compute_close_volatility_pct,
     compute_macd_decimal,
+    load_evolution_profile,
     load_local_evolution_profile,
 )
+from backend.config import Settings
 from backend.math_engine import parse_strict_decimal
 
 ABSTENTION_BAND: int = 35
@@ -403,7 +405,12 @@ async def _fetch_yahoo_daily_closes(
         return [], None
 
 
-async def collect_quant_macro_signals(client: httpx.AsyncClient) -> AgentReport:
+async def collect_quant_macro_signals(
+    client: httpx.AsyncClient,
+    *,
+    settings: Settings | None = None,
+    evolution_profile: dict[str, Any] | None = None,
+) -> AgentReport:
     """Agent 8 collector: combines technical EMA/RSI, crypto funding, and DXY/US10Y macro."""
     try:
         (
@@ -450,7 +457,12 @@ async def collect_quant_macro_signals(client: httpx.AsyncClient) -> AgentReport:
     gbp_closes, _ = gbp_res
 
     # Stage 5 Closed-Loop Self-Evolution: apply calibrated abstention band & per-asset caution penalties
-    evo = load_local_evolution_profile()
+    if evolution_profile is not None:
+        evo = evolution_profile
+    elif settings is not None:
+        evo = await load_evolution_profile(settings, client=client)
+    else:
+        evo = load_local_evolution_profile()
     evo_band = int(evo.get("abstention_band", ABSTENTION_BAND))
     evo_penalties = evo.get("asset_penalties", {}) if isinstance(evo.get("asset_penalties"), dict) else {}
 

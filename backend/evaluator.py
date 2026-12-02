@@ -459,3 +459,66 @@ class MarketMemoryStore:
         if graded_local:
             self._write_local_rows(updated_rows)
         return graded_local
+
+    async def fetch_recently_graded_predictions(
+        self,
+        *,
+        lookback_hours: int = 24,
+        limit: int = 100,
+        reference_now: datetime | None = None,
+        client: httpx.AsyncClient | None = None,
+    ) -> list[dict[str, Any]]:
+        """Fetch already-graded `evaluated_lesson` rows within `lookback_hours`.
+
+        Ensures `daily_drill.py` sees predictions graded earlier by the hourly `run_cycle.py`
+        evaluator instead of receiving an empty list when pending rows were already cleared.
+        """
+        now_utc = reference_now or datetime.now(timezone.utc)
+        cutoff = now_utc - timedelta(hours=lookback_hours)
+        cutoff_iso = cutoff.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+        if self.settings.has_live_supabase:
+            rest_base = normalize_supabase_rest_base(self.settings.supabase_url)
+            headers = self._supabase_headers()
+            owns_client = client is None
+            http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(12))
+            try:
+                resp = await http_client.get(
+                    f"{rest_base}/market_memory",
+                    params={
+                        "evaluation_status": "eq.graded",
+                        "record_type": "eq.evaluated_lesson",
+                        "evaluated_at": f"gte.{cutoff_iso}",
+                        "select": "id,event_key,accuracy_score,assets_bias_24h,realized_changes_pct,evaluated_at",
+                        "order": "evaluated_at.desc",
+                        "limit": str(limit),
+                    },
+                    headers=headers,
+                )
+                if resp.status_code in (200, 206):
+                    rows = loads_decimal_json(resp.text)
+                    if isinstance(rows, list):
+                        return [r for r in rows if isinstance(r, dict)]
+                return []
+            except Exception:
+                return []
+            finally:
+                if owns_client:
+                    await http_client.aclose()
+
+        rows = self._read_local_rows()
+        recent_local: list[dict[str, Any]] = []
+        for row in rows:
+            if (
+                row.get("evaluation_status") == "graded"
+                and row.get("record_type") == "evaluated_lesson"
+                and row.get("evaluated_at")
+            ):
+                ts_raw = str(row["evaluated_at"]).replace("Z", "+00:00")
+                try:
+                    eval_dt = datetime.fromisoformat(ts_raw).astimezone(timezone.utc)
+                except ValueError:
+                    continue
+                if eval_dt >= cutoff:
+                    recent_local.append(row)
+        return recent_local[:limit]

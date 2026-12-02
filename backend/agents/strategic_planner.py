@@ -28,14 +28,17 @@ from decimal import Decimal, ROUND_HALF_UP, localcontext
 from pathlib import Path
 from typing import Any
 
+import httpx
+
 from backend.agents.contracts import AgentReport, CANONICAL_BIAS_ASSETS, utc_now_iso
-from backend.config import WORKSPACE_ROOT
+from backend.config import WORKSPACE_ROOT, Settings
 
 QUANT_2DP = Decimal("0.01")
 QUANT_4DP = Decimal("0.0001")
 DEFAULT_ABSTENTION_BAND: int = 35
 MIN_ABSTENTION_BAND: int = 30
 MAX_ABSTENTION_BAND: int = 50
+EVOLUTION_PROFILE_REDIS_KEY: str = "ratepath:evolution_profile_v1"
 LOCAL_EVOLUTION_STATE_PATH: Path = WORKSPACE_ROOT / "backend" / "evolution_state.tmp.json"
 
 
@@ -397,6 +400,46 @@ def compute_stage5_evolution_profile(
     }
 
 
+def _default_evolution_profile() -> dict[str, Any]:
+    return {
+        "abstention_band": DEFAULT_ABSTENTION_BAND,
+        "asset_penalties": {},
+        "weak_assets": [],
+        "strong_assets": [],
+        "overall_accuracy_pct": None,
+        "directional_precision_pct": None,
+    }
+
+
+def _sanitize_evolution_profile(parsed: Any) -> dict[str, Any]:
+    """Validate and bound a loaded Stage-5 evolution profile dictionary safely."""
+    defaults = _default_evolution_profile()
+    if not isinstance(parsed, dict):
+        return defaults
+    try:
+        band = int(parsed.get("abstention_band", DEFAULT_ABSTENTION_BAND))
+        defaults["abstention_band"] = max(MIN_ABSTENTION_BAND, min(MAX_ABSTENTION_BAND, band))
+    except Exception:
+        pass
+    if isinstance(parsed.get("asset_penalties"), dict):
+        penalties: dict[str, int] = {}
+        for k, v in parsed["asset_penalties"].items():
+            try:
+                penalties[str(k).upper()] = max(0, min(20, int(v)))
+            except Exception:
+                continue
+        defaults["asset_penalties"] = penalties
+    if isinstance(parsed.get("weak_assets"), list):
+        defaults["weak_assets"] = [str(x).upper() for x in parsed["weak_assets"]]
+    if isinstance(parsed.get("strong_assets"), list):
+        defaults["strong_assets"] = [str(x).upper() for x in parsed["strong_assets"]]
+    defaults["overall_accuracy_pct"] = parsed.get("overall_accuracy_pct")
+    defaults["directional_precision_pct"] = parsed.get("directional_precision_pct")
+    if parsed.get("updated_at"):
+        defaults["updated_at"] = str(parsed["updated_at"])
+    return defaults
+
+
 def save_local_evolution_profile(
     profile: dict[str, Any],
     path: Path = LOCAL_EVOLUTION_STATE_PATH,
@@ -409,36 +452,88 @@ def save_local_evolution_profile(
 def load_local_evolution_profile(
     path: Path = LOCAL_EVOLUTION_STATE_PATH,
 ) -> dict[str, Any]:
-    """Load persisted Stage-5 evolution state (safe defaults when uninitialized)."""
-    defaults: dict[str, Any] = {
-        "abstention_band": DEFAULT_ABSTENTION_BAND,
-        "asset_penalties": {},
-        "weak_assets": [],
-        "strong_assets": [],
-        "overall_accuracy_pct": None,
-        "directional_precision_pct": None,
-    }
+    """Load persisted Stage-5 evolution state from local JSON (safe defaults when uninitialized)."""
     if not path.exists():
-        return defaults
+        return _default_evolution_profile()
     try:
         parsed = json.loads(path.read_text(encoding="utf-8"))
-        if isinstance(parsed, dict):
-            band = int(parsed.get("abstention_band", DEFAULT_ABSTENTION_BAND))
-            defaults["abstention_band"] = max(MIN_ABSTENTION_BAND, min(MAX_ABSTENTION_BAND, band))
-            if isinstance(parsed.get("asset_penalties"), dict):
-                defaults["asset_penalties"] = {
-                    str(k).upper(): max(0, min(20, int(v)))
-                    for k, v in parsed["asset_penalties"].items()
-                }
-            if isinstance(parsed.get("weak_assets"), list):
-                defaults["weak_assets"] = [str(x).upper() for x in parsed["weak_assets"]]
-            if isinstance(parsed.get("strong_assets"), list):
-                defaults["strong_assets"] = [str(x).upper() for x in parsed["strong_assets"]]
-            defaults["overall_accuracy_pct"] = parsed.get("overall_accuracy_pct")
-            defaults["directional_precision_pct"] = parsed.get("directional_precision_pct")
+        return _sanitize_evolution_profile(parsed)
     except Exception:
-        pass
-    return defaults
+        return _default_evolution_profile()
+
+
+async def save_evolution_profile(
+    profile: dict[str, Any],
+    settings: Settings | None = None,
+    *,
+    client: httpx.AsyncClient | None = None,
+    local_path: Path = LOCAL_EVOLUTION_STATE_PATH,
+) -> bool:
+    """Persist Stage-5 evolution profile to local JSON AND Upstash Redis (survives ephemeral CI runners)."""
+    save_local_evolution_profile(profile, path=local_path)
+    cfg = settings or Settings.load()
+    if not cfg.has_live_upstash:
+        return False
+
+    owns_client = client is None
+    http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(8))
+    try:
+        endpoint = cfg.upstash_redis_rest_url.rstrip("/")
+        resp = await http_client.post(
+            endpoint,
+            headers={
+                "Authorization": f"Bearer {cfg.upstash_redis_rest_token}",
+                "Content-Type": "application/json",
+            },
+            content=json.dumps(
+                ["SET", EVOLUTION_PROFILE_REDIS_KEY, json.dumps(profile, ensure_ascii=False)],
+                ensure_ascii=False,
+            ).encode("utf-8"),
+        )
+        resp.raise_for_status()
+        return True
+    except Exception:
+        return False
+    finally:
+        if owns_client:
+            await http_client.aclose()
+
+
+async def load_evolution_profile(
+    settings: Settings | None = None,
+    *,
+    client: httpx.AsyncClient | None = None,
+    local_path: Path = LOCAL_EVOLUTION_STATE_PATH,
+) -> dict[str, Any]:
+    """Load Stage-5 evolution profile from Upstash Redis first, falling back to local JSON safely."""
+    cfg = settings or Settings.load()
+    if cfg.has_live_upstash:
+        owns_client = client is None
+        http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(8))
+        try:
+            endpoint = cfg.upstash_redis_rest_url.rstrip("/")
+            resp = await http_client.post(
+                endpoint,
+                headers={
+                    "Authorization": f"Bearer {cfg.upstash_redis_rest_token}",
+                    "Content-Type": "application/json",
+                },
+                content=json.dumps(["GET", EVOLUTION_PROFILE_REDIS_KEY], ensure_ascii=False).encode(
+                    "utf-8"
+                ),
+            )
+            if resp.status_code == 200:
+                raw_val = json.loads(resp.text).get("result")
+                if raw_val:
+                    loaded = json.loads(str(raw_val))
+                    if isinstance(loaded, dict):
+                        return _sanitize_evolution_profile(loaded)
+        except Exception:
+            pass
+        finally:
+            if owns_client:
+                await http_client.aclose()
+    return load_local_evolution_profile(path=local_path)
 
 
 def build_swarm_5stage_strategic_briefing(

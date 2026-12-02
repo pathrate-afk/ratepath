@@ -36,6 +36,7 @@ from backend.agents.price_guardian import verify_gold_with_price_guardian
 from backend.agents.quant_macro_signals import collect_quant_macro_signals
 from backend.agents.search_trends import collect_search_trends
 from backend.agents.social_pulse import collect_social_pulse
+from backend.agents.strategic_planner import load_evolution_profile
 from backend.agents.telegram_scanner import collect_telegram_scanner
 from backend.ai_strategist import MultiProviderRotator
 from backend.config import (
@@ -465,6 +466,7 @@ async def evaluate_swarm_reports(
     local_memory_path: Path = LOCAL_MEMORY_FALLBACK_PATH,
     recent_memory_rows: list[dict[str, Any]] | None = None,
     trust_weights: dict[str, int] | None = None,
+    evolution_profile: dict[str, Any] | None = None,
 ) -> OrchestratorDecision:
     """Core Central Orchestrator pipeline: Hierarchy -> Agent 6 -> Auditor -> Conviction & 2-Layer Dedup."""
     cfg = settings or Settings.load()
@@ -478,6 +480,7 @@ async def evaluate_swarm_reports(
         client=client,
         use_llm=use_llm,
         retail_trap_hint=hierarchy["retail_trap_flagged"],
+        evolution_profile=evolution_profile,
     )
 
     auditor_ok, conviction, audited_brief, audit_err = audit_strategist_brief(brief, hierarchy)
@@ -588,6 +591,8 @@ async def run_lane2_swarm(
                     error=type(exc).__name__,
                 )
 
+        evolution_profile = await load_evolution_profile(cfg, client=client)
+
         reports = list(
             await asyncio.gather(
                 collect_social_pulse(client),
@@ -596,7 +601,7 @@ async def run_lane2_swarm(
                 collect_macro_life_filter(client),
                 collect_crypto_solvency(client),
                 _agent7_check(),
-                collect_quant_macro_signals(client),
+                collect_quant_macro_signals(client, settings=cfg, evolution_profile=evolution_profile),
             )
         )
 
@@ -607,6 +612,7 @@ async def run_lane2_swarm(
             client=client,
             use_llm=use_llm,
             dry_run=dry_run,
+            evolution_profile=evolution_profile,
         )
 
         if decision.publish_allowed and not dry_run:

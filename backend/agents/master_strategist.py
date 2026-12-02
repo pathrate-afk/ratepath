@@ -18,7 +18,7 @@ import httpx
 from backend.agents.contracts import AgentReport, StrategistBrief, normalize_assets_bias
 from backend.agents.strategic_planner import (
     build_swarm_5stage_strategic_briefing,
-    load_local_evolution_profile,
+    load_evolution_profile,
 )
 from backend.ai_strategist import MultiProviderRotator, _run_llm_with_fallback
 from backend.config import SUPABASE_SERVER_USER_AGENT, NO_RAW_SYRIA_EMOJI_PROMPT_RULE, Settings, sanitize_syria_flag_emoji
@@ -417,6 +417,7 @@ async def synthesize_master_strategy(
     client: httpx.AsyncClient | None = None,
     use_llm: bool = True,
     retail_trap_hint: bool = False,
+    evolution_profile: dict[str, Any] | None = None,
 ) -> StrategistBrief:
     """Agent 6 Master Strategist synthesizing typed reports + Century Memory + Calibration Lessons."""
     cfg = settings or Settings.load()
@@ -424,10 +425,14 @@ async def synthesize_master_strategy(
 
     twins = await query_century_memory_twins(query_blob, cfg, client=client, match_count=3)
     lessons = await fetch_active_calibration_lessons(cfg, client=client, limit=5)
-    evolution_profile = load_local_evolution_profile()
+    resolved_evo = (
+        evolution_profile
+        if evolution_profile is not None
+        else await load_evolution_profile(cfg, client=client)
+    )
     strategic_5stage = build_swarm_5stage_strategic_briefing(
         reports,
-        evolution_profile=evolution_profile,
+        evolution_profile=resolved_evo,
         retail_trap_hint=retail_trap_hint,
     )
 

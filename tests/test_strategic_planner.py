@@ -2,24 +2,33 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import subprocess
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
+
+import httpx
 
 from backend.agents.contracts import AgentReport
 from backend.agents.crypto_solvency import evaluate_solvency_telemetry
 from backend.agents.orchestrator import DEFAULT_TRUST_WEIGHTS
 from backend.agents.quant_macro_signals import score_asset_quant_signal
 from backend.agents.strategic_planner import (
+    EVOLUTION_PROFILE_REDIS_KEY,
     build_swarm_5stage_strategic_briefing,
     compute_macd_decimal,
     compute_stage4_per_asset_audit,
     compute_stage5_evolution_profile,
+    load_evolution_profile,
     load_local_evolution_profile,
+    save_evolution_profile,
     save_local_evolution_profile,
 )
-from backend.config import WORKSPACE_ROOT
+from backend.ai_strategist import GEMINI_MODELS
+from backend.config import WORKSPACE_ROOT, Settings
+from backend.evaluator import MarketMemoryStore
 
 
 def test_5stage_quant_scoring_swot_gap_and_confluence() -> None:
@@ -158,3 +167,134 @@ console.log(JSON.stringify(res));
     assert s5["target_level"] > payload["price"]
     assert s5["invalidation_level"] < payload["price"]
     assert s5["swot"]["strength_ar"] and s5["swot"]["threat_ar"]
+
+
+def test_stage5_upstash_redis_sync_and_recently_graded_fetch(tmp_path: Path) -> None:
+    """Verify Stage-5 evolution syncs via Upstash Redis across ephemeral runners and reads hourly graded rows."""
+    redis_kv: dict[str, str] = {}
+
+    def redis_handler(request: httpx.Request) -> httpx.Response:
+        cmd = json.loads(request.content.decode("utf-8"))
+        op = cmd[0].upper()
+        if op == "SET":
+            redis_kv[cmd[1]] = cmd[2]
+            return httpx.Response(200, json={"result": "OK"})
+        if op == "GET":
+            return httpx.Response(200, json={"result": redis_kv.get(cmd[1])})
+        return httpx.Response(400, json={"error": "unsupported"})
+
+    live_upstash_cfg = Settings(
+        gemini_api_key="placeholder",
+        groq_api_key="placeholder",
+        openrouter_api_key="placeholder",
+        supabase_url="placeholder",
+        supabase_key="placeholder",
+        upstash_redis_rest_url="https://mock-upstash.example.com",
+        upstash_redis_rest_token="test_token_123",
+        telegram_bot_token="placeholder",
+        telegram_public_channel="placeholder",
+        telegram_vip_channel="placeholder",
+        admin_chat_id="placeholder",
+    )
+
+    profile = {
+        "updated_at": "2026-12-02T05:30:00Z",
+        "abstention_band": 43,
+        "asset_penalties": {"EUR": 10, "USD": 10},
+        "weak_assets": ["EUR", "USD"],
+        "strong_assets": ["XAU"],
+        "overall_accuracy_pct": "62.10",
+        "directional_precision_pct": "37.00",
+    }
+
+    async def _run() -> None:
+        transport = httpx.MockTransport(redis_handler)
+        async with httpx.AsyncClient(transport=transport) as client:
+            saved = await save_evolution_profile(
+                profile,
+                settings=live_upstash_cfg,
+                client=client,
+                local_path=tmp_path / "writer_evo.tmp.json",
+            )
+            assert saved is True
+            assert EVOLUTION_PROFILE_REDIS_KEY in redis_kv
+
+            # Simulate a fresh ephemeral GitHub Actions runner with NO local file
+            loaded = await load_evolution_profile(
+                settings=live_upstash_cfg,
+                client=client,
+                local_path=tmp_path / "missing_runner_evo.tmp.json",
+            )
+            assert loaded["abstention_band"] == 43
+            assert loaded["asset_penalties"] == {"EUR": 10, "USD": 10}
+            assert loaded["weak_assets"] == ["EUR", "USD"]
+            assert loaded["strong_assets"] == ["XAU"]
+
+        # Verify MarketMemoryStore.fetch_recently_graded_predictions reads hourly-graded local rows
+        mem_path = tmp_path / "memory.tmp.json"
+        now_dt = datetime.now(timezone.utc)
+        recent_iso = (now_dt - timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        old_iso = (now_dt - timedelta(hours=72)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        mem_path.write_text(
+            json.dumps(
+                [
+                    {
+                        "event_key": "recent-graded-1",
+                        "record_type": "evaluated_lesson",
+                        "evaluation_status": "graded",
+                        "evaluated_at": recent_iso,
+                        "accuracy_score": "78.57",
+                        "assets_bias_24h": {"XAU": "bullish"},
+                        "realized_changes_pct": {"XAU": "1.10"},
+                    },
+                    {
+                        "event_key": "stale-graded-2",
+                        "record_type": "evaluated_lesson",
+                        "evaluation_status": "graded",
+                        "evaluated_at": old_iso,
+                        "accuracy_score": "50.00",
+                        "assets_bias_24h": {"EUR": "bullish"},
+                        "realized_changes_pct": {"EUR": "-0.80"},
+                    },
+                ],
+                ensure_ascii=False,
+            ),
+            encoding="utf-8",
+        )
+        store = MarketMemoryStore(settings=live_upstash_cfg, local_path=mem_path)
+        rows_24h = await store.fetch_recently_graded_predictions(
+            lookback_hours=24, reference_now=now_dt
+        )
+        assert [r["event_key"] for r in rows_24h] == ["recent-graded-1"]
+
+        rows_30d = await store.fetch_recently_graded_predictions(
+            lookback_hours=24 * 30, reference_now=now_dt
+        )
+        assert len(rows_30d) == 2
+
+    asyncio.run(_run())
+
+
+def test_active_ai_models_zero_deprecated_404_references() -> None:
+    """Ensure telegram-webhook.js and ai_strategist.py use only verified active AI models."""
+    webhook_src = (WORKSPACE_ROOT / "functions" / "api" / "telegram-webhook.js").read_text(
+        encoding="utf-8"
+    )
+    for retired in (
+        "llama-3.3-70b-versatile",
+        "gemini-2.5-flash",
+        "google/gemini-2.0-flash-exp:free",
+    ):
+        assert retired not in webhook_src, f"Retired 404 model still present in telegram-webhook.js: {retired}"
+
+    for active in (
+        "openai/gpt-oss-120b",
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "meta-llama/llama-3.3-70b-instruct",
+    ):
+        assert active in webhook_src, f"Expected active model missing from telegram-webhook.js: {active}"
+
+    # Fast healthy Gemini models must precede high-demand gemini-4-hydrogen
+    assert GEMINI_MODELS[0] == "gemini-3.5-flash-lite"
+    assert GEMINI_MODELS[1] == "gemini-3.1-flash-lite"

@@ -573,8 +573,8 @@ def _extract_json_object(raw_text: str) -> str:
 
 GEMINI_MODELS: tuple[str, ...] = (
     "gemini-3.5-flash-lite",
-    "gemini-4-hydrogen",
     "gemini-3.1-flash-lite",
+    "gemini-4-hydrogen",
 )
 GROQ_PRIMARY_MODEL: str = "openai/gpt-oss-120b"
 OPENROUTER_PRIMARY_MODEL: str = "meta-llama/llama-3.3-70b-instruct"
@@ -609,9 +609,9 @@ async def _call_gemini_structured(
             },
             content=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         )
-        if resp.status_code == 503:
+        if resp.status_code in (404, 503):
             last_exc = httpx.HTTPStatusError(
-                f"Gemini {model_name} temporary 503", request=resp.request, response=resp
+                f"Gemini {model_name} unavailable ({resp.status_code})", request=resp.request, response=resp
             )
             continue
         resp.raise_for_status()

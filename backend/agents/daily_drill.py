@@ -37,8 +37,8 @@ from backend.agents.strategic_planner import (
     DEFAULT_ABSTENTION_BAND,
     compute_stage4_per_asset_audit,
     compute_stage5_evolution_profile,
-    load_local_evolution_profile,
-    save_local_evolution_profile,
+    load_evolution_profile,
+    save_evolution_profile,
 )
 from backend.ai_strategist import (
     OPENROUTER_PRIMARY_MODEL,
@@ -365,7 +365,9 @@ async def run_daily_calibration_lab(
     store = MarketMemoryStore(settings=cfg)
 
     # 1. 24h Post-Mortem Grader (fetches fresh live-data feed if local `main` copy is stale)
-    graded_rows: list[dict[str, Any]] = []
+    #    Also reads rows already graded during the last 24h by the hourly `run_cycle.py` evaluator
+    #    so Stage 4/5 self-evolution never starves on `0` pending rows at 05:30 UTC.
+    newly_graded: list[dict[str, Any]] = []
     try:
         feed_obj = await load_latest_live_feed(
             feed_path,
@@ -373,33 +375,72 @@ async def run_daily_calibration_lab(
         )
         if feed_obj:
             snapshot = extract_price_snapshot(feed_obj)
-            graded_rows = await store.evaluate_due_predictions(snapshot)
+            newly_graded = await store.evaluate_due_predictions(snapshot)
     except Exception:
-        graded_rows = []
+        newly_graded = []
 
+    def _merge_unique_rows(*batches: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        merged: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for batch in batches:
+            for row in batch:
+                if not isinstance(row, dict):
+                    continue
+                key = str(row.get("event_key") or row.get("id") or len(merged))
+                if key not in seen:
+                    seen.add(key)
+                    merged.append(row)
+        return merged
+
+    recent_24h: list[dict[str, Any]] = []
+    try:
+        recent_24h = await store.fetch_recently_graded_predictions(lookback_hours=24, limit=100)
+    except Exception:
+        recent_24h = []
+
+    graded_rows = _merge_unique_rows(newly_graded, recent_24h)
     prev_weights = await load_dynamic_trust_weights(cfg)
-    prev_evo = load_local_evolution_profile()
-    stage4_audit = compute_stage4_per_asset_audit(graded_rows)
+    prev_evo = await load_evolution_profile(cfg)
+
+    # Use rolling 30d window when <5 calls matured in 24h (or to bootstrap uninitialized Redis state)
+    # so per-asset weak-asset detection mirrors Cloudflare Edge `/api/strategist-signals` accurately.
+    audit_rows = graded_rows
+    bootstrap_30d = prev_evo.get("overall_accuracy_pct") is None
+    if len(graded_rows) < 5 and (len(graded_rows) > 0 or bootstrap_30d):
+        try:
+            recent_30d = await store.fetch_recently_graded_predictions(
+                lookback_hours=24 * 30, limit=100
+            )
+            if recent_30d:
+                audit_rows = _merge_unique_rows(graded_rows, recent_30d)
+        except Exception:
+            pass
+
+    stage4_audit = compute_stage4_per_asset_audit(audit_rows)
     stage5_evo = compute_stage5_evolution_profile(
         stage4_audit,
         current_weights=prev_weights,
         previous_abstention_band=int(prev_evo.get("abstention_band", DEFAULT_ABSTENTION_BAND)),
     )
 
-    if graded_rows:
+    if audit_rows:
         avg_acc_str: str | None = str(stage5_evo["overall_accuracy_pct"])
-        new_weights = calibrate_source_trust_weights(
-            stage5_evo["trust_weights"],
-            parse_strict_decimal(avg_acc_str, allow_zero=True),
-        )
-        stage5_evo["trust_weights"] = new_weights
+        new_weights = dict(stage5_evo["trust_weights"])
         await save_source_trust_weights(new_weights, cfg)
-        save_local_evolution_profile(stage5_evo)
+        await save_evolution_profile(stage5_evo, settings=cfg)
         lesson_en = str(stage5_evo["lesson_en"])
         lesson_ar = str(stage5_evo["lesson_ar"])
     else:
+        # Quiet 24h window with already-initialized state: preserve prior learned penalties/weak assets
         avg_acc_str = None
-        save_local_evolution_profile(stage5_evo)
+        preserved_evo = {
+            **stage5_evo,
+            "asset_penalties": dict(prev_evo.get("asset_penalties", {})),
+            "weak_assets": list(prev_evo.get("weak_assets", [])),
+            "strong_assets": list(prev_evo.get("strong_assets", [])),
+        }
+        stage5_evo = preserved_evo
+        await save_evolution_profile(stage5_evo, settings=cfg)
         lesson_en = str(stage5_evo["lesson_en"])
         lesson_ar = str(stage5_evo["lesson_ar"])
 
@@ -431,7 +472,7 @@ async def run_daily_calibration_lab(
             f"(Spike={gauntlet['drills']['corrupt_9pct_spike_blocked']}, "
             f"Trap={gauntlet['drills']['retail_trap_tvl_drain_caught']}, "
             f"Crisis={gauntlet['drills']['blind_crisis_replay_passed']})\n"
-            f"Stage 4 Audit: 24h Acc={acc_label}, DirPrecision={stage5_evo['directional_precision_pct']}% (graded={len(graded_rows)}, lesson={lesson_status})\n"
+            f"Stage 4 Audit: 24h Acc={acc_label}, DirPrecision={stage5_evo['directional_precision_pct']}% (graded_24h={len(graded_rows)}, audit_rows={len(audit_rows)}, lesson={lesson_status})\n"
             f"Stage 5 Evolution: AdaptiveBand=+/-{stage5_evo['abstention_band']}, WeakPenalized={stage5_evo['weak_assets'] or 'none'}\n"
             f"Fastest Healthy Model: {bench['fastest_healthy_model']}\n"
             f"90d Transient Cleanup: ran={cleanup.get('ran')}\n"
@@ -451,6 +492,7 @@ async def run_daily_calibration_lab(
         "adaptive_abstention_band": stage5_evo["abstention_band"],
         "weak_assets_penalized": stage5_evo["weak_assets"],
         "graded_count": len(graded_rows),
+        "audit_rows_count": len(audit_rows),
         "lesson_storage": lesson_status,
         "fastest_healthy_model": bench["fastest_healthy_model"],
         "cleanup_90d": cleanup,
