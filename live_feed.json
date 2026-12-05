@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "platform": "RatePath",
+    "platform_ar": "ريت باث",
+    "schema_version": "1.0.0",
+    "generated_at": "2026-12-05T16:06:37Z",
+    "ai_mode": "deterministic_fallback",
+    "status": "healthy"
+  },
+  "fiat": {
+    "base": "USD",
+    "updated_at": "2026-12-05T16:06:36Z",
+    "source": "open.er-api.com",
+    "rates": {
+      "EUR": {
+        "units_per_usd": "0.9238",
+        "usd_per_unit": "1.0825",
+        "pair_label": "EUR/USD",
+        "display_rate": "1.0825"
+      },
+      "GBP": {
+        "units_per_usd": "0.7707",
+        "usd_per_unit": "1.2974",
+        "pair_label": "GBP/USD",
+        "display_rate": "1.2974"
+      },
+      "TRY": {
+        "units_per_usd": "50.9860",
+        "usd_per_unit": "0.0196",
+        "pair_label": "USD/TRY",
+        "display_rate": "50.9860"
+      },
+      "SAR": {
+        "units_per_usd": "3.7500",
+        "usd_per_unit": "0.2667",
+        "pair_label": "USD/SAR",
+        "display_rate": "3.7500"
+      },
+      "AED": {
+        "units_per_usd": "3.6725",
+        "usd_per_unit": "0.2723",
+        "pair_label": "USD/AED",
+        "display_rate": "3.6725"
+      },
+      "EGP": {
+        "units_per_usd": "53.9220",
+        "usd_per_unit": "0.0185",
+        "pair_label": "USD/EGP",
+        "display_rate": "53.9220"
+      },
+      "SYP": {
+        "units_per_usd": "155.7500",
+        "usd_per_unit": "0.0064",
+        "pair_label": "USD/SYP",
+        "display_rate": "155.7500"
+      }
+    }
+  },
+  "gold": {
+    "currency": "USD",
+    "troy_ounce_grams": "31.1034768",
+    "updated_at": "2026-12-05T16:06:36Z",
+    "source": "swissquote_xau_bbo",
+    "screen_vs_real_spread_pct": "1.11",
+    "prices": {
+      "XAU_OZ": "3794.92",
+      "GRAM_24K": "122.01",
+      "GRAM_21K": "106.76",
+      "GRAM_18K": "91.51"
+    }
+  },
+  "crypto": {
+    "quote_currency": "USD",
+    "updated_at": "2026-12-05T16:06:36Z",
+    "assets": {
+      "BTC": {
+        "symbol": "BTC",
+        "spot_price": "42270.69",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "0.00002899",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "0.00003700",
+          "net_spread": "-0.00000801",
+          "spread_bps": "0.08",
+          "annualized_spread_pct": "0.88",
+          "arbitrage_signal": "neutral_carry"
+        }
+      },
+      "ETH": {
+        "symbol": "ETH",
+        "spot_price": "1288.00",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00003769",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00006600",
+          "net_spread": "0.00002831",
+          "spread_bps": "0.28",
+          "annualized_spread_pct": "3.10",
+          "arbitrage_signal": "short_okx_long_bitget"
+        }
+      },
+      "SOL": {
+        "symbol": "SOL",
+        "spot_price": "54.14",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00004438",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00002400",
+          "net_spread": "-0.00002038",
+          "spread_bps": "0.20",
+          "annualized_spread_pct": "2.23",
+          "arbitrage_signal": "short_bitget_long_okx"
+        }
+      }
+    }
+  },
+  "news": [
+    {
+      "id": "rp-8374bebef3a0cbed",
+      "published_at": "2026-12-04T06:03:37Z",
+      "source_name": "CNBC Economy",
+      "source_url": "https://www.cnbc.com/2026/12/04/rbi-india-rates-economy-inflation.html",
+      "en": {
+        "title": "India’s central bank hikes rates by a sharper-than-expected 50 basis points as inflation risks rise",
+        "summary": "India's retail inflation in October reached 6.09%, and several economists expect it to remain elevated at this level till mid-2027.",
+        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from CNBC Economy indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+      },
+      "ar": {
+        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (CNBC Economy)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CNBC Economy) بعنوان: «India’s central bank hikes rates by a sharper-than-expected 50 basis points as inflation risks rise». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3794.92 دولار للأونصة والبيتكوين عند 42270.69 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من CNBC Economy إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-29bceef2a16ac76d",
+      "published_at": "2026-12-03T20:04:53Z",
+      "source_name": "CNBC Finance",
+      "source_url": "https://www.cnbc.com/2026/12/03/gold-jumps-2percent-as-bitcoin-slides-on-latest-encryption-panic-.html",
+      "en": {
+        "title": "Gold jumps almost 3% as bitcoin slides on latest encryption panic",
+        "summary": "Gold rallied Thursday as bitcoin slid with investors weighing fresh warnings regarding security risks surrounding encryption systems.",
+        "macro_thesis": "[Defensive Safe-Haven Bid & Volatility Hedging] Risk-aversion catalysts reported via CNBC Finance reinforce simultaneous institutional allocation into physical Gold (XAU) and USD cash buffers."
+      },
+      "ar": {
+        "title": "ريت باث | تدفقات الملاذات الآمنة والتحوط من التقلبات الجيوسياسية — قراءة في تقرير المصدر المالي (CNBC Finance)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CNBC Finance) بعنوان: «Gold jumps almost 3% as bitcoin slides on latest encryption panic». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3794.92 دولار للأونصة والبيتكوين عند 42270.69 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تعزز محفزات التحوط من المخاطر الواردة عبر CNBC Finance التمركز المؤسسي المتزامن في الذهب الفوري والسيولة النقدية بالدولار الأمريكي."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "bullish",
+        "EUR": "bearish",
+        "GBP": "bearish",
+        "XAU": "bullish",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 80,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-4754105da411b6f2",
+      "published_at": "2026-12-04T22:46:06Z",
+      "source_name": "CoinTelegraph",
+      "source_url": "https://cointelegraph.com/news/why-metaplanet-might-sell-bitcoin-to-buy-back-its-stock?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "en": {
+        "title": "Why Metaplanet might sell Bitcoin to buy back its stock",
+        "summary": "Buying back discounted shares could leave Metaplanet with fewer coins in its treasury but more Bitcoin behind each remaining share.",
+        "macro_thesis": "[Digital Asset Liquidity & Institutional Flow Impulse] Order-flow catalysts tracked by CoinTelegraph point to constructive spot demand across major digital assets alongside monitored perpetual funding spreads."
+      },
+      "ar": {
+        "title": "ريت باث | تدفقات السيولة المؤسسية في أسواق الأصول الرقمية — قراءة في تقرير المصدر المالي (CoinTelegraph)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CoinTelegraph) بعنوان: «Why Metaplanet might sell Bitcoin to buy back its stock». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3794.92 دولار للأونصة والبيتكوين عند 42270.69 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تعكس مؤشرات تدفق الأوامر المرصودة عبر CoinTelegraph طلباً فوريّاً إيجابيّاً على الأصول الرقمية القيادية مع مراقبة فروق التمويل بين المنصات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bullish",
+        "ETH": "bullish",
+        "SOL": "bullish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-6ea08757f3113be3",
+      "published_at": "2025-07-03T12:36:00Z",
+      "source_name": "MarketWatch Pulse",
+      "source_url": "https://www.marketwatch.com/story/jobless-claims-fall-to-lowest-level-since-mid-may-bda58e3b?mod=mw_rss_marketpulse",
+      "en": {
+        "title": "Jobless claims fall to lowest level since mid-May",
+        "summary": "Jobless claims fall to lowest level since mid-May",
+        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from MarketWatch Pulse indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+      },
+      "ar": {
+        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (MarketWatch Pulse)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (MarketWatch Pulse) بعنوان: «Jobless claims fall to lowest level since mid-May». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3794.92 دولار للأونصة والبيتكوين عند 42270.69 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من MarketWatch Pulse إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-62240d2349ec3a5a",
+      "published_at": "2026-12-05T09:24:31Z",
+      "source_name": "Investing.com",
+      "source_url": "https://www.investing.com/news/economy-news/saudi-arabia-cuts-january-oil-prices-for-asia-as-supply-recovery-weighs-5068742",
+      "en": {
+        "title": "Saudi Arabia cuts January oil prices for Asia as supply recovery weighs",
+        "summary": "Saudi Arabia cuts January oil prices for Asia as supply recovery weighs",
+        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from Investing.com indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+      },
+      "ar": {
+        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير إنفستينج (Investing.com)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من إنفستينج (Investing.com) بعنوان: «Saudi Arabia cuts January oil prices for Asia as supply recovery weighs». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3794.92 دولار للأونصة والبيتكوين عند 42270.69 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من إنفستينج (Investing.com) إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    }
+  ]
+}
