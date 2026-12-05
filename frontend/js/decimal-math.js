@@ -71,7 +71,7 @@ export function formatScaled(scaledValue, displayDecimals = 2, useGrouping = tru
   }
 
   const fracStr =
-    targetDecimals > 0 ? "." + fracUnits.toString().padStart(targetDecimals, "0") : "";
+    targetDecimals > 0 ? `.${fracUnits.toString().padStart(targetDecimals, "0")}` : "";
 
   return (isNeg && roundedUnits > 0n ? "-" : "") + intStr + fracStr;
 }

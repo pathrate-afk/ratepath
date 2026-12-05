@@ -20,6 +20,7 @@
  */
 
 import { createVipCheckoutSession } from "./create-vip-checkout.js";
+import { createPaddleCheckoutSession } from "./create-paddle-checkout.js";
 
 const LIVE_FEED_DEFAULT =
   "https://raw.githubusercontent.com/pathrate-afk/ratepath/live-data/live_feed.json";
@@ -111,14 +112,14 @@ export function sanitizeTelegramHtml(raw) {
   s = s.replace(/<(\/?)(b|i|code)\s*>/gi, (_m, slash, tag) => {
     const idx = placeholders.length;
     placeholders.push(`<${slash ? "/" : ""}${tag.toLowerCase()}>`);
-    return `\u0000TAG${idx}\u0000`;
+    return `\uE000TAG${idx}\uE001`;
   });
   s = s.replace(/<\/?[a-zA-Z][^>]*>/g, "");
   s = s
     .replace(/&(?!(?:amp|lt|gt|quot|#39);)/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;");
-  s = s.replace(/\u0000TAG(\d+)\u0000/g, (_m, idxStr) => placeholders[Number(idxStr)] || "");
+  s = s.replace(/\uE000TAG(\d+)\uE001/g, (_m, idxStr) => placeholders[Number(idxStr)] || "");
   return s;
 }
 
@@ -855,8 +856,8 @@ async function fetchTargetedAssetHeadlines(parsedAsset, fetchImpl = fetch) {
     const xml = await resp.text();
     const titles = [];
     const itemRe = /<item>[\s\S]*?<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>[\s\S]*?<\/item>/gi;
-    let m;
-    while ((m = itemRe.exec(xml)) !== null && titles.length < 4) {
+    for (const m of xml.matchAll(itemRe)) {
+      if (titles.length >= 4) break;
       const clean = m[1].replace(/<[^>]+>/g, " ").replace(/[ \t]+/g, " ").trim();
       if (clean.length >= 12) titles.push(clean);
     }
@@ -1055,7 +1056,7 @@ export function buildAiSupportSystemPrompt() {
     "  * Free Plan: up to 3 active assets in watchlist with live breakout/drop price alerts.",
     "  * Business VIP ($10/mo USDT): up to 10 active assets + private RatePath VIP Channel (Quant Signal Matrix + 8h Funding Carry spreads) + priority alert delivery.",
     "  * Personal Bot Pro ($19/mo USDT): up to 50 active assets + Global Stocks (AAPL, TSLA, NVDA, Aramco, etc.) & Company News alerts + full VIP Channel access + top priority.",
-    "- Payments: Direct USDT via NOWPayments supporting TRC-20 (TRON), BEP-20 (BSC), TON (Telegram), Solana, and Arbitrum. No forced auto-renewal. Activation and single-use VIP Channel invite link delivery happen automatically within 1-5 minutes after blockchain confirmation.",
+    "- Payments: Dual payment options — (1) Card / Apple Pay / Google Pay / PayPal via Paddle Billing (cancel anytime, official invoice, 14-day refund policy at /refund/), AND (2) Direct USDT via NOWPayments supporting TRC-20 (TRON), BEP-20 (BSC), TON (Telegram), Solana, and Arbitrum (no forced auto-renewal). Activation and single-use VIP Channel invite link delivery happen automatically right after payment confirmation.",
     "- Common Troubleshooting:",
     "  * Add/remove/replace assets: tap /start -> 'Add Asset' or 'My Watchlist' (or 'Replace an Existing Asset' if at 3/3 Free limit).",
     "  * Set target price alerts: select an asset in My Watchlist -> tap 'Set Alert' -> choose quick % (+2%/-2%/+5%/-5%) or type your exact target number.",
@@ -1792,9 +1793,42 @@ async function resolveUsdtCheckoutUrl(userId, planTier, lang, env, fetchImpl = f
   };
 }
 
+async function resolvePaddleCheckoutUrl(userId, planTier, lang, env, fetchImpl = fetch) {
+  const siteBase = String(env?.PUBLIC_SITE_URL || "https://ratepathlive.com").replace(/\/+$/, "");
+  const cleanUid = String(userId || "").trim().replace(/[^0-9]/g, "");
+  const fallbackDeepLink = `${siteBase}/pricing/?lang=${lang}&checkout=paddle&plan=${encodeURIComponent(planTier)}${cleanUid ? `&tg=${encodeURIComponent(cleanUid)}` : ""}`;
+  const hasApiKey = Boolean(String(env?.PADDLE_API_KEY || "").trim()) && !/^placeholder/i.test(String(env?.PADDLE_API_KEY || "").trim());
+  const hasPrice =
+    planTier === "monthly_personal_bot"
+      ? Boolean(String(env?.PADDLE_PRICE_BOT_ID || "").trim()) && !/^placeholder/i.test(String(env?.PADDLE_PRICE_BOT_ID || "").trim())
+      : Boolean(String(env?.PADDLE_PRICE_VIP_ID || "").trim()) && !/^placeholder/i.test(String(env?.PADDLE_PRICE_VIP_ID || "").trim());
+  if (!hasApiKey || !hasPrice) {
+    return fallbackDeepLink;
+  }
+  try {
+    const pSession = await createPaddleCheckoutSession(
+      {
+        plan_tier: planTier,
+        lang,
+        telegram_user_id: cleanUid || null,
+        source: "telegram_bot",
+      },
+      env,
+      fetchImpl
+    );
+    if (pSession?.status === 200 && typeof pSession?.payload?.checkout_url === "string" && pSession.payload.checkout_url.startsWith("https://")) {
+      return pSession.payload.checkout_url;
+    }
+  } catch {
+    // Fall back to deep-link pricing page
+  }
+  return fallbackDeepLink;
+}
+
 export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) {
   const isAr = lang !== "en";
   const checkout = await resolveUsdtCheckoutUrl(userId, "monthly_business_vip", isAr ? "ar" : "en", env, fetchImpl);
+  const paddleUrl = await resolvePaddleCheckoutUrl(userId, "monthly_business_vip", isAr ? "ar" : "en", env, fetchImpl);
 
   if (isAr) {
     const text =
@@ -1824,6 +1858,7 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
       replyMarkup: {
         inline_keyboard: [
           [{ text: "💳 ادفع 10$ USDT الآن (تفعيل فوري)", url: checkout.url }],
+          [{ text: "💎 ادفع بالبطاقة / Apple Pay (10$/شهر — Paddle)", url: paddleUrl }],
           [{ text: "👑 أريد باقة Pro — 50 أصل + أسهم وأخبار (19$)", callback_data: "cb:upgrade_pro" }],
           [
             { text: "💬 الدعم الذكي", callback_data: "cb:support" },
@@ -1861,6 +1896,7 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
     replyMarkup: {
       inline_keyboard: [
         [{ text: "💳 Pay $10 USDT Now (Instant)", url: checkout.url }],
+        [{ text: "💎 Pay by Card / Apple Pay ($10/mo — Paddle)", url: paddleUrl }],
         [{ text: "👑 Upgrade to Pro — 50 Assets + Stocks & News ($19)", callback_data: "cb:upgrade_pro" }],
         [
           { text: "💬 AI Support", callback_data: "cb:support" },
@@ -1874,6 +1910,7 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
 export async function buildUpgradeProView(userId, lang, env, fetchImpl = fetch) {
   const isAr = lang !== "en";
   const checkout = await resolveUsdtCheckoutUrl(userId, "monthly_personal_bot", isAr ? "ar" : "en", env, fetchImpl);
+  const paddleUrl = await resolvePaddleCheckoutUrl(userId, "monthly_personal_bot", isAr ? "ar" : "en", env, fetchImpl);
 
   if (isAr) {
     const text =
@@ -1894,6 +1931,7 @@ export async function buildUpgradeProView(userId, lang, env, fetchImpl = fetch) 
       replyMarkup: {
         inline_keyboard: [
           [{ text: "💳 ادفع 19$ USDT الآن (تفعيل Pro فوري)", url: checkout.url }],
+          [{ text: "💎 ادفع بالبطاقة / Apple Pay (19$/شهر — Paddle)", url: paddleUrl }],
           [{ text: "💎 العودة لباقة Business VIP (10$ USDT)", callback_data: "cb:upgrade_vip" }],
           [
             { text: "💬 الدعم الذكي", callback_data: "cb:support" },
@@ -1922,6 +1960,7 @@ export async function buildUpgradeProView(userId, lang, env, fetchImpl = fetch) 
     replyMarkup: {
       inline_keyboard: [
         [{ text: "💳 Pay $19 USDT Now (Instant Pro)", url: checkout.url }],
+        [{ text: "💎 Pay by Card / Apple Pay ($19/mo — Paddle)", url: paddleUrl }],
         [{ text: "💎 Switch to Business VIP ($10 USDT)", callback_data: "cb:upgrade_vip" }],
         [
           { text: "💬 AI Support", callback_data: "cb:support" },
@@ -2636,7 +2675,7 @@ export async function processTelegramUpdate(update, env, fetchImpl = fetch) {
   }
 
   const msg = update?.message;
-  if (!msg || !msg.text || msg.chat?.type !== "private") {
+  if (!msg?.text || msg.chat?.type !== "private") {
     return { handled: false, reason: "ignored_non_private_or_empty" };
   }
 

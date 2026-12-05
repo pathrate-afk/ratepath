@@ -26,54 +26,14 @@ const FETCH_HEADERS = {
 
 const TROY_OZ_GRAMS = 31.1034768;
 
-const ARABIC_NEWS_TOPICS = {
-  USD: "الدولار الأمريكي الاحتياطي الفيدرالي سعر الصرف",
-  EUR: "سعر اليورو البنك المركزي الأوروبي",
-  GBP: "الجنيه الإسترليني بنك إنجلترا",
-  SAR: "الريال السعودي الاقتصاد السعودي",
-  AED: "الدرهم الإماراتي اقتصاد الإمارات",
-  EGP: "الجنيه المصري البنك المركزي المصري سعر الدولار",
-  TRY: "الليرة التركية البنك المركزي التركي",
-  SYP: "الليرة السورية سعر الصرف اقتصاد سوريا",
-  JOD: "الدينار الأردني الاقتصاد الأردني",
-  KWD: "الدينار الكويتي الاقتصاد الكويتي",
-  RUB: "الروبل الروسي البنك المركزي الروسي",
-  CNY: "اليوان الصيني اقتصاد الصين",
-  JPY: "الين الياباني بنك اليابان",
-  XAU_OZ: "أسعار الذهب اليوم الأونصة العالمية",
-  GRAM_24K: "أسعار الذهب عيار 24 اليوم",
-  GRAM_21K: "أسعار الذهب عيار 21 اليوم",
-  GRAM_18K: "أسعار الذهب اليوم",
-  XAG_OZ: "أسعار الفضة العالمية اليوم",
-  XAG_GRAM: "سعر غرام الفضة اليوم",
-  BTC: "سعر البيتكوين اليوم أخبار بيتكوين",
-  ETH: "سعر إيثيريوم اليوم أخبار الإيثيريوم",
-  SOL: "عملة سولانا اليوم أخبار SOL",
-  XRP: "عملة ريبل XRP أخبار اليوم",
-  DOGE: "عملة دوجكوين DOGE أخبار",
-  TON: "عملة تون كوين TON أخبار",
-  PEPE: "عملة بيبي PEPE كريبتو",
-};
-
-const ENGLISH_NEWS_TOPICS = {
-  USD: "US Dollar DXY Federal Reserve forex",
-  EUR: "Euro EUR USD ECB currency",
-  GBP: "British Pound GBP Bank of England",
-  SAR: "Saudi Riyal Saudi economy",
-  AED: "UAE Dirham UAE economy",
-  EGP: "Egyptian Pound EGP central bank",
-  TRY: "Turkish Lira TRY central bank",
-  SYP: "Syrian Pound SYP economy exchange rate",
-  XAU_OZ: "Gold price XAU bullion spot market",
-  GRAM_24K: "Gold price XAU bullion spot market",
-  GRAM_21K: "Gold price XAU bullion spot market",
-  GRAM_18K: "Gold price XAU bullion spot market",
-  XAG_OZ: "Silver price XAG spot market",
-  XAG_GRAM: "Silver price XAG spot market",
-  BTC: "Bitcoin BTC price crypto market",
-  ETH: "Ethereum ETH price crypto market",
-  SOL: "Solana SOL price crypto market",
-};
+const KNOWN_CRYPTO_CODES = new Set([
+  "BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "PEPE", "TON", "SUI",
+  "TRX", "LTC", "AVAX", "LINK", "SHIB", "DOT", "UNI", "XLM", "XMR", "BCH",
+  "ETC", "VET", "ICP", "FIL", "APT", "ARB", "SEI", "INJ", "STX", "TAO",
+  "WIF", "KAS", "FET", "DAI", "BGB", "CRO", "LEO", "OKB", "MNT", "FTM",
+  "MKR", "RUNE", "ENS", "PYTH", "JUP", "ENA", "WLD", "TIA", "GRT", "IMX",
+  "LDO", "QNT", "USDT", "USDC",
+]);
 
 function withTimeout(init = {}, ms = 6500) {
   if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
@@ -124,7 +84,7 @@ export function resolveYahooSpec(idRaw, codeRaw, categoryRaw) {
     return { ticker: "SI=F", scale: 1 / TROY_OZ_GRAMS, unitLabelEn: "Silver Gram 999 (USD)", unitLabelAr: "غرام الفضة ($)", skipYahoo: false };
   }
 
-  if (cat === "fiat" || (/^[A-Z]{3}$/.test(code) && cat !== "crypto")) {
+  if (cat === "fiat" || (/^[A-Z]{3}$/.test(code) && cat !== "crypto" && !KNOWN_CRYPTO_CODES.has(code))) {
     if (code === "EUR" || code === "GBP" || code === "AUD" || code === "NZD") {
       return {
         ticker: `${code}USD=X`,
@@ -184,7 +144,7 @@ function computeRsi(vals, period = 14) {
   let al = lSum / period;
   for (let i = period + 1; i < vals.length; i++) {
     const d = vals[i] - vals[i - 1];
-    ag = (ag * (period - 1) + (d > 0 ? d : 0)) / period;
+    ag = (ag * (period - 1) + Math.max(d, 0)) / period;
     al = (al * (period - 1) + (d < 0 ? -d : 0)) / period;
   }
   if (al === 0) return ag > 0 ? 100 : 50;
@@ -249,7 +209,7 @@ async function fetchYahooSeries(ticker, range, interval, scale = 1) {
 async function resolveAlternateCryptoTicker(sym) {
   try {
     const resp = await fetch(
-      `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(sym + "-USD")}&quotesCount=5&newsCount=0`,
+      `https://query1.finance.yahoo.com/v1/finance/search?q=${encodeURIComponent(`${sym}-USD`)}&quotesCount=5&newsCount=0`,
       withTimeout({ headers: FETCH_HEADERS, cf: { cacheTtl: 600, cacheEverything: true } })
     );
     if (!resp.ok) return null;
@@ -335,8 +295,8 @@ async function fetchRssArticles(url, defaultSource) {
     const xml = await resp.text();
     const items = [];
     const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
-    let m;
-    while ((m = itemRe.exec(xml)) !== null && items.length < 18) {
+    for (const m of xml.matchAll(itemRe)) {
+      if (items.length >= 18) break;
       const block = m[1];
       const titleM = block.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
       const linkM = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i);
@@ -384,9 +344,9 @@ async function fetchYahooSearchNews(query) {
   }
 }
 
-async function fetchTargetedAssetNews(id, code, nameHint, ticker, lang) {
+async function fetchTargetedAssetNews(id, code, nameHint, lang) {
   const isAr = lang === "ar";
-  const isCrypto = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "PEPE", "TON", "SUI", "TRX", "LTC", "AVAX", "LINK", "SHIB"].includes(code);
+  const isCrypto = KNOWN_CRYPTO_CODES.has(code);
   const isMetal = id.startsWith("XAU") || id.startsWith("GRAM_") || id.startsWith("XAG");
 
   if (isAr) {
@@ -524,7 +484,7 @@ export async function onRequestGet(context) {
   const id = (url.searchParams.get("id") || "").replace(/[^A-Za-z0-9._-]/g, "").trim().toUpperCase();
   const code = (url.searchParams.get("code") || id || "USD").replace(/[^A-Za-z0-9._-]/g, "").trim().toUpperCase();
   const category = (url.searchParams.get("category") || "").trim().toLowerCase();
-  const nameHint = (url.searchParams.get("name") || "").replace(/[\u0000-\u001F\u007F<>]/g, "").trim();
+  const nameHint = (url.searchParams.get("name") || "").replace(/[\p{Cc}<>]/gu, "").trim();
   const lang = String(url.searchParams.get("lang") || "ar").toLowerCase() === "en" ? "en" : "ar";
 
   const spec = resolveYahooSpec(id, code, category);
@@ -533,7 +493,7 @@ export async function onRequestGet(context) {
   let hourlyPts = [];
   let dailyPts = [];
 
-  const newsPromise = fetchTargetedAssetNews(id || code, code, nameHint, activeTicker, lang);
+  const newsPromise = fetchTargetedAssetNews(id || code, code, nameHint, lang);
 
   if (!spec.skipYahoo && activeTicker) {
     [hourlyPts, dailyPts] = await Promise.all([

@@ -96,7 +96,7 @@ try {
   }
 
   const totalErrors = report.reduce((s, r) => s + r.errors + r.timeouts + r.non_2xx, 0);
-  console.log("STRESS_SUMMARY_TOTAL_ERRORS=" + totalErrors);
+  console.log(`STRESS_SUMMARY_TOTAL_ERRORS=${totalErrors}`);
   if (totalErrors > 0) process.exitCode = 1;
 } finally {
   serverProc.kill("SIGTERM");

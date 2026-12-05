@@ -25,7 +25,6 @@ const PLAN_PRICING = Object.freeze({
     descEn: "RatePath Personal AI Tracker Bot Pro — Currencies, Stocks & News Alerts (30 Days — USDT)",
   },
 });
-const VIP_MONTHLY_PRICE_USD = 10;
 const ALLOWED_USDT_NETWORKS = new Set([
   "usdttrc20", // USDT TRC-20 (TRON — default, widest MENA/global usage)
   "usdtbsc",   // USDT BEP-20 (BNB Smart Chain)

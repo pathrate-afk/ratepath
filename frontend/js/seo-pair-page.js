@@ -28,7 +28,7 @@ const LS_FEED_KEY = "ratepath_last_good_live_feed_v2";
 const LS_CATALOG_KEY = "ratepath_last_good_catalog_v2";
 const LS_LANG_KEY = "ratepath_lang";
 
-let state = {
+const state = {
   lang: "ar",
   slug: "",
   base: "USD",
@@ -281,12 +281,12 @@ async function refreshLiveFeeds() {
   let freshFeed = null;
   for (const url of LIVE_FEED_URLS) {
     freshFeed = await fetchJsonWithTimeout(url, 5500);
-    if (freshFeed && freshFeed.fiat && freshFeed.gold) break;
+    if (freshFeed?.fiat && freshFeed.gold) break;
   }
   let freshCat = null;
   for (const url of CATALOG_FEED_URLS) {
     freshCat = await fetchJsonWithTimeout(url, 5500);
-    if (freshCat && freshCat.meta) break;
+    if (freshCat?.meta) break;
   }
 
   if (freshFeed) {
@@ -300,7 +300,7 @@ async function refreshLiveFeeds() {
   } else {
     try {
       const cached = JSON.parse(localStorage.getItem(LS_FEED_KEY) || "null");
-      if (cached && cached.fiat) state.feed = cached;
+      if (cached?.fiat) state.feed = cached;
     } catch {
       // Keep embedded fallback
     }
@@ -316,7 +316,7 @@ async function refreshLiveFeeds() {
   } else {
     try {
       const cachedC = JSON.parse(localStorage.getItem(LS_CATALOG_KEY) || "null");
-      if (cachedC && cachedC.meta) state.catalog = cachedC;
+      if (cachedC?.meta) state.catalog = cachedC;
     } catch {
       // Keep embedded fallback
     }

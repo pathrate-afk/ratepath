@@ -13,6 +13,7 @@ import {
 } from "../monetization.config.js";
 import { selectGeoCompliantPartners } from "./affiliates.js";
 import { isCloudSyncConfigured } from "./auth_sync.js";
+import { launchPaddleCheckout } from "./paddle-checkout.js";
 
 const LOCAL_WATCHLIST_KEY = "ratepath_personal_bot_watchlist_v1";
 const QUANT_CACHE_KEY = "ratepath_cached_quant_v1";
@@ -237,7 +238,7 @@ export function createQuantAndBotController({
       listEl.innerHTML = data.items
         .map((item) => {
           const cm = catMeta(item.category);
-          const pubShort = String(item.published_at || "").slice(11, 16) + " UTC";
+          const pubShort = `${String(item.published_at || "").slice(11, 16)} UTC`;
           const hasSeparateSummary = item.summary && item.summary.trim() !== item.title.trim();
           return `
             <article id="news-card-${esc(item.id)}" class="p-3 rounded-xl bg-slate-950/75 border border-slate-800/85 hover:border-emerald-400/40 transition-all">
@@ -1248,6 +1249,20 @@ export function createQuantAndBotController({
     document.getElementById("modal-usdt-upgrade")?.addEventListener("click", (e) => {
       if (e.target.id === "modal-usdt-upgrade") closeUpgradeModal();
     });
+    document.getElementById("btn-upgrade-paddle-submit")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-upgrade-paddle-submit");
+      const appState = getState();
+      const tgUserId = (document.getElementById("upgrade-tg-user-id")?.value || "").trim();
+      await launchPaddleCheckout({
+        planTier: localState.upgradeSelectedPlan || "monthly_personal_bot",
+        lang: appState.lang,
+        telegramUserId: tgUserId,
+        email: appState.authSession?.user?.email || "",
+        buttonEl: btn,
+        showToast,
+      });
+    });
+
     document.getElementById("upgrade-usdt-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = document.getElementById("btn-upgrade-usdt-submit");

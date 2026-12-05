@@ -363,7 +363,13 @@ html[data-theme="light"] #affiliate-cta-box > div {
   scroll-margin-top: calc(var(--rp-header-h, 112px) + 0.75rem);
 }
 
-/* Prevent Cumulative Layout Shift (CLS) during instant EN <-> AR switching */
+/* Prevent Cumulative Layout Shift (CLS) during instant EN <-> AR switching & mobile tab boot */
+@media (max-width: 767px) {
+  html:not([data-mobile-tab="news"]) #news-panel {
+    display: none;
+  }
+}
+
 header.rp-header {
   min-height: 56px;
 }

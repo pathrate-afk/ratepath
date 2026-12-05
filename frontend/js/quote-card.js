@@ -7,7 +7,7 @@ import { drawSyriaRevolutionFlagOnCanvas } from "./syria-flag.js";
 
 let _cachedLogoImage = null;
 function loadBrandLogoImage() {
-  if (_cachedLogoImage && _cachedLogoImage.complete && _cachedLogoImage.naturalWidth > 0) {
+  if (_cachedLogoImage?.complete && _cachedLogoImage.naturalWidth > 0) {
     return _cachedLogoImage;
   }
   const img = new Image();
@@ -99,7 +99,7 @@ export function renderQuoteCardCanvas(canvas, state) {
   // 5. Header Brand Emblem + Title & Timestamp
   const logoImg = loadBrandLogoImage();
   let brandTextX = 56;
-  if (logoImg && logoImg.complete && logoImg.naturalWidth > 0) {
+  if (logoImg?.complete && logoImg.naturalWidth > 0) {
     ctx.save();
     drawRoundedRect(ctx, 52, 46, 68, 68, 16);
     ctx.clip();
@@ -243,7 +243,7 @@ export function renderQuoteCardCanvas(canvas, state) {
     ctx.fillStyle = "#94A3B8";
     ctx.font = "500 13px system-ui, sans-serif";
     const cardLabel = resolveAssetLabel(id, assetMeta);
-    ctx.fillText(cardLabel.length > 18 ? cardLabel.slice(0, 17) + "…" : cardLabel, x + cardW - 18, y + 32);
+    ctx.fillText(cardLabel.length > 18 ? `${cardLabel.slice(0, 17)}…` : cardLabel, x + cardW - 18, y + 32);
 
     ctx.save();
     ctx.direction = "ltr";
@@ -256,7 +256,7 @@ export function renderQuoteCardCanvas(canvas, state) {
     ctx.fillStyle = "#64748B";
     ctx.font = "500 13px monospace";
     const spotStr = `${lang === "ar" ? "السعر" : "Spot"}: ${assetMeta?.spotDisplay || "-"}`;
-    ctx.fillText(spotStr.length > 26 ? spotStr.slice(0, 25) + "…" : spotStr, x + 18, y + 102);
+    ctx.fillText(spotStr.length > 26 ? `${spotStr.slice(0, 25)}…` : spotStr, x + 18, y + 102);
     ctx.restore();
   });
 
@@ -306,7 +306,7 @@ export async function shareCanvasPng(canvas, sourceCode = "USD") {
         return;
       }
       const file = new File([blob], `RatePath-${sourceCode}.png`, { type: "image/png" });
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      if (navigator.canShare?.({ files: [file] })) {
         try {
           await navigator.share({
             title: "RatePath | ريت باث — Live Cross-Asset Snapshot",

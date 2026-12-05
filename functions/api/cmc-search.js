@@ -171,15 +171,20 @@ function jsonResponse(body, status = 200, cacheHeader = CACHE_CONTROL) {
 async function searchWorldFiatOnline(query) {
   const qLower = query.toLowerCase();
   const qUpper = query.toUpperCase();
+  const isExactCryptoAlias = Boolean(CRYPTO_NAME_ALIASES[qLower]);
+  const tokens = query.trim().split(/\s+/).filter(Boolean);
   const arabicPriority = new Map();
-  for (const [arKey, codes] of ARABIC_FIAT_KEYWORDS) {
-    if (query.includes(arKey)) {
-      codes.forEach((c, idx) => {
-        const prio = 92 - Math.min(idx, 10);
-        if (!arabicPriority.has(c) || arabicPriority.get(c) < prio) {
-          arabicPriority.set(c, prio);
-        }
-      });
+  if (!isExactCryptoAlias) {
+    for (const [arKey, codes] of ARABIC_FIAT_KEYWORDS) {
+      const matchedAr = arKey.length <= 2 ? tokens.includes(arKey) : query.includes(arKey);
+      if (matchedAr) {
+        codes.forEach((c, idx) => {
+          const prio = 92 - Math.min(idx, 10);
+          if (!arabicPriority.has(c) || arabicPriority.get(c) < prio) {
+            arabicPriority.set(c, prio);
+          }
+        });
+      }
     }
   }
 
@@ -252,8 +257,42 @@ async function searchWorldFiatOnline(query) {
  * 4. DexScreener Global Search (100,000+ coins/tokens)
  * 5. jsDelivr Currency CDN Crypto Fallback (strictly excluding fiat ISO codes)
  */
+const CRYPTO_NAME_ALIASES = {
+  bitcoin: "BTC",
+  "بيتكوين": "BTC",
+  "بتكوين": "BTC",
+  ethereum: "ETH",
+  "إيثيريوم": "ETH",
+  "ايثيريوم": "ETH",
+  solana: "SOL",
+  "سولانا": "SOL",
+  ripple: "XRP",
+  "ريبل": "XRP",
+  dogecoin: "DOGE",
+  "دوجكوين": "DOGE",
+  cardano: "ADA",
+  "كاردانو": "ADA",
+  toncoin: "TON",
+  "تون": "TON",
+  binance: "BNB",
+  "بايننس": "BNB",
+  litecoin: "LTC",
+  "لايتكوين": "LTC",
+  chainlink: "LINK",
+  avalanche: "AVAX",
+  polkadot: "DOT",
+  tron: "TRX",
+  shiba: "SHIB",
+  tether: "USDT",
+  "تيثر": "USDT",
+  pepe: "PEPE",
+  sui: "SUI",
+};
+
 async function searchCryptoOnline(query, env, fiatCodes = new Set(), namesMap = {}) {
-  const qUpper = query.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const qNorm = String(query || "").trim().toLowerCase();
+  const aliasTicker = CRYPTO_NAME_ALIASES[qNorm] || "";
+  const qUpper = aliasTicker || query.toUpperCase().replace(/[^A-Z0-9]/g, "");
   const proKey = (env?.CMC_PRO_API_KEY || "").trim();
   const hasProKey = proKey && proKey.toLowerCase() !== "placeholder";
   const isPureArabic = !qUpper;
@@ -476,7 +515,7 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
-  const rawQuery = (url.searchParams.get("q") || "").replace(/[\u0000-\u001F\u007F<>]/g, "").trim();
+  const rawQuery = (url.searchParams.get("q") || "").replace(/[\p{Cc}<>]/gu, "").trim();
   if (rawQuery.length < 2 || rawQuery.length > 64) {
     return jsonResponse(
       { query: rawQuery, source: "validation", results: [], error: "Query must be 2-64 chars." },

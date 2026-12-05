@@ -48,15 +48,16 @@
   <meta name="msapplication-TileColor" content="#070B14" />
   <meta name="msapplication-TileImage" content="./icons/icon-192x192.png" />
 
-  <!-- Fonts: Inter, IBM Plex Sans Arabic, JetBrains Mono (Non-render-blocking, 100% CSP-safe) -->
+  <!-- Fonts: Inter, IBM Plex Sans Arabic, JetBrains Mono (Non-render-blocking, 100% CSP-safe, zero swap CLS) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=swap" rel="stylesheet" media="print" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=swap" rel="stylesheet" /></noscript>
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=optional" rel="stylesheet" /></noscript>
 
   <!-- Production Tailwind CSS (pre-built & minified via `tools/tailwind.config.cjs`, zero runtime JIT) -->
   <link rel="stylesheet" href="./styles/tailwind.min.css?v=27" />
   <link rel="stylesheet" href="./styles/terminal.css?v=27" />
+  <link rel="modulepreload" href="./js/app.js?v=27" />
 
   <!-- Telegram Mini App SDK is lazy-loaded conditionally by app.js only inside Telegram WebView -->
 
@@ -572,6 +573,7 @@
           <!-- Universal Search: Stocks, Companies, Currencies, Metals & Crypto -->
           <div class="space-y-2">
             <input id="pbot-search-input" type="search" autocomplete="off"
+              aria-label="Search stocks, companies, currencies or crypto for Personal Bot"
               placeholder="Search stocks, companies, currencies or crypto: AAPL, TSLA, NVDA, 2222.SR, RUB, PEPE..."
               class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 outline-none text-xs sm:text-sm text-white placeholder:text-slate-500" />
             <div class="flex flex-wrap items-center gap-1.5 text-[11px]" dir="ltr">
@@ -742,6 +744,15 @@
       <a href="/usdt-to-syp" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="تيثر / ليرة سورية" data-seo-link-en="USDT/SYP">USDT/SYP</a>
       <a href="/eur-to-usd" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="يورو / دولار EUR/USD" data-seo-link-en="EUR/USD">EUR/USD</a>
     </nav>
+    <nav aria-label="Pricing and Legal Policies" class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5 text-[11px] font-semibold text-slate-300">
+      <a href="/pricing" class="hover:text-emerald-300 transition-colors" data-seo-link-ar="الأسعار والباقات" data-seo-link-en="Pricing">Pricing</a>
+      <span class="text-slate-600" aria-hidden="true">•</span>
+      <a href="/terms" class="hover:text-white transition-colors" data-seo-link-ar="الشروط والأحكام" data-seo-link-en="Terms of Service">Terms of Service</a>
+      <span class="text-slate-600" aria-hidden="true">•</span>
+      <a href="/privacy" class="hover:text-white transition-colors" data-seo-link-ar="سياسة الخصوصية" data-seo-link-en="Privacy Policy">Privacy Policy</a>
+      <span class="text-slate-600" aria-hidden="true">•</span>
+      <a href="/refund" class="hover:text-white transition-colors" data-seo-link-ar="سياسة الاسترداد (14 يوماً)" data-seo-link-en="Refund Policy (14 Days)">Refund Policy (14 Days)</a>
+    </nav>
     <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-start">
       <p class="leading-relaxed" data-i18n="footerDisclaimer">
         RatePath (ريت باث) — Informational data, monitoring tools &amp; statistical analysis ONLY. We do not provide financial advice or guarantee any asset will rise or fall; markets move by changing numbers and no one knows the future. Some partner links are affiliate referrals.
@@ -906,10 +917,10 @@
         <form id="vip-usdt-checkout-form" class="p-3 rounded-xl bg-slate-950/70 border border-amber-400/35 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <span class="text-xs font-extrabold text-amber-300" data-i18n="vipCheckoutHeading">
-              💎 Business VIP Channel — $10/mo (USDT)
+              💎 Business VIP &amp; Personal Bot — Card or USDT
             </span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0" data-i18n="pbotUsdtBadge">
-              USDT Direct
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0" data-i18n="pbotDualBadge">
+              Card • USDT
             </span>
           </div>
           <p class="text-[11px] text-slate-400 leading-relaxed" data-i18n="vipPerksSummary">
@@ -930,14 +941,25 @@
               <option value="usdtarb">USDT (Arbitrum)</option>
             </select>
             <input id="vip-tg-user-id" type="text" inputmode="numeric" dir="ltr"
+              aria-label="Telegram User ID for VIP alerts"
               data-i18n-placeholder="tgIdPlaceholder" placeholder="Telegram ID (optional)"
               class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder:text-slate-500" />
           </div>
-          <button id="btn-vip-usdt-checkout" type="submit"
-            class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 transition-colors"
-            data-i18n="nowPaymentsVipBtn">
-            Subscribe to Business VIP — $10/mo (USDT)
-          </button>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <button id="btn-vip-paddle-checkout" type="button"
+              class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 transition-colors"
+              data-i18n="paddleCardVipBtn">
+              💳 Pay by Card / Apple Pay (Paddle)
+            </button>
+            <button id="btn-vip-usdt-checkout" type="submit"
+              class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 transition-colors"
+              data-i18n="nowPaymentsVipBtn">
+              Subscribe Now — USDT Direct
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 text-center leading-relaxed" data-i18n="paddleTrustNote">
+            Visa, Mastercard, Apple Pay &amp; PayPal processed securely by Paddle (14-day refund policy) • Instant USDT via NOWPayments.
+          </p>
         </form>
 
         <a id="nowpayments-vip-link" href="#" target="_blank" rel="noopener noreferrer sponsored"
@@ -986,6 +1008,7 @@
       <!-- Instant Search Box + Category Tabs -->
       <div class="space-y-2.5 shrink-0">
         <input id="asset-search-input" type="search" autocomplete="off"
+          aria-label="Search currencies, gold, silver, and crypto assets"
           placeholder="Search JOD, KWD, SYP, Silver, XRP, TON, DOGE, PEPE..."
           class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 outline-none text-sm text-white placeholder:text-slate-500" />
 
@@ -1160,6 +1183,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
             <div class="sm:col-span-5 relative">
               <input id="detail-conv-amount" type="text" inputmode="decimal" autocomplete="off" dir="ltr" value="1"
+                aria-label="Amount to convert in asset detail calculator"
                 class="w-full h-11 px-3.5 pe-14 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 outline-none text-base font-extrabold font-mono text-white tabular-nums" />
               <span id="detail-conv-source-code" class="absolute end-3 top-1/2 -translate-y-1/2 text-xs font-mono font-extrabold text-amber-300" dir="ltr">USD</span>
             </div>
@@ -1253,14 +1277,25 @@
             <option value="usdtarb">USDT (Arbitrum)</option>
           </select>
           <input id="upgrade-tg-user-id" type="text" inputmode="numeric" dir="ltr"
+            aria-label="Telegram User ID for USDT upgrade checkout"
             data-i18n-placeholder="tgIdPlaceholder" placeholder="Telegram ID (optional)"
             class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder:text-slate-500" />
         </div>
-        <button id="btn-upgrade-usdt-submit" type="submit"
-          class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 shadow-lg shadow-amber-500/15 transition-colors"
-          data-i18n="upgradePayCta">
-          Continue to Instant USDT Payment →
-        </button>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button id="btn-upgrade-paddle-submit" type="button"
+            class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 shadow-lg shadow-emerald-500/15 transition-colors"
+            data-i18n="upgradePaddleCta">
+            💳 Pay by Card / Apple Pay →
+          </button>
+          <button id="btn-upgrade-usdt-submit" type="submit"
+            class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 shadow-lg shadow-amber-500/15 transition-colors"
+            data-i18n="upgradePayCta">
+            Continue to Instant USDT Payment →
+          </button>
+        </div>
+        <p class="text-[10px] text-slate-400 text-center leading-relaxed" data-i18n="paddleTrustNote">
+          Visa, Mastercard, Apple Pay &amp; PayPal processed securely by Paddle (14-day refund policy) • Instant USDT via NOWPayments.
+        </p>
       </form>
 
       <p class="text-[10px] text-slate-400 leading-relaxed text-center" data-i18n="upgradeLegalNote">

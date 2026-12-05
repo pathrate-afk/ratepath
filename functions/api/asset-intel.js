@@ -212,8 +212,8 @@ async function fetchAssetNewsHeadlines(symbol, name, category = "stock") {
     const xml = await resp.text();
     const items = [];
     const itemRe = /<item>([\s\S]*?)<\/item>/gi;
-    let m;
-    while ((m = itemRe.exec(xml)) !== null && items.length < 4) {
+    for (const m of xml.matchAll(itemRe)) {
+      if (items.length >= 4) break;
       const block = m[1];
       const titleM = block.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/i);
       const linkM = block.match(/<link>([\s\S]*?)<\/link>/i);
@@ -242,10 +242,10 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
-  const rawQuery = (url.searchParams.get("q") || "").replace(/[\u0000-\u001F\u007F<>]/g, "").trim();
+  const rawQuery = (url.searchParams.get("q") || "").replace(/[\p{Cc}<>]/gu, "").trim();
   const rawSymbol = (url.searchParams.get("symbol") || "").replace(/[^A-Za-z0-9.=^_-]/g, "").trim().toUpperCase();
   const category = (url.searchParams.get("category") || "stock").toLowerCase();
-  const nameHint = (url.searchParams.get("name") || "").replace(/[\u0000-\u001F\u007F<>]/g, "").trim();
+  const nameHint = (url.searchParams.get("name") || "").replace(/[\p{Cc}<>]/gu, "").trim();
 
   if (rawSymbol) {
     const [quote, headlines] = await Promise.all([

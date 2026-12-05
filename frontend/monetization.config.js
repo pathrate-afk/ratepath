@@ -94,10 +94,16 @@ export const MONETIZATION_CONFIG = {
   },
 
   // -------------------------------------------------------------------------
-  // 6. Direct USDT Subscriptions (NOWPayments API + Optional Static Payment Links)
+  // 6. Dual Subscriptions: Paddle Card/Apple Pay/PayPal + NOWPayments USDT
   // -------------------------------------------------------------------------
   vipPayments: {
     checkoutApiUrl: "/api/create-vip-checkout",
+    paddleCheckoutApiUrl: "/api/create-paddle-checkout",
+    // Optional client-side Paddle Billing overrides (preferred: set on Cloudflare Pages Secrets)
+    paddleEnvironment: "sandbox",   // "sandbox" | "production" (server env auto-overrides)
+    paddleClientToken: "",          // Public client-side token: test_... or live_...
+    paddleVipPriceId: "",           // $10/mo Business VIP price ID: pri_...
+    paddlePersonalBotPriceId: "",   // $19/mo Personal Bot Pro price ID: pri_...
     // Paste your direct NOWPayments Payment Links below as instant fallback if API key is paused:
     nowPaymentsVipUrl: "",         // $10/mo Business VIP + Bot: https://nowpayments.io/payment/?iid=YOUR_10_USD_LINK
     nowPaymentsPersonalBotUrl: "", // $19/mo Personal Bot Pro:   https://nowpayments.io/payment/?iid=YOUR_19_USD_LINK

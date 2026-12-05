@@ -97,8 +97,8 @@ async function fetchRssFeed(feed) {
     const xml = await resp.text();
     const items = [];
     const itemRe = /<item\b[^>]*>([\s\S]*?)<\/item>/gi;
-    let m;
-    while ((m = itemRe.exec(xml)) !== null && items.length < 6) {
+    for (const m of xml.matchAll(itemRe)) {
+      if (items.length >= 6) break;
       const block = m[1];
       const titleM = block.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
       const linkM = block.match(/<link[^>]*>([\s\S]*?)<\/link>/i);

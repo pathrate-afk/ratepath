@@ -24,6 +24,7 @@ const APP_SHELL_ASSETS = [
   "./js/affiliates.js",
   "./js/asset-detail.js",
   "./js/quant_and_bot.js",
+  "./js/paddle-checkout.js",
   "./js/i18n.js",
   "./js/quote-card.js",
   "./js/seo-pair-page.js",

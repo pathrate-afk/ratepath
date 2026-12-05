@@ -34,6 +34,10 @@ def test_asset_detail_ticker_resolution_and_window_math() -> None:
         const rub = resolveYahooSpec('RUB', 'RUB', 'fiat');
         const syp = resolveYahooSpec('SYP', 'SYP', 'fiat');
         const btc = resolveYahooSpec('BTC', 'BTC', 'crypto');
+        const btcNoCat = resolveYahooSpec('BTC', 'BTC', '');
+        const ethNoCat = resolveYahooSpec('ETH', 'ETH', '');
+        const solNoCat = resolveYahooSpec('SOL', 'SOL', '');
+        const xrpNoCat = resolveYahooSpec('XRP', 'XRP', '');
 
         const win = summarizeWindow([
           { t: 1, v: 100 },
@@ -51,6 +55,10 @@ def test_asset_detail_ticker_resolution_and_window_math() -> None:
           rubTicker: rub.ticker,
           sypSkipped: syp.skipYahoo,
           btcTicker: btc.ticker,
+          btcNoCatTicker: btcNoCat.ticker,
+          ethNoCatTicker: ethNoCat.ticker,
+          solNoCatTicker: solNoCat.ticker,
+          xrpNoCatTicker: xrpNoCat.ticker,
           winPct: win.change_pct,
           winHigh: win.high,
           winLow: win.low,
@@ -66,6 +74,10 @@ def test_asset_detail_ticker_resolution_and_window_math() -> None:
     assert res["rubTicker"] == "RUB=X"
     assert res["sypSkipped"] is True
     assert res["btcTicker"] == "BTC-USD"
+    assert res["btcNoCatTicker"] == "BTC-USD"
+    assert res["ethNoCatTicker"] == "ETH-USD"
+    assert res["solNoCatTicker"] == "SOL-USD"
+    assert res["xrpNoCatTicker"] == "XRP-USD"
     assert res["winPct"] == 10
     assert res["winHigh"] == 120
     assert res["winLow"] == 90
@@ -83,3 +95,18 @@ def test_asset_detail_modal_markup_and_csp_safety() -> None:
     assert 'id="detail-news-list"' in html_src
     assert "onerror=" not in js_src
     assert "onclick=" not in js_src
+    # Main chart must hydrate real timeframes series from /api/asset-detail
+    app_js = (WORKSPACE / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+    assert "cached?.payload?.timeframes?.[state.selectedChartTf]?.series" in app_js
+    # All modal/drawer inputs must expose accessible labels
+    for input_id in (
+        "pbot-search-input",
+        "vip-tg-user-id",
+        "asset-search-input",
+        "detail-conv-amount",
+        "upgrade-tg-user-id",
+    ):
+        idx = html_src.find(f'id="{input_id}"')
+        assert idx != -1, f"Missing input #{input_id}"
+        snippet = html_src[idx : idx + 300]
+        assert 'aria-label="' in snippet, f"Input #{input_id} missing aria-label"

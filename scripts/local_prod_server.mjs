@@ -44,7 +44,7 @@ const SECURITY_HEADERS = {
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
   "X-Permitted-Cross-Domain-Policies": "none",
   "Content-Security-Policy":
-    "default-src 'self'; script-src 'self' https://telegram.org https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://s2.coinmarketcap.com https://assets.coingecko.com https://coin-images.coingecko.com https://cdn.dexscreener.com https://dd.dexscreener.com; connect-src 'self' https://raw.githubusercontent.com https://*.supabase.co https://cloudflareinsights.com; frame-src https://ad.a-ads.com; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; object-src 'none'; base-uri 'self'; form-action 'self';",
+    "default-src 'self'; script-src 'self' https://telegram.org https://static.cloudflareinsights.com https://cdn.paddle.com https://sandbox-cdn.paddle.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.paddle.com https://sandbox-cdn.paddle.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://s2.coinmarketcap.com https://assets.coingecko.com https://coin-images.coingecko.com https://cdn.dexscreener.com https://dd.dexscreener.com https://cdn.paddle.com https://*.paddle.com; connect-src 'self' https://raw.githubusercontent.com https://*.supabase.co https://cloudflareinsights.com https://*.paddle.com; frame-src https://ad.a-ads.com https://*.paddle.com; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; object-src 'none'; base-uri 'self'; form-action 'self';",
 };
 
 function loadDotEnv() {
@@ -82,7 +82,7 @@ async function loadApiModules() {
 }
 
 function resolveStaticFile(pathname) {
-  let clean = decodeURIComponent(pathname);
+  const clean = decodeURIComponent(pathname);
   if (clean === "/" || clean === "/ar" || clean === "/ar/" || clean === "/en" || clean === "/en/") {
     return path.join(FRONTEND_DIR, "index.html");
   }

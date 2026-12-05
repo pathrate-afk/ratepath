@@ -19,6 +19,10 @@ import {
 } from "./quote-card.js";
 import { getSyriaRevolutionFlagSvg } from "./syria-flag.js";
 import {
+  launchPaddleCheckout,
+  resumePendingPaddleTransaction,
+} from "./paddle-checkout.js";
+import {
   addAssetToWorkspace,
   isWorkspaceCustomized,
   loadWorkspaceFromTelegramCloud,
@@ -1262,7 +1266,7 @@ function buildCandlestickChartSvg(series, asset) {
     .join("");
 
   // Smooth EMA-5 moving average overlay line
-  const maCoords = candles.map((c, i) => {
+  const maCoords = candles.map((_c, i) => {
     const slice = candles.slice(Math.max(0, i - 3), i + 1);
     const avg = slice.reduce((s, item) => s + item.c, 0) / slice.length;
     const x = (padL + i * step + step / 2).toFixed(1);
@@ -1331,7 +1335,10 @@ function renderSelectedPairChart(hydrateRemote = false) {
 
   const cacheKey = `${asset.id}:${state.lang}`;
   const cached = state.chartHistoryCache.get(cacheKey);
-  const tfSeries = cached?.payload?.charts?.[state.selectedChartTf] || null;
+  const tfSeries =
+    cached?.payload?.timeframes?.[state.selectedChartTf]?.series ||
+    cached?.payload?.charts?.[state.selectedChartTf] ||
+    null;
 
   const built = buildCandlestickChartSvg(tfSeries, asset);
   chartBox.innerHTML = built.svg;
@@ -1373,7 +1380,7 @@ function renderSelectedPairChart(hydrateRemote = false) {
     )
       .then((r) => (r.ok ? r.json() : null))
       .then((payload) => {
-        if (payload && payload.charts) {
+        if (payload?.timeframes || payload?.charts) {
           state.chartHistoryCache.set(cacheKey, { ts: Date.now(), payload });
           if (state.selectedChartAssetId === asset.id) {
             renderSelectedPairChart(false);
@@ -1785,7 +1792,7 @@ function renderVerifiedNews() {
         })
         .join("");
 
-      const pubShort = (item.published_at || "").slice(0, 16).replace("T", " ") + " UTC";
+      const pubShort = `${(item.published_at || "").slice(0, 16).replace("T", " ")} UTC`;
 
       return `
         <article class="p-4 rounded-xl bg-slate-900/75 border border-slate-800/90 hover:border-slate-700 transition-colors space-y-3">
@@ -1946,9 +1953,16 @@ function detectAndApplyDeviceProfile() {
 
   const headerEl = document.querySelector("header.rp-header");
   if (headerEl) {
-    const h = Math.round(headerEl.getBoundingClientRect().height);
-    if (h > 40) {
-      root.style.setProperty("--rp-header-h", `${h}px`);
+    const syncHeaderHeight = () => {
+      const h = Math.round(headerEl.getBoundingClientRect().height);
+      if (h > 40) {
+        root.style.setProperty("--rp-header-h", `${h}px`);
+      }
+    };
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(syncHeaderHeight);
+    } else {
+      syncHeaderHeight();
     }
   }
   return device;
@@ -1971,6 +1985,7 @@ function syncBodyScrollLock() {
 }
 
 function applyMobileTabVisibility() {
+  document.documentElement.dataset.mobileTab = state.mobileTab;
   const isTabletOrDesktop = window.matchMedia("(min-width: 768px)").matches;
   const quantPanel = document.getElementById("quant-radar-panel");
   const chartPanel = document.getElementById("selected-pair-chart-panel");
@@ -2216,7 +2231,7 @@ function renderAssetPickerResults() {
     remoteBtn.classList.toggle("hidden", q.length < 2);
   }
 
-  let localMatches = state.catalog.allSearchable.filter((item) => {
+  const localMatches = state.catalog.allSearchable.filter((item) => {
     if (state.pickerTab !== "all" && item.category !== state.pickerTab) return false;
     if (!q) return true;
     const arAssetName = TRANSLATIONS.ar?.assets?.[item.id] || "";
@@ -2457,7 +2472,9 @@ function bindWorkspaceDragAndDrop() {
     if (!state.editMode || !draggedId) return;
     e.preventDefault();
     const targetCard = e.target.closest("[data-ws-card]");
-    grid.querySelectorAll(".rp-drag-over").forEach((el) => el.classList.remove("rp-drag-over"));
+    grid.querySelectorAll(".rp-drag-over").forEach((el) => {
+      el.classList.remove("rp-drag-over");
+    });
     if (targetCard && targetCard.getAttribute("data-ws-card") !== draggedId) {
       targetCard.classList.add("rp-drag-over");
     }
@@ -2500,7 +2517,9 @@ function bindWorkspaceDragAndDrop() {
   window.addEventListener("pointermove", (e) => {
     if (!touchDragId) return;
     const under = document.elementFromPoint(e.clientX, e.clientY)?.closest?.("[data-ws-card]");
-    grid.querySelectorAll(".rp-drag-over").forEach((el) => el.classList.remove("rp-drag-over"));
+    grid.querySelectorAll(".rp-drag-over").forEach((el) => {
+      el.classList.remove("rp-drag-over");
+    });
     if (under && under.getAttribute("data-ws-card") !== touchDragId) {
       under.classList.add("rp-drag-over");
     }
@@ -3076,6 +3095,21 @@ function bindEvents() {
     }
   });
 
+  // Paddle Card / Apple Pay / Google Pay / PayPal Checkout Button (alongside USDT)
+  document.getElementById("btn-vip-paddle-checkout")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btn-vip-paddle-checkout");
+    const planTier = document.getElementById("vip-plan-tier")?.value || "monthly_business_vip";
+    const tgUserId = (document.getElementById("vip-tg-user-id")?.value || "").trim();
+    await launchPaddleCheckout({
+      planTier,
+      lang: state.lang,
+      telegramUserId: tgUserId,
+      email: state.authSession?.user?.email || "",
+      buttonEl: btn,
+      showToast,
+    });
+  });
+
   // Direct $10/mo USDT NOWPayments Checkout Form
   document.getElementById("vip-usdt-checkout-form")?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -3188,19 +3222,29 @@ document.addEventListener("DOMContentLoaded", async () => {
   quantBotController.init();
   assetDetailController.init();
 
-  // Handle return state from NOWPayments $10/$19 USDT checkout
+  // Handle return state from Paddle Card or NOWPayments USDT checkout
   try {
-    const vipStatus = new URLSearchParams(window.location.search).get("vip_checkout");
+    const urlParams = new URLSearchParams(window.location.search);
+    const vipStatus = urlParams.get("vip_checkout");
+    const payProvider = urlParams.get("provider");
     if (vipStatus === "success") {
+      const viaPaddle = payProvider === "paddle";
       showToast(
         state.lang === "ar"
-          ? "✅ تم استلام طلب الدفع بـ USDT! سيصلك رابط قناة رجال الأعمال VIP فور تأكيد الشبكة."
-          : "✅ USDT payment submitted! Your private Business VIP invite link arrives as soon as the network confirms."
+          ? viaPaddle
+            ? "✅ تم استلام الدفع بنجاح عبر البطاقة (Paddle)! تم تفعيل اشتراكك وسيصلك رابط قناة VIP وفاتورتك."
+            : "✅ تم استلام طلب الدفع بـ USDT! سيصلك رابط قناة رجال الأعمال VIP فور تأكيد الشبكة."
+          : viaPaddle
+            ? "✅ Card payment completed via Paddle! Your subscription is activating and your receipt + VIP invite link are on the way."
+            : "✅ USDT payment submitted! Your private Business VIP invite link arrives as soon as the network confirms."
       );
     } else if (vipStatus === "cancelled") {
       showToast(
-        state.lang === "ar" ? "تم إلغاء عملية الدفع." : "VIP USDT checkout was cancelled."
+        state.lang === "ar" ? "تم إلغاء عملية الدفع." : "VIP checkout was cancelled."
       );
+    }
+    if (urlParams.has("_ptxn")) {
+      resumePendingPaddleTransaction({ lang: state.lang, showToast });
     }
   } catch {
     // Ignore URL errors

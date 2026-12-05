@@ -341,7 +341,6 @@ export function createAssetDetailController({
               `;
             }
             const pct = Number(win.change_pct || 0);
-            const isUp = pct >= 0;
             const colorCls = pct > 0.05 ? "text-emerald-400" : pct < -0.05 ? "text-rose-500" : "text-slate-300";
             const arrow = pct > 0.05 ? "▲" : pct < -0.05 ? "▼" : "➖";
             const sign = pct > 0 ? "+" : "";

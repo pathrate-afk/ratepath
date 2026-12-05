@@ -626,9 +626,10 @@ assert.ok(enUpgMsg.body.text.includes("Price: $10 USDT / month — no forced aut
 assert.ok(enUpgMsg.body.text.includes("• USDT (TRC-20 • TRON)"));
 assert.ok(enUpgMsg.body.text.includes("Transparent Notice: This subscription is a market data-monitoring and alert software service only"));
 assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[0][0].text, "💳 Pay $10 USDT Now (Instant)");
-assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[1][0].text, "👑 Upgrade to Pro — 50 Assets + Stocks & News ($19)");
-assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[2][0].text, "💬 AI Support");
-assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[2][1].text, "🔙 Back");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[1][0].text, "💎 Pay by Card / Apple Pay ($10/mo — Paddle)");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[2][0].text, "👑 Upgrade to Pro — 50 Assets + Stocks & News ($19)");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[3][0].text, "💬 AI Support");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[3][1].text, "🔙 Back");
 
 // 4. Enter Support Mode via `cb:support` -> Ask 1 EN question + 1 AR question -> verify System Prompt + 4-turn history
 const rEnterSup = await processTelegramUpdate({{

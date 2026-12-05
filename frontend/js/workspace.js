@@ -146,7 +146,7 @@ function getTelegramCloudStorage() {
   try {
     const tg = window.Telegram?.WebApp;
     // CloudStorage exists only inside real Telegram clients supporting Bot API >= 6.9
-    if (!tg || !tg.initData || typeof tg.isVersionAtLeast !== "function" || !tg.isVersionAtLeast("6.9")) {
+    if (!tg?.initData || typeof tg.isVersionAtLeast !== "function" || !tg.isVersionAtLeast("6.9")) {
       return null;
     }
     const cloud = tg.CloudStorage;

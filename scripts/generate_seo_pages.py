@@ -846,6 +846,20 @@ def generate_sitemap_xml(generated_date: str) -> str:
   </url>"""
         )
 
+    for extra_slug, prio in (("pricing", "0.8"), ("terms", "0.4"), ("privacy", "0.4"), ("refund", "0.4")):
+        url = f"{SITE_ORIGIN}/{extra_slug}"
+        entries.append(
+            f"""  <url>
+    <loc>{url}</loc>
+    <lastmod>{generated_date}</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="{url}?lang=en" />
+    <xhtml:link rel="alternate" hreflang="ar" href="{url}?lang=ar" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="{url}" />
+    <changefreq>monthly</changefreq>
+    <priority>{prio}</priority>
+  </url>"""
+        )
+
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
@@ -864,6 +878,10 @@ def generate_robots_txt() -> str:
             "Allow: /ar",
             "Allow: /en",
             *allow_lines,
+            "Allow: /pricing",
+            "Allow: /terms",
+            "Allow: /privacy",
+            "Allow: /refund",
             "Allow: /public/live_feed.json",
             "Disallow: /api/",
             "Disallow: /server.py",
