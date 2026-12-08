@@ -106,7 +106,7 @@ export const MONETIZATION_CONFIG = {
     vipMonthlyPriceUsd: "10",
     vipCardTwoMonthPriceUsd: "20", // 60 days @ $10/mo (clears ~$18 card on-ramp minimum)
     personalBotMonthlyPriceUsd: "19",
-    defaultPayCurrency: "usdttrc20",
+    defaultPayCurrency: "usdtbsc",
   },
 
   // -------------------------------------------------------------------------

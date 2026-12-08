@@ -3093,7 +3093,7 @@ function bindEvents() {
 
   async function startVipNowPaymentsCheckout(paymentMethod = "usdt", btnEl = null) {
     const planTier = document.getElementById("vip-plan-tier")?.value || "monthly_business_vip";
-    const payCurrency = document.getElementById("vip-usdt-network")?.value || "usdttrc20";
+    const payCurrency = document.getElementById("vip-usdt-network")?.value || "usdtbsc";
     const tgUserId = (document.getElementById("vip-tg-user-id")?.value || "").trim();
     const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
     const checkoutEndpoint = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";

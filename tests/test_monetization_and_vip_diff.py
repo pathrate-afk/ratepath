@@ -93,10 +93,10 @@ import {{ MONETIZATION_CONFIG }} from "{mon_uri}";
 
 // 1. Verify $10/month USDT pricing config
 assert.equal(MONETIZATION_CONFIG.vipPayments.vipMonthlyPriceUsd, "10");
-assert.equal(MONETIZATION_CONFIG.vipPayments.defaultPayCurrency, "usdttrc20");
+assert.equal(MONETIZATION_CONFIG.vipPayments.defaultPayCurrency, "usdtbsc");
 assert.equal(normalizePayCurrency("usdtton"), "usdtton");
 assert.equal(normalizePayCurrency("usdtsol"), "usdtsol");
-assert.equal(normalizePayCurrency("invalid_coin"), "usdttrc20");
+assert.equal(normalizePayCurrency("invalid_coin"), "usdtbsc");
 
 // 2. Verify NOWPayments $10 USDT Checkout Session creation
 const calls = [];
@@ -124,7 +124,7 @@ assert.equal(ck.payload.amount_usd, 10);
 assert.equal(ck.payload.pay_currency, "usdttrc20");
 assert.equal(calls[0].body.price_amount, 10);
 assert.equal(calls[0].body.pay_currency, "usdttrc20");
-assert.equal(calls[0].body.is_fee_paid_by_user, true);
+assert.equal(calls[0].body.is_fee_paid_by_user, false);
 
 // 3. Verify NOWPayments HMAC-SHA512 IPN signature + single-use VIP invite link issuance
 const ipnSecret = "super_ipn_secret_123";

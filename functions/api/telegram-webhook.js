@@ -1761,7 +1761,7 @@ async function resolveUsdtCheckoutUrl(userId, planTier, lang, env, fetchImpl = f
       {
         plan_tier: planTier,
         lang,
-        pay_currency: "usdttrc20",
+        pay_currency: "usdtbsc",
         telegram_user_id: String(userId || ""),
       },
       env,

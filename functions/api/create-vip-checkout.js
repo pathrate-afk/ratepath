@@ -41,12 +41,12 @@ const PLAN_PRICING = Object.freeze({
   },
 });
 const ALLOWED_USDT_NETWORKS = new Set([
-  "usdttrc20", // USDT TRC-20 (TRON — default, widest MENA/global usage)
-  "usdtbsc",   // USDT BEP-20 (BNB Smart Chain)
-  "usdtton",   // USDT TON (Telegram native network — exact NOWPayments ticker)
+  "usdtbsc",   // USDT BEP-20 (BNB Smart Chain — default, ultra-low fees)
+  "usdtton",   // USDT TON (Telegram native network — ultra-low fees)
   "usdtsol",   // USDT Solana
   "usdtarb",   // USDT Arbitrum
   "usdtmatic", // USDT Polygon
+  "usdttrc20", // USDT TRC-20 (TRON — higher network fee)
 ]);
 
 const JSON_HEADERS = {
@@ -65,8 +65,8 @@ function withTimeout(init = {}, ms = 10000) {
 }
 
 export function normalizePayCurrency(raw) {
-  const cleaned = String(raw || "usdttrc20").trim().toLowerCase();
-  return ALLOWED_USDT_NETWORKS.has(cleaned) ? cleaned : "usdttrc20";
+  const cleaned = String(raw || "usdtbsc").trim().toLowerCase();
+  return ALLOWED_USDT_NETWORKS.has(cleaned) ? cleaned : "usdtbsc";
 }
 
 export function normalizePaymentMethod(raw) {
@@ -150,7 +150,7 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
     success_url: `${siteBase}/?lang=${lang}&vip_checkout=success&method=${paymentMethod}&plan=${encodeURIComponent(planTier)}&order=${encodeURIComponent(orderId)}`,
     cancel_url: `${siteBase}/?lang=${lang}&vip_checkout=cancelled`,
     is_fixed_rate: paymentMethod !== "card",
-    is_fee_paid_by_user: true,
+    is_fee_paid_by_user: false,
   };
   if (payCurrency) {
     invoiceReq.pay_currency = payCurrency;

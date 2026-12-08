@@ -65,7 +65,7 @@ async function launchNowPaymentsCheckout(planTier, paymentMethod, lang, btnEl) {
   const netSelect = document.getElementById("pricing-usdt-network");
   const tgUserId = (tgInput?.value || "").trim().replace(/^@/, "");
   const userEmail = (emailInput?.value || "").trim().toLowerCase();
-  const payCurrency = paymentMethod === "card" ? null : netSelect?.value || "usdttrc20";
+  const payCurrency = paymentMethod === "card" ? null : netSelect?.value || "usdtbsc";
   const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
   const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
   const fallbackUrl = String(

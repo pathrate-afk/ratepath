@@ -1013,7 +1013,7 @@ export function createQuantAndBotController({
     const appState = getState();
     const isAr = appState.lang === "ar";
     const payCurrency =
-      paymentMethod === "card" ? null : document.getElementById(networkSelectId)?.value || "usdttrc20";
+      paymentMethod === "card" ? null : document.getElementById(networkSelectId)?.value || "usdtbsc";
     const tgUserId = (document.getElementById(tgInputId)?.value || "").trim();
     const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
     const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
