@@ -65,7 +65,8 @@ async function launchNowPaymentsCheckout(planTier, paymentMethod, lang, btnEl) {
   const netSelect = document.getElementById("pricing-usdt-network");
   const tgUserId = (tgInput?.value || "").trim().replace(/^@/, "");
   const userEmail = (emailInput?.value || "").trim().toLowerCase();
-  const payCurrency = paymentMethod === "card" ? null : netSelect?.value || "usdtbsc";
+  const payCurrency =
+    paymentMethod === "card" || paymentMethod === "crypto" ? null : netSelect?.value || "usdtbsc";
   const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
   const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
   const fallbackUrl = String(
@@ -128,10 +129,12 @@ document.addEventListener("DOMContentLoaded", () => {
     applyLang(currentLang);
   });
 
+  const secondaryMethod = MONETIZATION_CONFIG?.vipPayments?.cardCheckoutEnabled ? "card" : "crypto";
+
   document.querySelectorAll("[data-card-plan]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const planTier = btn.getAttribute("data-card-plan") || "monthly_business_vip";
-      await launchNowPaymentsCheckout(planTier, "card", currentLang, btn);
+      await launchNowPaymentsCheckout(planTier, secondaryMethod, currentLang, btn);
     });
   });
 
@@ -142,12 +145,15 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Auto-open NOWPayments Card invoice if launched from Telegram Bot deep link (?checkout=card)
-  if (params.get("checkout") === "card") {
+  // Auto-open NOWPayments hosted invoice if launched from Telegram Bot deep link (?checkout=crypto or ?checkout=card)
+  const autoCheckout = params.get("checkout");
+  if (autoCheckout === "crypto" || autoCheckout === "card") {
     const requestedPlan =
       params.get("plan") === "monthly_personal_bot"
         ? "monthly_personal_bot"
         : "monthly_business_vip";
-    launchNowPaymentsCheckout(requestedPlan, "card", currentLang, null);
+    const resolvedMethod =
+      autoCheckout === "card" && MONETIZATION_CONFIG?.vipPayments?.cardCheckoutEnabled ? "card" : "crypto";
+    launchNowPaymentsCheckout(requestedPlan, resolvedMethod, currentLang, null);
   }
 });

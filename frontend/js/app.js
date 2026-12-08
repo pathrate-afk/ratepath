@@ -3112,7 +3112,7 @@ function bindEvents() {
           plan_tier: planTier,
           payment_method: paymentMethod,
           lang: state.lang,
-          pay_currency: paymentMethod === "card" ? null : payCurrency,
+          pay_currency: paymentMethod === "card" || paymentMethod === "crypto" ? null : payCurrency,
           telegram_user_id: tgUserId || null,
           email: state.authSession?.user?.email || null,
         }),
@@ -3146,10 +3146,11 @@ function bindEvents() {
     }
   }
 
-  // NOWPayments Card (Visa / Mastercard / Apple Pay) Checkout Button
+  // NOWPayments Multi-Coin (300+ crypto) — switches to Card automatically when cardCheckoutEnabled=true
   document.getElementById("btn-vip-card-checkout")?.addEventListener("click", async () => {
     const btn = document.getElementById("btn-vip-card-checkout");
-    await startVipNowPaymentsCheckout("card", btn);
+    const method = MONETIZATION_CONFIG?.vipPayments?.cardCheckoutEnabled ? "card" : "crypto";
+    await startVipNowPaymentsCheckout(method, btn);
   });
 
   // Direct USDT NOWPayments Checkout Form
@@ -3221,14 +3222,19 @@ document.addEventListener("DOMContentLoaded", async () => {
     const payMethod = urlParams.get("method");
     if (vipStatus === "success") {
       const viaCard = payMethod === "card";
+      const viaMulti = payMethod === "crypto";
       showToast(
         state.lang === "ar"
           ? viaCard
             ? "✅ تم استلام الدفع بالبطاقة عبر NOWPayments! سيصلك التفعيل ورابط قناة VIP تلقائياً فور التأكيد."
-            : "✅ تم استلام طلب الدفع بـ USDT! سيصلك رابط قناة رجال الأعمال VIP فور تأكيد الشبكة."
+            : viaMulti
+              ? "✅ تم استلام طلب الدفع عبر NOWPayments! سيصلك التفعيل ورابط قناة VIP فور تأكيد الشبكة."
+              : "✅ تم استلام طلب الدفع بـ USDT! سيصلك رابط قناة رجال الأعمال VIP فور تأكيد الشبكة."
           : viaCard
             ? "✅ Card payment submitted via NOWPayments! Your tier and private VIP invite link arrive automatically once confirmed."
-            : "✅ USDT payment submitted! Your private Business VIP invite link arrives as soon as the network confirms."
+            : viaMulti
+              ? "✅ Crypto payment submitted via NOWPayments! Your private Business VIP invite link arrives once confirmed."
+              : "✅ USDT payment submitted! Your private Business VIP invite link arrives as soon as the network confirms."
       );
     } else if (vipStatus === "cancelled") {
       showToast(

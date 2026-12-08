@@ -74,6 +74,9 @@ export function normalizePaymentMethod(raw) {
   if (s === "card" || s === "fiat" || s === "visa" || s === "mastercard") {
     return "card";
   }
+  if (s === "crypto" || s === "multi" || s === "coins" || s === "any") {
+    return "crypto";
+  }
   return "usdt";
 }
 
@@ -129,7 +132,8 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
   const planTier = planSpec.resolvedTier;
   const priceUsd = planSpec.priceUsd;
   const durationDays = planSpec.durationDays;
-  const payCurrency = paymentMethod === "card" ? null : normalizePayCurrency(body?.pay_currency);
+  const omitPayCurrency = paymentMethod === "card" || paymentMethod === "crypto";
+  const payCurrency = omitPayCurrency ? null : normalizePayCurrency(body?.pay_currency);
   const rawEmail = String(body?.email || "").trim().toLowerCase();
   const userEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : null;
   const rawTgId = String(body?.telegram_user_id || "").trim().replace(/^@/, "");
@@ -140,7 +144,8 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
     .replace(/\/+$/, "");
   const orderId = generateOrderId(planSpec.orderPrefix, telegramUserId, billingPlanKey);
 
-  // For Card/Fiat via NOWPayments hosted invoice, omit `pay_currency` so the visitor can select Visa/Mastercard/Apple Pay/Fiat or any supported coin
+  // For Multi-Coin (300+ crypto) or Card/Fiat via NOWPayments hosted invoice, omit `pay_currency` so the visitor chooses on checkout.
+  // Use floating rate (`is_fixed_rate: false`) + `is_fee_paid_by_user: false` to avoid NOWPayments' cross-chain fixed-rate lock spread (~$4.60 on $10).
   const invoiceReq = {
     price_amount: priceUsd,
     price_currency: "usd",
@@ -149,7 +154,7 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
     ipn_callback_url: `${siteBase}/api/nowpayments-webhook`,
     success_url: `${siteBase}/?lang=${lang}&vip_checkout=success&method=${paymentMethod}&plan=${encodeURIComponent(planTier)}&order=${encodeURIComponent(orderId)}`,
     cancel_url: `${siteBase}/?lang=${lang}&vip_checkout=cancelled`,
-    is_fixed_rate: paymentMethod !== "card",
+    is_fixed_rate: false,
     is_fee_paid_by_user: false,
   };
   if (payCurrency) {
@@ -238,7 +243,7 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
       amount_usd: priceUsd,
       duration_days: durationDays,
       payment_method: paymentMethod,
-      pay_currency: payCurrency || "card_or_crypto",
+      pay_currency: payCurrency || (paymentMethod === "card" ? "card_or_crypto" : "multi_crypto"),
     },
   };
 }

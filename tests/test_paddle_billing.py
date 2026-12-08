@@ -25,12 +25,15 @@ import {{ parseOrderIdMetadata, processNowPaymentsIpn }} from "{np_webhook_uri}"
 import {{ buildUpgradeVipView, buildUpgradeProView }} from "{tg_uri}";
 import {{ MONETIZATION_CONFIG }} from "{mon_uri}";
 
-// 1. Config flags: NOWPayments Card enabled, Paddle hidden
-assert.equal(MONETIZATION_CONFIG.vipPayments.cardCheckoutEnabled, true);
+// 1. Config flags: Multi-crypto enabled, Card pending KYB (false), Paddle hidden (false)
+assert.equal(MONETIZATION_CONFIG.vipPayments.multiCryptoCheckoutEnabled, true);
+assert.equal(MONETIZATION_CONFIG.vipPayments.cardCheckoutEnabled, false);
 assert.equal(MONETIZATION_CONFIG.vipPayments.paddleEnabled, false);
 assert.equal(MONETIZATION_CONFIG.vipPayments.vipCardTwoMonthPriceUsd, "20");
 assert.equal(normalizePaymentMethod("card"), "card");
 assert.equal(normalizePaymentMethod("visa"), "card");
+assert.equal(normalizePaymentMethod("crypto"), "crypto");
+assert.equal(normalizePaymentMethod("multi"), "crypto");
 assert.equal(normalizePaymentMethod("usdt"), "usdt");
 assert.equal(normalizePaymentMethod(undefined), "usdt");
 
@@ -81,7 +84,20 @@ assert.equal(proCard.payload.duration_days, 30);
 assert.match(proCard.payload.order_id, /^55599911_pro19_\\d+$/);
 assert.equal("pay_currency" in calls[calls.length - 1].body, false);
 
-// 4. Business VIP via USDT -> stays $10 / 30 days with explicit pay_currency
+// 4. Business VIP via Multi-Crypto (300+ coins) -> $10 / 30 days, pay_currency omitted, floating rate
+const vipMulti = await createVipCheckoutSession(
+  {{ plan_tier: "monthly_business_vip", payment_method: "crypto", lang: "ar", telegram_user_id: "55599911" }},
+  env,
+  mockFetch
+);
+assert.equal(vipMulti.status, 200);
+assert.equal(vipMulti.payload.amount_usd, 10);
+assert.equal(vipMulti.payload.duration_days, 30);
+assert.equal(vipMulti.payload.pay_currency, "multi_crypto");
+assert.equal("pay_currency" in calls[calls.length - 1].body, false);
+assert.equal(calls[calls.length - 1].body.is_fixed_rate, false);
+
+// 4b. Business VIP via USDT -> stays $10 / 30 days with explicit pay_currency & floating rate (no $4.60 fixed lock spread)
 const vipUsdt = await createVipCheckoutSession(
   {{ plan_tier: "monthly_business_vip", payment_method: "usdt", pay_currency: "usdtton", lang: "ar", telegram_user_id: "55599911" }},
   env,
@@ -91,7 +107,7 @@ assert.equal(vipUsdt.status, 200);
 assert.equal(vipUsdt.payload.amount_usd, 10);
 assert.equal(vipUsdt.payload.duration_days, 30);
 assert.equal(calls[calls.length - 1].body.pay_currency, "usdtton");
-assert.equal(calls[calls.length - 1].body.is_fixed_rate, true);
+assert.equal(calls[calls.length - 1].body.is_fixed_rate, false);
 
 // 5. Webhook parses vip2m -> 60-day Business VIP expiry
 const parsed2m = parseOrderIdMetadata("55599911_vip2m_1796600000", 20);
@@ -110,17 +126,21 @@ assert.equal(ipnRes.plan_tier, "monthly_business_vip");
 const daysRemaining = (Date.parse(ipnRes.expires_at) - Date.now()) / (86400 * 1000);
 assert.ok(daysRemaining >= 59 && daysRemaining <= 61, `Expected ~60 days, got ${{daysRemaining}}`);
 
-// 6. Telegram bot shows BOTH USDT & NOWPayments Card deep-link (NO Paddle)
+// 6. Telegram bot shows USDT + 300+ coins by default (NO Paddle), and flips to Card when NOWPAYMENTS_CARD_ENABLED=true
 const vipViewAr = await buildUpgradeVipView("55599911", "ar", {{ PUBLIC_SITE_URL: "https://ratepathlive.com" }}, mockFetch);
 assert.ok(vipViewAr.replyMarkup.inline_keyboard[0][0].text.includes("USDT"));
-assert.ok(vipViewAr.replyMarkup.inline_keyboard[1][0].text.includes("Visa / Mastercard"));
-assert.ok(vipViewAr.replyMarkup.inline_keyboard[1][0].url.includes("checkout=card"));
+assert.ok(vipViewAr.replyMarkup.inline_keyboard[1][0].text.includes("300"));
+assert.ok(vipViewAr.replyMarkup.inline_keyboard[1][0].url.includes("checkout=crypto"));
 assert.equal(JSON.stringify(vipViewAr).toLowerCase().includes("paddle"), false);
 
 const proViewEn = await buildUpgradeProView("55599911", "en", {{ PUBLIC_SITE_URL: "https://ratepathlive.com" }}, mockFetch);
 assert.ok(proViewEn.replyMarkup.inline_keyboard[0][0].text.includes("USDT"));
-assert.ok(proViewEn.replyMarkup.inline_keyboard[1][0].text.includes("Visa / Mastercard"));
+assert.ok(proViewEn.replyMarkup.inline_keyboard[1][0].text.includes("300+ Coins"));
 assert.equal(JSON.stringify(proViewEn).toLowerCase().includes("paddle"), false);
+
+const vipCardFlag = await buildUpgradeVipView("55599911", "en", {{ PUBLIC_SITE_URL: "https://ratepathlive.com", NOWPAYMENTS_CARD_ENABLED: "true" }}, mockFetch);
+assert.ok(vipCardFlag.replyMarkup.inline_keyboard[1][0].text.includes("Visa / Mastercard"));
+assert.ok(vipCardFlag.replyMarkup.inline_keyboard[1][0].url.includes("checkout=card"));
 
 console.log("NOWPAY_DUAL_OK");
 """

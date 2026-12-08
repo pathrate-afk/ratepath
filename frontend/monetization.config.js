@@ -94,12 +94,14 @@ export const MONETIZATION_CONFIG = {
   },
 
   // -------------------------------------------------------------------------
-  // 6. Dual Subscriptions via NOWPayments: Card (Visa/MC/Apple Pay) + USDT
+  // 6. Dual Subscriptions via NOWPayments: Direct USDT + 300+ Cryptocurrencies
+  //    (Set cardCheckoutEnabled: true once NOWPayments KYB fiat on-ramp is approved)
   // -------------------------------------------------------------------------
   vipPayments: {
     checkoutApiUrl: "/api/create-vip-checkout",
-    cardCheckoutEnabled: true,      // NOWPayments fiat/card hosted invoice (Visa/MC/Apple Pay)
-    paddleEnabled: false,           // Hidden on ratepathlive.com (use NOWPayments Card + USDT)
+    multiCryptoCheckoutEnabled: true, // NOWPayments hosted invoice with 300+ coins (BTC/ETH/SOL/TON/USDC...)
+    cardCheckoutEnabled: false,       // Pending NOWPayments KYB approval for Guardarian/Banxa Visa/MC on-ramp
+    paddleEnabled: false,             // Hidden on ratepathlive.com
     // Paste your direct NOWPayments Payment Links below as instant fallback if API key is paused:
     nowPaymentsVipUrl: "",         // $10/mo Business VIP + Bot: https://nowpayments.io/payment/?iid=YOUR_10_USD_LINK
     nowPaymentsPersonalBotUrl: "", // $19/mo Personal Bot Pro:   https://nowpayments.io/payment/?iid=YOUR_19_USD_LINK

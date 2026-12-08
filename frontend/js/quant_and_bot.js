@@ -1013,7 +1013,9 @@ export function createQuantAndBotController({
     const appState = getState();
     const isAr = appState.lang === "ar";
     const payCurrency =
-      paymentMethod === "card" ? null : document.getElementById(networkSelectId)?.value || "usdtbsc";
+      paymentMethod === "card" || paymentMethod === "crypto"
+        ? null
+        : document.getElementById(networkSelectId)?.value || "usdtbsc";
     const tgUserId = (document.getElementById(tgInputId)?.value || "").trim();
     const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
     const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
@@ -1253,12 +1255,13 @@ export function createQuantAndBotController({
     });
     document.getElementById("btn-upgrade-card-submit")?.addEventListener("click", async () => {
       const btn = document.getElementById("btn-upgrade-card-submit");
+      const method = MONETIZATION_CONFIG?.vipPayments?.cardCheckoutEnabled ? "card" : "crypto";
       await launchUsdtPlanCheckout(
         localState.upgradeSelectedPlan || "monthly_personal_bot",
         "upgrade-usdt-network",
         btn,
         "upgrade-tg-user-id",
-        "card"
+        method
       );
     });
 

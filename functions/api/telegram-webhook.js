@@ -1055,7 +1055,7 @@ export function buildAiSupportSystemPrompt() {
     "  * Free Plan: up to 3 active assets in watchlist with live breakout/drop price alerts.",
     "  * Business VIP ($10/mo USDT): up to 10 active assets + private RatePath VIP Channel (Quant Signal Matrix + 8h Funding Carry spreads) + priority alert delivery.",
     "  * Personal Bot Pro ($19/mo USDT): up to 50 active assets + Global Stocks (AAPL, TSLA, NVDA, Aramco, etc.) & Company News alerts + full VIP Channel access + top priority.",
-    "- Payments: Powered by NOWPayments supporting BOTH (1) Card / Visa / Mastercard / Apple Pay / Google Pay fiat on-ramp ($19/mo Pro or $20 for 2 full months of Business VIP due to ~$18 card minimum), AND (2) Direct USDT (TRC-20, BEP-20, TON, Solana, Arbitrum) starting at $10/mo with NO forced auto-renewal. Activation and single-use VIP Channel invite link delivery happen automatically right after confirmation.",
+    "- Payments: Powered by NOWPayments supporting (1) Direct USDT (BEP-20, TON, Solana, Arbitrum, TRC-20) starting at $10/mo, AND (2) 300+ cryptocurrencies (BTC, ETH, SOL, TON, USDC, LTC, BNB, etc.) at $10/mo VIP or $19/mo Pro — NO forced auto-renewal. (Bank Card Visa/Mastercard fiat on-ramp is pending NOWPayments KYB approval — coming soon.) Activation and single-use VIP Channel invite link delivery happen automatically right after confirmation.",
     "- Common Troubleshooting:",
     "  * Add/remove/replace assets: tap /start -> 'Add Asset' or 'My Watchlist' (or 'Replace an Existing Asset' if at 3/3 Free limit).",
     "  * Set target price alerts: select an asset in My Watchlist -> tap 'Set Alert' -> choose quick % (+2%/-2%/+5%/-5%) or type your exact target number.",
@@ -1792,16 +1792,22 @@ async function resolveUsdtCheckoutUrl(userId, planTier, lang, env, fetchImpl = f
   };
 }
 
-function buildCardCheckoutDeepLink(userId, planTier, lang, env) {
+function isCardOnRampEnabled(env) {
+  return String(env?.NOWPAYMENTS_CARD_ENABLED || "").trim().toLowerCase() === "true";
+}
+
+function buildAltCheckoutDeepLink(userId, planTier, lang, env) {
   const siteBase = String(env?.PUBLIC_SITE_URL || "https://ratepathlive.com").replace(/\/+$/, "");
   const cleanUid = String(userId || "").trim().replace(/[^0-9]/g, "");
-  return `${siteBase}/pricing/?lang=${lang}&checkout=card&plan=${encodeURIComponent(planTier)}${cleanUid ? `&tg=${encodeURIComponent(cleanUid)}` : ""}`;
+  const mode = isCardOnRampEnabled(env) ? "card" : "crypto";
+  return `${siteBase}/pricing/?lang=${lang}&checkout=${mode}&plan=${encodeURIComponent(planTier)}${cleanUid ? `&tg=${encodeURIComponent(cleanUid)}` : ""}`;
 }
 
 export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) {
   const isAr = lang !== "en";
   const checkout = await resolveUsdtCheckoutUrl(userId, "monthly_business_vip", isAr ? "ar" : "en", env, fetchImpl);
-  const cardUrl = buildCardCheckoutDeepLink(userId, "monthly_business_vip", isAr ? "ar" : "en", env);
+  const altUrl = buildAltCheckoutDeepLink(userId, "monthly_business_vip", isAr ? "ar" : "en", env);
+  const cardReady = isCardOnRampEnabled(env);
 
   if (isAr) {
     const text =
@@ -1831,7 +1837,7 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
       replyMarkup: {
         inline_keyboard: [
           [{ text: "💳 ادفع 10$ USDT الآن (تفعيل فوري)", url: checkout.url }],
-          [{ text: "💎 الدفع بالبطاقة Visa / Mastercard (20$ لشهرين)", url: cardUrl }],
+          [{ text: cardReady ? "💎 الدفع بالبطاقة Visa / Mastercard (20$ لشهرين)" : "🪙 الدفع بـ +300 عملة رقمية (10$/شهر)", url: altUrl }],
           [{ text: "👑 أريد باقة Pro — 50 أصل + أسهم وأخبار (19$)", callback_data: "cb:upgrade_pro" }],
           [
             { text: "💬 الدعم الذكي", callback_data: "cb:support" },
@@ -1869,7 +1875,7 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
     replyMarkup: {
       inline_keyboard: [
         [{ text: "💳 Pay $10 USDT Now (Instant)", url: checkout.url }],
-        [{ text: "💎 Pay by Card Visa / Mastercard ($20 / 2 mo)", url: cardUrl }],
+        [{ text: cardReady ? "💎 Pay by Card Visa / Mastercard ($20 / 2 mo)" : "🪙 Pay with 300+ Coins ($10/mo)", url: altUrl }],
         [{ text: "👑 Upgrade to Pro — 50 Assets + Stocks & News ($19)", callback_data: "cb:upgrade_pro" }],
         [
           { text: "💬 AI Support", callback_data: "cb:support" },
@@ -1883,7 +1889,8 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
 export async function buildUpgradeProView(userId, lang, env, fetchImpl = fetch) {
   const isAr = lang !== "en";
   const checkout = await resolveUsdtCheckoutUrl(userId, "monthly_personal_bot", isAr ? "ar" : "en", env, fetchImpl);
-  const cardUrl = buildCardCheckoutDeepLink(userId, "monthly_personal_bot", isAr ? "ar" : "en", env);
+  const altUrl = buildAltCheckoutDeepLink(userId, "monthly_personal_bot", isAr ? "ar" : "en", env);
+  const cardReady = isCardOnRampEnabled(env);
 
   if (isAr) {
     const text =
@@ -1904,7 +1911,7 @@ export async function buildUpgradeProView(userId, lang, env, fetchImpl = fetch) 
       replyMarkup: {
         inline_keyboard: [
           [{ text: "💳 ادفع 19$ USDT الآن (تفعيل Pro فوري)", url: checkout.url }],
-          [{ text: "💎 الدفع بالبطاقة Visa / Mastercard (19$/شهر)", url: cardUrl }],
+          [{ text: cardReady ? "💎 الدفع بالبطاقة Visa / Mastercard (19$/شهر)" : "🪙 الدفع بـ +300 عملة رقمية (19$/شهر)", url: altUrl }],
           [{ text: "💎 العودة لباقة Business VIP (10$ USDT)", callback_data: "cb:upgrade_vip" }],
           [
             { text: "💬 الدعم الذكي", callback_data: "cb:support" },
@@ -1933,7 +1940,7 @@ export async function buildUpgradeProView(userId, lang, env, fetchImpl = fetch) 
     replyMarkup: {
       inline_keyboard: [
         [{ text: "💳 Pay $19 USDT Now (Instant Pro)", url: checkout.url }],
-        [{ text: "💎 Pay by Card Visa / Mastercard ($19/mo)", url: cardUrl }],
+        [{ text: cardReady ? "💎 Pay by Card Visa / Mastercard ($19/mo)" : "🪙 Pay with 300+ Coins ($19/mo)", url: altUrl }],
         [{ text: "💎 Switch to Business VIP ($10 USDT)", callback_data: "cb:upgrade_vip" }],
         [
           { text: "💬 AI Support", callback_data: "cb:support" },
