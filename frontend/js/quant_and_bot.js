@@ -13,7 +13,6 @@ import {
 } from "../monetization.config.js";
 import { selectGeoCompliantPartners } from "./affiliates.js";
 import { isCloudSyncConfigured } from "./auth_sync.js";
-import { launchPaddleCheckout } from "./paddle-checkout.js";
 
 const LOCAL_WATCHLIST_KEY = "ratepath_personal_bot_watchlist_v1";
 const QUANT_CACHE_KEY = "ratepath_cached_quant_v1";
@@ -1008,11 +1007,13 @@ export function createQuantAndBotController({
     planTier,
     networkSelectId,
     btnEl,
-    tgInputId = "vip-tg-user-id"
+    tgInputId = "vip-tg-user-id",
+    paymentMethod = "usdt"
   ) {
     const appState = getState();
     const isAr = appState.lang === "ar";
-    const payCurrency = document.getElementById(networkSelectId)?.value || "usdttrc20";
+    const payCurrency =
+      paymentMethod === "card" ? null : document.getElementById(networkSelectId)?.value || "usdttrc20";
     const tgUserId = (document.getElementById(tgInputId)?.value || "").trim();
     const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
     const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
@@ -1029,6 +1030,7 @@ export function createQuantAndBotController({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           plan_tier: planTier,
+          payment_method: paymentMethod,
           lang: appState.lang,
           pay_currency: payCurrency,
           telegram_user_id: tgUserId || null,
@@ -1249,18 +1251,15 @@ export function createQuantAndBotController({
     document.getElementById("modal-usdt-upgrade")?.addEventListener("click", (e) => {
       if (e.target.id === "modal-usdt-upgrade") closeUpgradeModal();
     });
-    document.getElementById("btn-upgrade-paddle-submit")?.addEventListener("click", async () => {
-      const btn = document.getElementById("btn-upgrade-paddle-submit");
-      const appState = getState();
-      const tgUserId = (document.getElementById("upgrade-tg-user-id")?.value || "").trim();
-      await launchPaddleCheckout({
-        planTier: localState.upgradeSelectedPlan || "monthly_personal_bot",
-        lang: appState.lang,
-        telegramUserId: tgUserId,
-        email: appState.authSession?.user?.email || "",
-        buttonEl: btn,
-        showToast,
-      });
+    document.getElementById("btn-upgrade-card-submit")?.addEventListener("click", async () => {
+      const btn = document.getElementById("btn-upgrade-card-submit");
+      await launchUsdtPlanCheckout(
+        localState.upgradeSelectedPlan || "monthly_personal_bot",
+        "upgrade-usdt-network",
+        btn,
+        "upgrade-tg-user-id",
+        "card"
+      );
     });
 
     document.getElementById("upgrade-usdt-form")?.addEventListener("submit", async (e) => {

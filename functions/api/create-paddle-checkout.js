@@ -358,7 +358,17 @@ export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
+function isPaddleCheckoutEnabled(env) {
+  return String(env?.PADDLE_ENABLED || "").trim().toLowerCase() === "true";
+}
+
 export async function onRequestGet(context) {
+  if (!isPaddleCheckoutEnabled(context.env)) {
+    return new Response(JSON.stringify({ ok: false, enabled: false, error: "paddle_disabled" }), {
+      status: 410,
+      headers: { ...JSON_HEADERS, ...CORS_HEADERS },
+    });
+  }
   const cfg = getPublicPaddleConfig(context.env);
   return new Response(JSON.stringify(cfg), {
     status: 200,
@@ -367,6 +377,12 @@ export async function onRequestGet(context) {
 }
 
 export async function onRequestPost(context) {
+  if (!isPaddleCheckoutEnabled(context.env)) {
+    return new Response(JSON.stringify({ ok: false, enabled: false, error: "paddle_disabled" }), {
+      status: 410,
+      headers: { ...JSON_HEADERS, ...CORS_HEADERS },
+    });
+  }
   let body;
   try {
     body = await context.request.json();

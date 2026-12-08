@@ -14,15 +14,30 @@
 const PLAN_PRICING = Object.freeze({
   monthly_business_vip: {
     priceUsd: 10,
+    durationDays: 30,
     orderPrefix: "RPVIP",
-    descAr: "اشتراك خدمة ريت باث المعلوماتية لرجال الأعمال VIP (30 يوماً — USDT)",
-    descEn: "RatePath Business VIP Informational Service (30 Days — USDT)",
+    planCode: "vip10",
+    resolvedTier: "monthly_business_vip",
+    descAr: "اشتراك ريت باث Business VIP + البوت الشخصي (30 يوماً)",
+    descEn: "RatePath Business VIP + Personal Bot (30 Days)",
+  },
+  monthly_business_vip_2m: {
+    priceUsd: 20,
+    durationDays: 60,
+    orderPrefix: "RPVIP2M",
+    planCode: "vip2m",
+    resolvedTier: "monthly_business_vip",
+    descAr: "اشتراك ريت باث Business VIP + البوت الشخصي (60 يوماً — شهران بالبطاقة)",
+    descEn: "RatePath Business VIP + Personal Bot (60 Days — 2-Month Card Pass)",
   },
   monthly_personal_bot: {
     priceUsd: 19,
+    durationDays: 30,
     orderPrefix: "RPBOT",
-    descAr: "اشتراك خدمة البوت الشخصي الذكي للعملات والأسهم وأخبار الشركات (30 يوماً — USDT)",
-    descEn: "RatePath Personal AI Tracker Bot Pro — Currencies, Stocks & News Alerts (30 Days — USDT)",
+    planCode: "pro19",
+    resolvedTier: "monthly_personal_bot",
+    descAr: "اشتراك البوت الشخصي الذكي Pro + قناة VIP (30 يوماً)",
+    descEn: "RatePath Personal AI Tracker Bot Pro + VIP (30 Days)",
   },
 });
 const ALLOWED_USDT_NETWORKS = new Set([
@@ -54,11 +69,24 @@ export function normalizePayCurrency(raw) {
   return ALLOWED_USDT_NETWORKS.has(cleaned) ? cleaned : "usdttrc20";
 }
 
+export function normalizePaymentMethod(raw) {
+  const s = String(raw || "usdt").trim().toLowerCase();
+  if (s === "card" || s === "fiat" || s === "visa" || s === "mastercard") {
+    return "card";
+  }
+  return "usdt";
+}
+
 export function generateOrderId(prefix = "RPVIP", telegramUserId = null, planTier = "monthly_business_vip") {
   const unixTs = Math.floor(Date.now() / 1000);
   const cleanTg = String(telegramUserId || "").trim().replace(/^@/, "");
   if (/^\d{5,20}$/.test(cleanTg)) {
-    const planCode = planTier === "monthly_personal_bot" ? "pro19" : "vip10";
+    const planCode =
+      planTier === "monthly_personal_bot"
+        ? "pro19"
+        : planTier === "monthly_business_vip_2m"
+          ? "vip2m"
+          : "vip10";
     return `${cleanTg}_${planCode}_${unixTs}`;
   }
   const rand = crypto.randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase();
@@ -69,6 +97,9 @@ export function normalizePlanTier(raw) {
   const s = String(raw || "monthly_business_vip").trim().toLowerCase();
   if (s === "monthly_personal_bot" || s === "personal_bot" || s === "pro_bot") {
     return "monthly_personal_bot";
+  }
+  if (s === "monthly_business_vip_2m" || s === "vip_2m" || s === "vip2m") {
+    return "monthly_business_vip_2m";
   }
   return "monthly_business_vip";
 }
@@ -87,10 +118,18 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
   }
 
   const lang = String(body?.lang || "ar").toLowerCase() === "en" ? "en" : "ar";
-  const planTier = normalizePlanTier(body?.plan_tier);
-  const planSpec = PLAN_PRICING[planTier] || PLAN_PRICING.monthly_business_vip;
+  const paymentMethod = normalizePaymentMethod(body?.payment_method);
+  const requestedTier = normalizePlanTier(body?.plan_tier);
+  // NOWPayments fiat/card gateways enforce a ~$18 USD minimum; Business VIP via card uses 2-month pass ($20 = 60 days, same $10/mo rate)
+  const billingPlanKey =
+    paymentMethod === "card" && requestedTier === "monthly_business_vip"
+      ? "monthly_business_vip_2m"
+      : requestedTier;
+  const planSpec = PLAN_PRICING[billingPlanKey] || PLAN_PRICING.monthly_business_vip;
+  const planTier = planSpec.resolvedTier;
   const priceUsd = planSpec.priceUsd;
-  const payCurrency = normalizePayCurrency(body?.pay_currency);
+  const durationDays = planSpec.durationDays;
+  const payCurrency = paymentMethod === "card" ? null : normalizePayCurrency(body?.pay_currency);
   const rawEmail = String(body?.email || "").trim().toLowerCase();
   const userEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail) ? rawEmail : null;
   const rawTgId = String(body?.telegram_user_id || "").trim().replace(/^@/, "");
@@ -99,20 +138,23 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
   const siteBase = String(env?.PUBLIC_SITE_URL || "https://ratepathlive.com")
     .trim()
     .replace(/\/+$/, "");
-  const orderId = generateOrderId(planSpec.orderPrefix, telegramUserId, planTier);
+  const orderId = generateOrderId(planSpec.orderPrefix, telegramUserId, billingPlanKey);
 
+  // For Card/Fiat via NOWPayments hosted invoice, omit `pay_currency` so the visitor can select Visa/Mastercard/Apple Pay/Fiat or any supported coin
   const invoiceReq = {
     price_amount: priceUsd,
     price_currency: "usd",
-    pay_currency: payCurrency,
     order_id: orderId,
     order_description: lang === "ar" ? planSpec.descAr : planSpec.descEn,
     ipn_callback_url: `${siteBase}/api/nowpayments-webhook`,
-    success_url: `${siteBase}/?lang=${lang}&vip_checkout=success&plan=${encodeURIComponent(planTier)}&order=${encodeURIComponent(orderId)}`,
+    success_url: `${siteBase}/?lang=${lang}&vip_checkout=success&method=${paymentMethod}&plan=${encodeURIComponent(planTier)}&order=${encodeURIComponent(orderId)}`,
     cancel_url: `${siteBase}/?lang=${lang}&vip_checkout=cancelled`,
-    is_fixed_rate: true,
+    is_fixed_rate: paymentMethod !== "card",
     is_fee_paid_by_user: true,
   };
+  if (payCurrency) {
+    invoiceReq.pay_currency = payCurrency;
+  }
 
   const npResp = await fetchImpl(
     "https://api.nowpayments.io/v1/invoice",
@@ -192,8 +234,11 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
       order_id: orderId,
       invoice_url: invoiceUrl,
       plan_tier: planTier,
+      billing_plan: billingPlanKey,
       amount_usd: priceUsd,
-      pay_currency: payCurrency,
+      duration_days: durationDays,
+      payment_method: paymentMethod,
+      pay_currency: payCurrency || "card_or_crypto",
     },
   };
 }

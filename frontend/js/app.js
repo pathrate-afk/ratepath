@@ -19,10 +19,6 @@ import {
 } from "./quote-card.js";
 import { getSyriaRevolutionFlagSvg } from "./syria-flag.js";
 import {
-  launchPaddleCheckout,
-  resumePendingPaddleTransaction,
-} from "./paddle-checkout.js";
-import {
   addAssetToWorkspace,
   isWorkspaceCustomized,
   loadWorkspaceFromTelegramCloud,
@@ -3095,25 +3091,7 @@ function bindEvents() {
     }
   });
 
-  // Paddle Card / Apple Pay / Google Pay / PayPal Checkout Button (alongside USDT)
-  document.getElementById("btn-vip-paddle-checkout")?.addEventListener("click", async () => {
-    const btn = document.getElementById("btn-vip-paddle-checkout");
-    const planTier = document.getElementById("vip-plan-tier")?.value || "monthly_business_vip";
-    const tgUserId = (document.getElementById("vip-tg-user-id")?.value || "").trim();
-    await launchPaddleCheckout({
-      planTier,
-      lang: state.lang,
-      telegramUserId: tgUserId,
-      email: state.authSession?.user?.email || "",
-      buttonEl: btn,
-      showToast,
-    });
-  });
-
-  // Direct $10/mo USDT NOWPayments Checkout Form
-  document.getElementById("vip-usdt-checkout-form")?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const btn = document.getElementById("btn-vip-usdt-checkout");
+  async function startVipNowPaymentsCheckout(paymentMethod = "usdt", btnEl = null) {
     const planTier = document.getElementById("vip-plan-tier")?.value || "monthly_business_vip";
     const payCurrency = document.getElementById("vip-usdt-network")?.value || "usdttrc20";
     const tgUserId = (document.getElementById("vip-tg-user-id")?.value || "").trim();
@@ -3125,15 +3103,16 @@ function bindEvents() {
         : vipCfg.nowPaymentsVipUrl || ""
     ).trim();
 
-    if (btn) btn.disabled = true;
+    if (btnEl) btnEl.disabled = true;
     try {
       const resp = await fetch(checkoutEndpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           plan_tier: planTier,
+          payment_method: paymentMethod,
           lang: state.lang,
-          pay_currency: payCurrency,
+          pay_currency: paymentMethod === "card" ? null : payCurrency,
           telegram_user_id: tgUserId || null,
           email: state.authSession?.user?.email || null,
         }),
@@ -3149,8 +3128,8 @@ function bindEvents() {
       }
       showToast(
         state.lang === "ar"
-          ? "الدفع الآلي بـ USDT قيد التفعيل؛ تواصل عبر @RatePathTerminalBot للاشتراك الفوري (10$/شهرياً)."
-          : "Automated USDT checkout activates once connected to NOWPayments; message @RatePathTerminalBot ($10/mo)."
+          ? "تعذر إنشاء رابط الدفع الآن؛ حاول مجدداً أو اشترك عبر @RatePathTerminalBot."
+          : "Could not initialize checkout right now; please retry or subscribe via @RatePathTerminalBot."
       );
     } catch {
       if (/^https:\/\//i.test(staticFallbackUrl) && !/placeholder/i.test(staticFallbackUrl)) {
@@ -3163,8 +3142,21 @@ function bindEvents() {
         );
       }
     } finally {
-      if (btn) btn.disabled = false;
+      if (btnEl) btnEl.disabled = false;
     }
+  }
+
+  // NOWPayments Card (Visa / Mastercard / Apple Pay) Checkout Button
+  document.getElementById("btn-vip-card-checkout")?.addEventListener("click", async () => {
+    const btn = document.getElementById("btn-vip-card-checkout");
+    await startVipNowPaymentsCheckout("card", btn);
+  });
+
+  // Direct USDT NOWPayments Checkout Form
+  document.getElementById("vip-usdt-checkout-form")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById("btn-vip-usdt-checkout");
+    await startVipNowPaymentsCheckout("usdt", btn);
   });
 
   // CSP-safe coin logo error fallback (zero inline DOM error handler attributes)
@@ -3222,29 +3214,26 @@ document.addEventListener("DOMContentLoaded", async () => {
   quantBotController.init();
   assetDetailController.init();
 
-  // Handle return state from Paddle Card or NOWPayments USDT checkout
+  // Handle return state from NOWPayments (Card / Fiat or USDT) checkout
   try {
     const urlParams = new URLSearchParams(window.location.search);
     const vipStatus = urlParams.get("vip_checkout");
-    const payProvider = urlParams.get("provider");
+    const payMethod = urlParams.get("method");
     if (vipStatus === "success") {
-      const viaPaddle = payProvider === "paddle";
+      const viaCard = payMethod === "card";
       showToast(
         state.lang === "ar"
-          ? viaPaddle
-            ? "✅ تم استلام الدفع بنجاح عبر البطاقة (Paddle)! تم تفعيل اشتراكك وسيصلك رابط قناة VIP وفاتورتك."
+          ? viaCard
+            ? "✅ تم استلام الدفع بالبطاقة عبر NOWPayments! سيصلك التفعيل ورابط قناة VIP تلقائياً فور التأكيد."
             : "✅ تم استلام طلب الدفع بـ USDT! سيصلك رابط قناة رجال الأعمال VIP فور تأكيد الشبكة."
-          : viaPaddle
-            ? "✅ Card payment completed via Paddle! Your subscription is activating and your receipt + VIP invite link are on the way."
+          : viaCard
+            ? "✅ Card payment submitted via NOWPayments! Your tier and private VIP invite link arrive automatically once confirmed."
             : "✅ USDT payment submitted! Your private Business VIP invite link arrives as soon as the network confirms."
       );
     } else if (vipStatus === "cancelled") {
       showToast(
         state.lang === "ar" ? "تم إلغاء عملية الدفع." : "VIP checkout was cancelled."
       );
-    }
-    if (urlParams.has("_ptxn")) {
-      resumePendingPaddleTransaction({ lang: state.lang, showToast });
     }
   } catch {
     // Ignore URL errors

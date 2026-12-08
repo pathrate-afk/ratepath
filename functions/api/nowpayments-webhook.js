@@ -45,22 +45,28 @@ export function sortObjectKeysDeep(val) {
 export function parseOrderIdMetadata(orderId, priceAmount = 10) {
   const raw = String(orderId || "").trim();
   const structured = raw.match(
-    /^(\d{5,20})_(vip10|pro19|monthly_business_vip|monthly_personal_bot)_(\d+)$/i
+    /^(\d{5,20})_(vip10|vip2m|pro19|monthly_business_vip|monthly_business_vip_2m|monthly_personal_bot)_(\d+)$/i
   );
   if (structured) {
     const tgId = structured[1];
     const planTok = structured[2].toLowerCase();
+    if (planTok === "vip2m" || planTok === "monthly_business_vip_2m") {
+      return { telegramUserId: tgId, planTier: "monthly_business_vip", durationDays: 60 };
+    }
     const tier =
       planTok === "pro19" || planTok === "monthly_personal_bot"
         ? "monthly_personal_bot"
         : "monthly_business_vip";
-    return { telegramUserId: tgId, planTier: tier };
+    return { telegramUserId: tgId, planTier: tier, durationDays: SUBSCRIPTION_DAYS };
+  }
+  if (raw.startsWith("RPVIP2M-")) {
+    return { telegramUserId: null, planTier: "monthly_business_vip", durationDays: 60 };
   }
   const fallbackTier =
     raw.startsWith("RPBOT-") || Number(priceAmount) >= 19
       ? "monthly_personal_bot"
       : "monthly_business_vip";
-  return { telegramUserId: null, planTier: fallbackTier };
+  return { telegramUserId: null, planTier: fallbackTier, durationDays: SUBSCRIPTION_DAYS };
 }
 
 function timingSafeEqualHex(a, b) {
@@ -237,8 +243,9 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch) 
     existingRow?.lang === "en" || cachedRedisProfile?.lang === "en" ? "en" : "ar";
   const resolvedTier = existingRow?.plan_tier || parsedMeta.planTier;
 
+  const durationDays = parsedMeta.durationDays || SUBSCRIPTION_DAYS;
   if (isPaid) {
-    expiresAt = new Date(Date.now() + SUBSCRIPTION_DAYS * 86400 * 1000).toISOString();
+    expiresAt = new Date(Date.now() + durationDays * 86400 * 1000).toISOString();
     const targetVipChannel =
       (lang === "en" ? env?.TELEGRAM_VIP_CHANNEL_EN : env?.TELEGRAM_VIP_CHANNEL_AR) ||
       env?.VIP_CHANNEL_ID ||
@@ -355,14 +362,14 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch) 
       const userMsg =
         lang === "ar"
           ? `✅ <b>تم تفعيل اشتراكك بنجاح!</b>\n\n` +
-            `💎 الباقة: <b>${isPersonalBot ? "البوت الشخصي الذكي Pro + VIP (19$ USDT)" : "Business VIP + البوت الشخصي (10$ USDT)"}</b>\n` +
-            `📊 الحد النشط الآن: <b>${maxSlots} أصول</b> مع أولوية التنبيهات الفورية لمدة 30 يوماً.` +
+            `💎 الباقة: <b>${isPersonalBot ? "البوت الشخصي الذكي Pro + VIP (19$)" : durationDays >= 60 ? "Business VIP + البوت الشخصي (20$ — شهران)" : "Business VIP + البوت الشخصي (10$)"}</b>\n` +
+            `📊 الحد النشط الآن: <b>${maxSlots} أصول</b> مع أولوية التنبيهات الفورية لمدة <b>${durationDays} يوماً</b>.` +
             `${inviteBlockAr}\n\n` +
             `🤖 اضغط الزر أدناه لإضافة أصولك الآن أو أرسل /watchlist.\n\n` +
             `⚖️ <i>خدمة برمجية لمتابعة البيانات وتنبيهات الأسعار فقط وليست نصيحة استثمارية.</i>`
           : `✅ <b>Your Subscription Is Now Active!</b>\n\n` +
-            `💎 Plan: <b>${isPersonalBot ? "Personal Bot Pro + VIP ($19 USDT)" : "Business VIP + Personal Bot ($10 USDT)"}</b>\n` +
-            `📊 Active Limit: <b>${maxSlots} assets</b> with priority breakout alerts for 30 days.` +
+            `💎 Plan: <b>${isPersonalBot ? "Personal Bot Pro + VIP ($19)" : durationDays >= 60 ? "Business VIP + Personal Bot ($20 — 2 Months)" : "Business VIP + Personal Bot ($10)"}</b>\n` +
+            `📊 Active Limit: <b>${maxSlots} assets</b> with priority breakout alerts for <b>${durationDays} days</b>.` +
             `${inviteBlockEn}\n\n` +
             `🤖 Tap below to add your assets now or send /watchlist.\n\n` +
             `⚖️ <i>Informational data &amp; price-alert service only — not investment advice.</i>`;

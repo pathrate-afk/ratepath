@@ -1,14 +1,10 @@
 /**
  * RatePath (ريت باث) — CSP-Safe Controller for Pricing, Terms, Privacy & Refund Pages.
- * Powers instant EN/AR switching, dual Paddle (Card/Apple Pay) + NOWPayments (USDT) checkout,
- * and automatic `?_ptxn=` / `?checkout=paddle` checkout overlay resumption.
+ * Powers instant EN/AR switching, dual NOWPayments checkout (Card Visa/MC/Apple Pay + Direct USDT),
+ * and automatic `?checkout=card` deep links from `@RatePathTerminalBot`.
  */
 
 import { MONETIZATION_CONFIG } from "../monetization.config.js";
-import {
-  launchPaddleCheckout,
-  resumePendingPaddleTransaction,
-} from "./paddle-checkout.js";
 
 const LS_LANG_KEY = "ratepath_lang";
 
@@ -19,7 +15,7 @@ function detectInitialLang() {
     const saved = (localStorage.getItem(LS_LANG_KEY) || "").toLowerCase();
     if (saved === "ar" || saved === "en") return saved;
   } catch {
-    // Default English (matches Paddle reviewer default while supporting instant AR switch)
+    // Default English
   }
   return "en";
 }
@@ -62,14 +58,14 @@ function applyLang(lang) {
   }
 }
 
-async function launchUsdtCheckout(planTier, lang, btnEl) {
+async function launchNowPaymentsCheckout(planTier, paymentMethod, lang, btnEl) {
   const isAr = lang === "ar";
   const tgInput = document.getElementById("pricing-tg-user-id");
   const emailInput = document.getElementById("pricing-user-email");
   const netSelect = document.getElementById("pricing-usdt-network");
   const tgUserId = (tgInput?.value || "").trim().replace(/^@/, "");
   const userEmail = (emailInput?.value || "").trim().toLowerCase();
-  const payCurrency = netSelect?.value || "usdttrc20";
+  const payCurrency = paymentMethod === "card" ? null : netSelect?.value || "usdttrc20";
   const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
   const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
   const fallbackUrl = String(
@@ -85,6 +81,7 @@ async function launchUsdtCheckout(planTier, lang, btnEl) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         plan_tier: planTier,
+        payment_method: paymentMethod,
         lang: isAr ? "ar" : "en",
         pay_currency: payCurrency,
         telegram_user_id: tgUserId || null,
@@ -102,8 +99,8 @@ async function launchUsdtCheckout(planTier, lang, btnEl) {
     }
     showPageToast(
       isAr
-        ? "تعذر إنشاء فاتورة USDT الآن؛ يمكنك الاشتراك عبر البطاقة أو @RatePathTerminalBot."
-        : "USDT invoice could not be initialized right now; try Card checkout or @RatePathTerminalBot."
+        ? "تعذر إنشاء فاتورة الدفع الآن؛ حاول مجدداً أو تواصل عبر @RatePathTerminalBot."
+        : "Invoice could not be initialized right now; please retry or message @RatePathTerminalBot."
     );
   } catch {
     showPageToast(
@@ -131,42 +128,26 @@ document.addEventListener("DOMContentLoaded", () => {
     applyLang(currentLang);
   });
 
-  document.querySelectorAll("[data-paddle-plan]").forEach((btn) => {
+  document.querySelectorAll("[data-card-plan]").forEach((btn) => {
     btn.addEventListener("click", async () => {
-      const planTier = btn.getAttribute("data-paddle-plan") || "monthly_business_vip";
-      const tgUserId = (document.getElementById("pricing-tg-user-id")?.value || "").trim();
-      const email = (document.getElementById("pricing-user-email")?.value || "").trim();
-      await launchPaddleCheckout({
-        planTier,
-        lang: currentLang,
-        telegramUserId: tgUserId,
-        email,
-        buttonEl: btn,
-        showToast: showPageToast,
-      });
+      const planTier = btn.getAttribute("data-card-plan") || "monthly_business_vip";
+      await launchNowPaymentsCheckout(planTier, "card", currentLang, btn);
     });
   });
 
   document.querySelectorAll("[data-usdt-plan]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const planTier = btn.getAttribute("data-usdt-plan") || "monthly_business_vip";
-      await launchUsdtCheckout(planTier, currentLang, btn);
+      await launchNowPaymentsCheckout(planTier, "usdt", currentLang, btn);
     });
   });
 
-  // Auto-open Paddle checkout if launched via Paddle default payment link (?_ptxn=...) or Telegram Bot deep link (?checkout=paddle)
-  if (params.has("_ptxn")) {
-    resumePendingPaddleTransaction({ lang: currentLang, showToast: showPageToast });
-  } else if (params.get("checkout") === "paddle") {
+  // Auto-open NOWPayments Card invoice if launched from Telegram Bot deep link (?checkout=card)
+  if (params.get("checkout") === "card") {
     const requestedPlan =
       params.get("plan") === "monthly_personal_bot"
         ? "monthly_personal_bot"
         : "monthly_business_vip";
-    launchPaddleCheckout({
-      planTier: requestedPlan,
-      lang: currentLang,
-      telegramUserId: tgParam,
-      showToast: showPageToast,
-    });
+    launchNowPaymentsCheckout(requestedPlan, "card", currentLang, null);
   }
 });

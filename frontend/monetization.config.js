@@ -94,20 +94,17 @@ export const MONETIZATION_CONFIG = {
   },
 
   // -------------------------------------------------------------------------
-  // 6. Dual Subscriptions: Paddle Card/Apple Pay/PayPal + NOWPayments USDT
+  // 6. Dual Subscriptions via NOWPayments: Card (Visa/MC/Apple Pay) + USDT
   // -------------------------------------------------------------------------
   vipPayments: {
     checkoutApiUrl: "/api/create-vip-checkout",
-    paddleCheckoutApiUrl: "/api/create-paddle-checkout",
-    // Optional client-side Paddle Billing overrides (preferred: set on Cloudflare Pages Secrets)
-    paddleEnvironment: "sandbox",   // "sandbox" | "production" (server env auto-overrides)
-    paddleClientToken: "",          // Public client-side token: test_... or live_...
-    paddleVipPriceId: "",           // $10/mo Business VIP price ID: pri_...
-    paddlePersonalBotPriceId: "",   // $19/mo Personal Bot Pro price ID: pri_...
+    cardCheckoutEnabled: true,      // NOWPayments fiat/card hosted invoice (Visa/MC/Apple Pay)
+    paddleEnabled: false,           // Hidden on ratepathlive.com (use NOWPayments Card + USDT)
     // Paste your direct NOWPayments Payment Links below as instant fallback if API key is paused:
     nowPaymentsVipUrl: "",         // $10/mo Business VIP + Bot: https://nowpayments.io/payment/?iid=YOUR_10_USD_LINK
     nowPaymentsPersonalBotUrl: "", // $19/mo Personal Bot Pro:   https://nowpayments.io/payment/?iid=YOUR_19_USD_LINK
     vipMonthlyPriceUsd: "10",
+    vipCardTwoMonthPriceUsd: "20", // 60 days @ $10/mo (clears ~$18 card on-ramp minimum)
     personalBotMonthlyPriceUsd: "19",
     defaultPayCurrency: "usdttrc20",
   },

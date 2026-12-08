@@ -626,7 +626,7 @@ assert.ok(enUpgMsg.body.text.includes("Price: $10 USDT / month — no forced aut
 assert.ok(enUpgMsg.body.text.includes("• USDT (TRC-20 • TRON)"));
 assert.ok(enUpgMsg.body.text.includes("Transparent Notice: This subscription is a market data-monitoring and alert software service only"));
 assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[0][0].text, "💳 Pay $10 USDT Now (Instant)");
-assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[1][0].text, "💎 Pay by Card / Apple Pay ($10/mo — Paddle)");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[1][0].text, "💎 Pay by Card Visa / Mastercard ($20 / 2 mo)");
 assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[2][0].text, "👑 Upgrade to Pro — 50 Assets + Stocks & News ($19)");
 assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[3][0].text, "💬 AI Support");
 assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[3][1].text, "🔙 Back");
