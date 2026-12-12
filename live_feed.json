@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "platform": "RatePath",
+    "platform_ar": "ريت باث",
+    "schema_version": "1.0.0",
+    "generated_at": "2026-12-12T16:56:08Z",
+    "ai_mode": "deterministic_fallback",
+    "status": "healthy"
+  },
+  "fiat": {
+    "base": "USD",
+    "updated_at": "2026-12-12T16:56:07Z",
+    "source": "open.er-api.com",
+    "rates": {
+      "EUR": {
+        "units_per_usd": "0.9265",
+        "usd_per_unit": "1.0793",
+        "pair_label": "EUR/USD",
+        "display_rate": "1.0793"
+      },
+      "GBP": {
+        "units_per_usd": "0.7739",
+        "usd_per_unit": "1.2921",
+        "pair_label": "GBP/USD",
+        "display_rate": "1.2921"
+      },
+      "TRY": {
+        "units_per_usd": "51.2038",
+        "usd_per_unit": "0.0195",
+        "pair_label": "USD/TRY",
+        "display_rate": "51.2038"
+      },
+      "SAR": {
+        "units_per_usd": "3.7500",
+        "usd_per_unit": "0.2667",
+        "pair_label": "USD/SAR",
+        "display_rate": "3.7500"
+      },
+      "AED": {
+        "units_per_usd": "3.6725",
+        "usd_per_unit": "0.2723",
+        "pair_label": "USD/AED",
+        "display_rate": "3.6725"
+      },
+      "EGP": {
+        "units_per_usd": "54.2397",
+        "usd_per_unit": "0.0184",
+        "pair_label": "USD/EGP",
+        "display_rate": "54.2397"
+      },
+      "SYP": {
+        "units_per_usd": "156.0000",
+        "usd_per_unit": "0.0064",
+        "pair_label": "USD/SYP",
+        "display_rate": "156.0000"
+      }
+    }
+  },
+  "gold": {
+    "currency": "USD",
+    "troy_ounce_grams": "31.1034768",
+    "updated_at": "2026-12-12T16:56:07Z",
+    "source": "swissquote_xau_bbo",
+    "screen_vs_real_spread_pct": "0.51",
+    "prices": {
+      "XAU_OZ": "3729.28",
+      "GRAM_24K": "119.90",
+      "GRAM_21K": "104.91",
+      "GRAM_18K": "89.92"
+    }
+  },
+  "crypto": {
+    "quote_currency": "USD",
+    "updated_at": "2026-12-12T16:56:07Z",
+    "assets": {
+      "BTC": {
+        "symbol": "BTC",
+        "spot_price": "47985.60",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "0.00000332",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "0.00003700",
+          "net_spread": "-0.00003368",
+          "spread_bps": "0.34",
+          "annualized_spread_pct": "3.69",
+          "arbitrage_signal": "short_bitget_long_okx"
+        }
+      },
+      "ETH": {
+        "symbol": "ETH",
+        "spot_price": "1467.07",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00001077",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "0.00003800",
+          "net_spread": "-0.00004877",
+          "spread_bps": "0.49",
+          "annualized_spread_pct": "5.34",
+          "arbitrage_signal": "short_bitget_long_okx"
+        }
+      },
+      "SOL": {
+        "symbol": "SOL",
+        "spot_price": "57.93",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00001459",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00000800",
+          "net_spread": "-0.00000659",
+          "spread_bps": "0.07",
+          "annualized_spread_pct": "0.72",
+          "arbitrage_signal": "neutral_carry"
+        }
+      }
+    }
+  },
+  "news": [
+    {
+      "id": "rp-066cf8c03f8e0e0e",
+      "published_at": "2026-12-10T22:57:36Z",
+      "source_name": "CNBC Economy",
+      "source_url": "https://www.cnbc.com/2026/12/10/cpi-inflation-report-november-2026.html",
+      "en": {
+        "title": "U.S. consumer prices dip in November, but annual rate still 3.7%",
+        "summary": "The CPI was expected to show an annual inflation rate in November of 3.7% on a monthly decrease of 0.1%, according to the Dow Jones consensus forecast.",
+        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from CNBC Economy indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+      },
+      "ar": {
+        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (CNBC Economy)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CNBC Economy) بعنوان: «U.S. consumer prices dip in November, but annual rate still 3.7%». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3729.28 دولار للأونصة والبيتكوين عند 47985.60 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من CNBC Economy إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+      },
+      "priced_in_warning": {
+        "active": true,
+        "severity": "high",
+        "en": "Consensus alignment detected: catalyst carries elevated 'buy-the-rumor, sell-the-news' mean-reversion risk over a 24h horizon.",
+        "ar": "تحذير التسعير المسبق مرتفع: الخبر متوافق مع توقعات الإجماع مما يرفع مخاطر جني الأرباح والارتداد العكسي خلال 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 64,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-bd99c86ba686b90d",
+      "published_at": "2026-12-11T19:52:02Z",
+      "source_name": "CNBC Finance",
+      "source_url": "https://www.cnbc.com/2026/12/11/chicago-fed-president-goolsbee-worries-that-inflation-is-getting-worse.html",
+      "en": {
+        "title": "Fed's Goolsbee worries that inflation is 'getting worse'; Waller presses case for more hikes",
+        "summary": "Goolsbee cited services inflation and items that are tied to the artificial intelligence buildout as worrying areas.",
+        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from CNBC Finance indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+      },
+      "ar": {
+        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (CNBC Finance)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CNBC Finance) بعنوان: «Fed's Goolsbee worries that inflation is 'getting worse'; Waller presses case for more hikes». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3729.28 دولار للأونصة والبيتكوين عند 47985.60 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من CNBC Finance إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-19e758bd4aaf5a2c",
+      "published_at": "2026-12-11T17:43:44Z",
+      "source_name": "CoinTelegraph",
+      "source_url": "https://cointelegraph.com/markets/bitcoin-45k-oil-tumbles-tech-stocks-rebound?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "en": {
+        "title": "Bitcoin eyes $45K as oil tumbles, tech stocks rebound",
+        "summary": "Bitcoin followed US stocks in recovering from early losses as oil prices fell to lowest level since early August.",
+        "macro_thesis": "[Digital Asset Liquidity & Institutional Flow Impulse] Order-flow catalysts tracked by CoinTelegraph point to constructive spot demand across major digital assets alongside monitored perpetual funding spreads."
+      },
+      "ar": {
+        "title": "ريت باث | تدفقات السيولة المؤسسية في أسواق الأصول الرقمية — قراءة في تقرير المصدر المالي (CoinTelegraph)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CoinTelegraph) بعنوان: «Bitcoin eyes $45K as oil tumbles, tech stocks rebound». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3729.28 دولار للأونصة والبيتكوين عند 47985.60 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تعكس مؤشرات تدفق الأوامر المرصودة عبر CoinTelegraph طلباً فوريّاً إيجابيّاً على الأصول الرقمية القيادية مع مراقبة فروق التمويل بين المنصات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bullish",
+        "ETH": "bullish",
+        "SOL": "bullish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-6ea08757f3113be3",
+      "published_at": "2025-07-03T12:36:00Z",
+      "source_name": "MarketWatch Pulse",
+      "source_url": "https://www.marketwatch.com/story/jobless-claims-fall-to-lowest-level-since-mid-may-bda58e3b?mod=mw_rss_marketpulse",
+      "en": {
+        "title": "Jobless claims fall to lowest level since mid-May",
+        "summary": "Jobless claims fall to lowest level since mid-May",
+        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from MarketWatch Pulse indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+      },
+      "ar": {
+        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (MarketWatch Pulse)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (MarketWatch Pulse) بعنوان: «Jobless claims fall to lowest level since mid-May». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3729.28 دولار للأونصة والبيتكوين عند 47985.60 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من MarketWatch Pulse إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-2db4886e23088735",
+      "published_at": "2026-12-12T14:48:55Z",
+      "source_name": "Investing.com",
+      "source_url": "https://www.investing.com/news/economy-news/belgian-pm-bart-de-wever-resigns-after-coalition-budget-talks-collapse-5083583",
+      "en": {
+        "title": "Belgian PM Bart De Wever resigns after coalition budget talks collapse",
+        "summary": "Belgian PM Bart De Wever resigns after coalition budget talks collapse",
+        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from Investing.com indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+      },
+      "ar": {
+        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير إنفستينج (Investing.com)",
+        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من إنفستينج (Investing.com) بعنوان: «Belgian PM Bart De Wever resigns after coalition budget talks collapse». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3729.28 دولار للأونصة والبيتكوين عند 47985.60 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
+        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من إنفستينج (Investing.com) إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
+        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    }
+  ]
+}
