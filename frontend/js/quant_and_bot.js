@@ -428,7 +428,7 @@ export function createQuantAndBotController({
             : btcSig === "bearish"
             ? isAr
               ? "تراجع وتهدئة طفيفة في بيتكوين والعملات الرقمية اليوم."
-              : "Mild pullback and calm consolidation across major crypto."
+              : "Mild pullback and calm trading across major digital coins."
             : isAr
             ? "حركة متوازنة وهادئة في بيتكوين ومعظم العملات الرقمية."
             : "Balanced, calm movement across Bitcoin and digital assets.",

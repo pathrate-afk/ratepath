@@ -61,4 +61,4 @@ def test_automatic_device_profile_and_responsive_breakpoints() -> None:
     # 6. Zero CSP violations (no inline onclick/onerror) and fresh PWA cache version
     assert "onclick=" not in index_html
     assert "onerror=" not in index_html
-    assert "ratepath-pwa-v28" in sw_js
+    assert "ratepath-pwa-v29" in sw_js

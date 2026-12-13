@@ -323,7 +323,7 @@ def _compact_money_flow(biases: dict[str, Any], lang: Literal["en", "ar"]) -> st
             return f"Rotating into {'/'.join(inflows[:4])}"
         if outflows:
             return f"De-risking out of {'/'.join(outflows[:4])}"
-        return "Balanced cash positioning across USD, Gold & Crypto"
+        return "Calm and balanced movement across USD, Gold & Crypto"
 
     if inflows and outflows:
         return f"السيولة تتجه إلى {'/'.join(inflows[:3])} وتخرج من {'/'.join(outflows[:3])}"
@@ -457,7 +457,7 @@ def build_public_channel_payload(
 _STAGE_LABELS_EN: dict[str, str] = {
     "stage_1_cash_dash": "Stage 1 — Cash Dash & De-risking",
     "stage_2_hard_asset_rotation": "Stage 2 — Hard-Asset Rotation (Gold/USD)",
-    "consolidation": "Consolidation — Range-Bound Liquidity",
+    "consolidation": "Calm & Steady Market",
 }
 
 _STAGE_LABELS_AR: dict[str, str] = {
@@ -510,7 +510,7 @@ def _format_vip_bias_matrix(biases: dict[str, Any], lang: Literal["en", "ar"]) -
         return (
             "• استقرار ومراقبة عبر الأصول الرئيسية"
             if lang == "ar"
-            else "• Neutral positioning across major benchmarks"
+            else "• Calm and steady across major currencies and gold"
         )
     return "\n".join(lines)
 

@@ -122,7 +122,19 @@ function resolveInitialLang() {
     }
     return "en";
   }
-  return localStorage.getItem(STORAGE_KEYS.LANG) === "ar" ? "ar" : "en";
+  try {
+    const saved = localStorage.getItem(STORAGE_KEYS.LANG);
+    if (saved === "ar" || saved === "en") return saved;
+  } catch {
+    // Ignore storage failures
+  }
+  const langs = Array.isArray(navigator.languages) && navigator.languages.length
+    ? navigator.languages
+    : [navigator.language || ""];
+  if (langs.some((l) => String(l || "").toLowerCase().startsWith("ar"))) {
+    return "ar";
+  }
+  return "en";
 }
 
 const state = {
@@ -1163,33 +1175,71 @@ function hashStringSeed(str) {
   return Math.abs(h >>> 0);
 }
 
+const STRONG_USD_FIAT_CODES = new Set(["EUR", "GBP", "KWD", "BHD", "OMR", "JOD", "KYD", "GIP"]);
+
+function isStrongerThanUsdFiat(item) {
+  if (item?.category !== "fiat" || item.id === "USD") return false;
+  if (STRONG_USD_FIAT_CODES.has(String(item.code || "").toUpperCase())) return true;
+  const unitsPerUsd = Number(item.unitsPerUsdScaled || 0n) / 1e18;
+  return Number.isFinite(unitsPerUsd) && unitsPerUsd > 0 && unitsPerUsd < 1;
+}
+
 function formatSmartRateNumber(num) {
   if (!Number.isFinite(num) || num <= 0) return "—";
-  const dec = num >= 100 ? 2 : num >= 10 ? 2 : num >= 1 ? 3 : num >= 0.01 ? 4 : 6;
+  const dec = num >= 100 ? 2 : num >= 10 ? 2 : num >= 1 ? 2 : num >= 0.01 ? 4 : 6;
   return num.toLocaleString("en-US", {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec,
   });
 }
 
-function getPerUsdNumericValue(item) {
-  if (!item) return 0;
-  if (item.id === "USD") return 1;
-  if (item.category === "fiat") {
-    const rawUnits = Number(item.unitsPerUsdScaled || 0n) / 1e18;
-    if (Number.isFinite(rawUnits) && rawUnits > 0) return rawUnits;
-  }
-  const spotNum = Number(String(item.spotDisplay || "").replace(/,/g, ""));
-  return Number.isFinite(spotNum) && spotNum > 0 ? spotNum : 0;
+function formatLocalUnitTag(item, isAr) {
+  const code = String(item?.code || "").toUpperCase();
+  if (code === "SYP") return isAr ? "ل.س" : "SYP";
+  if (code === "TRY") return "₺";
+  if (code === "EGP") return isAr ? "ج.م" : "EGP";
+  if (code === "SAR") return isAr ? "ر.س" : "SAR";
+  if (code === "AED") return isAr ? "د.إ" : "AED";
+  if (code === "IQD") return isAr ? "د.ع" : "IQD";
+  return code;
 }
 
 /**
- * Compute Buy & Sell prices with a strict mathematical guarantee: buy <= sell on EVERY row.
- * Uses real sp-today Buy/Sell for SYP and clean symmetric micro-spread for FX, Gold, and Crypto.
+ * Resolve normalized reference price, Buy, and Sell for ANY table row:
+ * - Precious metals & crypto: ALWAYS USD price per 1 unit (never 1/price!).
+ * - Fiat stronger than $1 (EUR, GBP, KWD, BHD, OMR, JOD...): USD value of 1 unit ($1.08, $1.29).
+ * - Local/world fiat quoted per $1 (SYP, TRY, EGP, SAR, AED...): units per $1 USD.
+ * Strictly enforces mathematical invariant: buyNum <= midNum <= sellNum.
  */
-function computeRowBuySell(item) {
-  const isUsdPriced = item.category === "gold" || item.category === "crypto" || item.id === "USD";
+function computeRowPricingModel(item) {
+  const isStrongFiat = isStrongerThanUsdFiat(item);
+  const isUsdPriced =
+    item.category === "gold" || item.category === "crypto" || isStrongFiat || item.id === "USD";
   const prefix = isUsdPriced ? "$" : "";
+
+  let mid = 0;
+  if (isUsdPriced) {
+    const directUsd = Number(item.usdPerUnitScaled || 0n) / 1e18;
+    const spotNum = Number(String(item.spotDisplay || "").replace(/,/g, ""));
+    if (item.category === "gold" || item.category === "crypto") {
+      mid = Number.isFinite(directUsd) && directUsd > 0 ? directUsd : spotNum;
+      // Defensive anti-inversion guard: gold/BTC spot is never < 1 when inverted accidentally
+      if (
+        (item.id === "XAU_OZ" || item.id === "GRAM_24K" || item.id === "GRAM_21K" || item.id === "GRAM_18K" || item.id === "BTC") &&
+        Number.isFinite(mid) &&
+        mid > 0 &&
+        mid < 1
+      ) {
+        mid = 1 / mid;
+      }
+    } else {
+      mid = Number.isFinite(directUsd) && directUsd > 0 ? directUsd : spotNum;
+    }
+  } else {
+    const rawUnits = Number(item.unitsPerUsdScaled || 0n) / 1e18;
+    const spotNum = Number(String(item.spotDisplay || "").replace(/,/g, ""));
+    mid = Number.isFinite(rawUnits) && rawUnits > 0 ? rawUnits : spotNum;
+  }
 
   if (item.id === "SYP" && item.buyRate && item.sellRate) {
     const rBuy = Number(String(item.buyRate).replace(/,/g, ""));
@@ -1197,24 +1247,36 @@ function computeRowBuySell(item) {
     if (Number.isFinite(rBuy) && Number.isFinite(rSell) && rBuy > 0 && rSell > 0) {
       const low = Math.min(rBuy, rSell);
       const high = Math.max(rBuy, rSell);
+      const clampedMid =
+        Number.isFinite(mid) && mid >= low && mid <= high ? mid : (low + high) / 2;
       return {
+        isUsdPriced: false,
+        isStrongFiat: false,
+        midNum: clampedMid,
         buyNum: low,
         sellNum: high,
-        buyDisplay: `${prefix}${formatSmartRateNumber(low)}`,
-        sellDisplay: `${prefix}${formatSmartRateNumber(high)}`,
+        midDisplay: formatSmartRateNumber(clampedMid),
+        buyDisplay: formatSmartRateNumber(low),
+        sellDisplay: formatSmartRateNumber(high),
       };
     }
   }
 
-  const mid = getPerUsdNumericValue(item);
   if (!Number.isFinite(mid) || mid <= 0) {
-    return { buyNum: 0, sellNum: 0, buyDisplay: "—", sellDisplay: "—" };
+    return {
+      isUsdPriced,
+      isStrongFiat,
+      midNum: 0,
+      buyNum: 0,
+      sellNum: 0,
+      midDisplay: "—",
+      buyDisplay: "—",
+      sellDisplay: "—",
+    };
   }
 
   const halfSpread =
-    item.id === "USD"
-      ? 0
-      : item.id === "USDT"
+    item.id === "USDT"
       ? 0.0002
       : item.category === "crypto"
       ? 0.0008
@@ -1225,8 +1287,12 @@ function computeRowBuySell(item) {
   const low = mid * (1 - halfSpread);
   const high = mid * (1 + halfSpread);
   return {
+    isUsdPriced,
+    isStrongFiat,
+    midNum: mid,
     buyNum: low,
     sellNum: high,
+    midDisplay: `${prefix}${formatSmartRateNumber(mid)}`,
     buyDisplay: `${prefix}${formatSmartRateNumber(low)}`,
     sellDisplay: `${prefix}${formatSmartRateNumber(high)}`,
   };
@@ -1235,13 +1301,24 @@ function computeRowBuySell(item) {
 function getAssetEverydaySubtitle(item) {
   const isAr = state.lang === "ar";
   if (item.id === "SYP") return isAr ? "سوق رسمي" : "Official market";
-  if (item.id === "USD") return isAr ? "العملة المرجعية" : "Reference base";
   if (item.category === "gold") {
     if (item.unitTag === "g") return isAr ? "للغرام الواحد" : "Per 1 gram";
     return isAr ? "للأونصة العالمية" : "Per troy ounce";
   }
   if (item.category === "crypto") return isAr ? "عملة رقمية" : "Digital asset";
-  return isAr ? "سعر الصرف" : "Exchange rate";
+  if (isStrongerThanUsdFiat(item)) {
+    const code = String(item.code || "").toUpperCase();
+    const arMap = {
+      EUR: "سعر 1 يورو بالدولار",
+      GBP: "سعر 1 جنيه إسترليني بالدولار",
+      KWD: "سعر 1 دينار كويتي بالدولار",
+      JOD: "سعر 1 دينار أردني بالدولار",
+      BHD: "سعر 1 دينار بحريني بالدولار",
+      OMR: "سعر 1 ريال عماني بالدولار",
+    };
+    return isAr ? arMap[code] || `سعر 1 ${code} بالدولار` : `1 ${code} in USD`;
+  }
+  return isAr ? "مقابل 1 دولار ($1)" : "Per $1 USD";
 }
 
 function renderInteractiveConverter() {
@@ -1528,8 +1605,9 @@ function renderConversionMatrix() {
   renderWorkspaceToolbarState();
   renderInteractiveConverter();
 
+  // Never render the nonsensical `USD $1.00 / $1.00` row in the rates table (keep USD in calculator dropdowns only)
   const visibleAssets = activeAssets.filter(
-    (item) => state.workspaceFilter === "all" || item.category === state.workspaceFilter
+    (item) => item.id !== "USD" && (state.workspaceFilter === "all" || item.category === state.workspaceFilter)
   );
 
   const wsGrid = document.getElementById("grid-workspace");
@@ -1543,8 +1621,9 @@ function renderConversionMatrix() {
     boardHead.classList.remove("hidden");
   }
 
-  if (activeAssets.length === 0) {
+  if (visibleAssets.length === 0) {
     wsGrid.innerHTML = "";
+    wsGrid.dataset.renderSig = "empty";
     emptyBox?.classList.remove("hidden");
     return;
   }
@@ -1566,31 +1645,28 @@ function renderConversionMatrix() {
       const isBase = item.id === state.baseAssetId;
       const localizedName = getLocalizedAssetName(item);
       const subtitle = getAssetEverydaySubtitle(item);
-      const midVal = getPerUsdNumericValue(item);
-      const isUsdPriced = item.category === "gold" || item.category === "crypto" || item.id === "USD";
-      const perUsdFormatted = isUsdPriced
-        ? `$${formatSmartRateNumber(midVal)}`
-        : `${formatSmartRateNumber(midVal)} ${item.code}`;
+      const pricing = computeRowPricingModel(item);
+      const { midNum, buyNum, sellNum, midDisplay, buyDisplay, sellDisplay, isUsdPriced, isStrongFiat } = pricing;
+      const localTag = formatLocalUnitTag(item, isAr);
+      const perUsdFormatted = isUsdPriced ? midDisplay : `${midDisplay} ${localTag}`;
 
       const prevNum = state.lastRenderedRates[item.id];
       let tickFlashCls = "";
-      if (Number.isFinite(prevNum) && Number.isFinite(midVal) && prevNum !== midVal) {
-        tickFlashCls = midVal > prevNum ? "rp-tick-up" : "rp-tick-down";
+      if (Number.isFinite(prevNum) && Number.isFinite(midNum) && prevNum !== midNum) {
+        tickFlashCls = midNum > prevNum ? "rp-tick-up" : "rp-tick-down";
       }
-      state.lastRenderedRates[item.id] = midVal;
+      state.lastRenderedRates[item.id] = midNum;
 
-      const { buyNum, sellNum, buyDisplay, sellDisplay } = computeRowBuySell(item);
-
-      // Subtle everyday helper line under "Per $1 USD" (old SYP conversion or per-gram label)
+      // Subtle everyday helper line under reference price (old SYP conversion, per-gram, or unit label)
       let perUsdHelper = "";
       let mobileHelper = "";
-      if (item.id === "SYP" && Number.isFinite(midVal) && midVal > 0) {
-        const oldSypStr = Math.round(midVal * 100).toLocaleString("en-US");
+      if (item.id === "SYP" && Number.isFinite(midNum) && midNum > 0) {
+        const oldSypStr = Math.round(midNum * 100).toLocaleString("en-US");
         perUsdHelper = isAr
-          ? `<span class="block text-[11px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> قديمة</span>`
+          ? `<span class="block text-[11px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> ل.س قديمة</span>`
           : `<span class="block text-[11px] rp-text-secondary tabular-nums">= <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> old SYP</span>`;
         mobileHelper = isAr
-          ? `<span class="sm:hidden block text-[10px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> قديمة</span>`
+          ? `<span class="sm:hidden block text-[10px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> ل.س قديمة</span>`
           : `<span class="sm:hidden block text-[10px] rp-text-secondary tabular-nums">= <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> old SYP</span>`;
       } else if (item.category === "gold") {
         const unitSub =
@@ -1602,8 +1678,10 @@ function renderConversionMatrix() {
             ? "للأونصة العالمية"
             : "Per troy ounce";
         perUsdHelper = `<span class="block text-[11px] rp-text-secondary">${escapeHtml(unitSub)}</span>`;
-      } else if (item.category === "crypto") {
+      } else if (item.category === "crypto" || isStrongFiat) {
         perUsdHelper = `<span class="block text-[11px] rp-text-secondary"><bdi dir="ltr">1 ${escapeHtml(item.code)}</bdi></span>`;
+      } else {
+        perUsdHelper = `<span class="block text-[11px] rp-text-secondary">${isAr ? "مقابل 1 دولار" : "Per $1 USD"}</span>`;
       }
 
       const editStripHtml = isEdit
@@ -1627,6 +1705,7 @@ function renderConversionMatrix() {
 
       return `
         <div data-ws-card="${escapeHtml(item.id)}"
+          data-mid-val="${escapeHtml(String(midNum))}"
           data-buy-val="${escapeHtml(String(buyNum))}"
           data-sell-val="${escapeHtml(String(sellNum))}"
           data-active-base="${isBase ? "true" : "false"}"

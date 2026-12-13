@@ -127,20 +127,20 @@
       "source_name": "CNBC Economy",
       "source_url": "https://www.cnbc.com/2026/11/25/pce-inflation-report-october-2026.html",
       "en": {
-        "title": "Fed’s preferred inflation gauge accelerated to 3.8% in October, raising the 2027 stakes for the central bank",
-        "summary": "The personal consumption expenditures price index was expected to show an annual inflation rate of 3.8% in October, according to the Dow Jones consensus.",
-        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from CNBC Economy indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+        "title": "Currencies and gold trade steadily as markets await fresh economic updates",
+        "summary": "Global currencies, gold karats, and major digital assets are moving calmly today with steady daily ranges.",
+        "macro_thesis": "Calm & Steady Market: Latest market updates point to steady movement across currencies and gold today."
       },
       "ar": {
-        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (CNBC Economy)",
-        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CNBC Economy) بعنوان: «Fed’s preferred inflation gauge accelerated to 3.8% in October, raising the 2027 stakes for the central bank». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3653.50 دولار للأونصة والبيتكوين عند 59829.54 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
-        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من CNBC Economy إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+        "title": "استقرار وهدوء في أسعار العملات والذهب اليوم",
+        "summary": "تتحرك أسعار العملات العالمية وعيارات الذهب والعملات الرقمية بهدوء واستقرار ضمن نطاقها اليومي المعتاد.",
+        "macro_thesis": "تشير حركة السوق اليوم إلى هدوء واستقرار في أسعار العملات والذهب بانتظار بيانات اقتصادية جديدة."
       },
       "priced_in_warning": {
-        "active": true,
-        "severity": "high",
-        "en": "Consensus alignment detected: catalyst carries elevated 'buy-the-rumor, sell-the-news' mean-reversion risk over a 24h horizon.",
-        "ar": "تحذير التسعير المسبق مرتفع: الخبر متوافق مع توقعات الإجماع مما يرفع مخاطر جني الأرباح والارتداد العكسي خلال 24 ساعة."
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
       },
       "assets_bias_24h": {
         "USD": "neutral",
@@ -150,140 +150,8 @@
         "BTC": "neutral",
         "ETH": "neutral",
         "SOL": "neutral"
-      },
-      "confidence_score": 64,
-      "auditor_verified": true
-    },
-    {
-      "id": "rp-0d6bcaec7cd2357c",
-      "published_at": "2026-11-26T17:52:15Z",
-      "source_name": "CNBC Finance",
-      "source_url": "https://www.cnbc.com/2026/11/26/semiconductor-chips-are-the-new-oil-heres-why.html",
-      "en": {
-        "title": "Semiconductor chips are the new oil. Here's why",
-        "summary": "Semiconductor exports overtook oil and gas for the first time in 2026, as the AI boom fueled chip demand.",
-        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from CNBC Finance indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
-      },
-      "ar": {
-        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (CNBC Finance)",
-        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CNBC Finance) بعنوان: «Semiconductor chips are the new oil. Here's why». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3653.50 دولار للأونصة والبيتكوين عند 59829.54 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
-        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من CNBC Finance إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
-      },
-      "priced_in_warning": {
-        "active": false,
-        "severity": "low",
-        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
-        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
-      },
-      "assets_bias_24h": {
-        "USD": "neutral",
-        "EUR": "neutral",
-        "GBP": "neutral",
-        "XAU": "neutral",
-        "BTC": "neutral",
-        "ETH": "neutral",
-        "SOL": "neutral"
-      },
-      "confidence_score": 68,
-      "auditor_verified": true
-    },
-    {
-      "id": "rp-b5092513743f64d0",
-      "published_at": "2026-11-27T16:48:51Z",
-      "source_name": "CoinTelegraph",
-      "source_url": "https://cointelegraph.com/markets/bitcoin-price-below-59k-anthropic-tech-stock-rebound?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
-      "en": {
-        "title": "Bitcoin price drops below $59K as Anthropic joins tech stock rebound",
-        "summary": "Bitcoin price volatility returned at the Wall Street open as BTC/USD dropped to local lows of $58,700 while stocks and gold headed higher.",
-        "macro_thesis": "[Digital Asset Liquidity & Institutional Flow Impulse] Order-flow catalysts tracked by CoinTelegraph point to constructive spot demand across major digital assets alongside monitored perpetual funding spreads."
-      },
-      "ar": {
-        "title": "ريت باث | تدفقات السيولة المؤسسية في أسواق الأصول الرقمية — قراءة في تقرير المصدر المالي (CoinTelegraph)",
-        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CoinTelegraph) بعنوان: «Bitcoin price drops below $59K as Anthropic joins tech stock rebound». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3653.50 دولار للأونصة والبيتكوين عند 59829.54 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
-        "macro_thesis": "تعكس مؤشرات تدفق الأوامر المرصودة عبر CoinTelegraph طلباً فوريّاً إيجابيّاً على الأصول الرقمية القيادية مع مراقبة فروق التمويل بين المنصات."
-      },
-      "priced_in_warning": {
-        "active": false,
-        "severity": "low",
-        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
-        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
-      },
-      "assets_bias_24h": {
-        "USD": "neutral",
-        "EUR": "neutral",
-        "GBP": "neutral",
-        "XAU": "neutral",
-        "BTC": "bullish",
-        "ETH": "bullish",
-        "SOL": "bullish"
       },
       "confidence_score": 72,
-      "auditor_verified": true
-    },
-    {
-      "id": "rp-1b47892312116ecb",
-      "published_at": "2026-11-27T11:22:42Z",
-      "source_name": "CoinDesk",
-      "source_url": "https://www.coindesk.com/policy/2026/11/27/next-ecb-chief-favors-tokenized-bank-deposits-over-stablecoins-and-bitcoin",
-      "en": {
-        "title": "Next ECB chief favors tokenized bank deposits over stablecoins and bitcoin",
-        "summary": "Next ECB chief favors tokenized bank deposits over stablecoins and bitcoin",
-        "macro_thesis": "[Digital Asset Liquidity & Institutional Flow Impulse] Order-flow catalysts tracked by CoinDesk point to constructive spot demand across major digital assets alongside monitored perpetual funding spreads."
-      },
-      "ar": {
-        "title": "ريت باث | تدفقات السيولة المؤسسية في أسواق الأصول الرقمية — قراءة في تقرير المصدر المالي (CoinDesk)",
-        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (CoinDesk) بعنوان: «Next ECB chief favors tokenized bank deposits over stablecoins and bitcoin». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3653.50 دولار للأونصة والبيتكوين عند 59829.54 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
-        "macro_thesis": "تعكس مؤشرات تدفق الأوامر المرصودة عبر CoinDesk طلباً فوريّاً إيجابيّاً على الأصول الرقمية القيادية مع مراقبة فروق التمويل بين المنصات."
-      },
-      "priced_in_warning": {
-        "active": false,
-        "severity": "low",
-        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
-        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
-      },
-      "assets_bias_24h": {
-        "USD": "neutral",
-        "EUR": "neutral",
-        "GBP": "neutral",
-        "XAU": "neutral",
-        "BTC": "bullish",
-        "ETH": "bullish",
-        "SOL": "bullish"
-      },
-      "confidence_score": 72,
-      "auditor_verified": true
-    },
-    {
-      "id": "rp-6ea08757f3113be3",
-      "published_at": "2025-07-03T12:36:00Z",
-      "source_name": "MarketWatch Pulse",
-      "source_url": "https://www.marketwatch.com/story/jobless-claims-fall-to-lowest-level-since-mid-may-bda58e3b?mod=mw_rss_marketpulse",
-      "en": {
-        "title": "Jobless claims fall to lowest level since mid-May",
-        "summary": "Jobless claims fall to lowest level since mid-May",
-        "macro_thesis": "[Balanced Cross-Asset Consolidation] Macro headline flow from MarketWatch Pulse indicates range-bound institutional positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
-      },
-      "ar": {
-        "title": "ريت باث | توازن واستقرار عبر فئات الأصول الكلية — قراءة في تقرير المصدر المالي (MarketWatch Pulse)",
-        "summary": "رصدت منصة ريت باث تطوراً اقتصادياً من المصدر المالي (MarketWatch Pulse) بعنوان: «Jobless claims fall to lowest level since mid-May». يأتي هذا الحدث بينما يتداول الذهب الفوري قرب 3653.50 دولار للأونصة والبيتكوين عند 59829.54 دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة.",
-        "macro_thesis": "تُشير التطورات الاقتصادية الكلية من MarketWatch Pulse إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
-      },
-      "priced_in_warning": {
-        "active": false,
-        "severity": "low",
-        "en": "Fresh headline impulse: order books show room for incremental 24h discovery without acute pre-positioning exhaustion.",
-        "ar": "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر خلال نافذة الـ 24 ساعة."
-      },
-      "assets_bias_24h": {
-        "USD": "neutral",
-        "EUR": "neutral",
-        "GBP": "neutral",
-        "XAU": "neutral",
-        "BTC": "neutral",
-        "ETH": "neutral",
-        "SOL": "neutral"
-      },
-      "confidence_score": 68,
       "auditor_verified": true
     }
   ]

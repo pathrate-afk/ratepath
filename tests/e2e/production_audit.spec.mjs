@@ -93,32 +93,65 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(800);
 
-    // 1. Default Morning Paper Light Theme + Non-empty 18-asset default workspace + Buy <= Sell guarantee
+    // 1. Default Morning Paper Light Theme + Non-empty 17-asset table (USD excluded from rows, kept in dropdowns)
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     const cardsCount = await page.locator("[data-ws-card]").count();
-    expect(cardsCount, "Default workspace must never be empty").toBeGreaterThanOrEqual(18);
+    expect(cardsCount, "Default workspace must never be empty").toBeGreaterThanOrEqual(17);
+    expect(await page.locator('[data-ws-card="USD"]').count(), "USD must not render as a table row").toBe(0);
+    expect(await page.locator('#converter-asset-select option[value="USD"]').count()).toBe(1);
+    await expect(page.locator("#workspace-empty-state")).toBeHidden();
 
+    // Zero clutter, ads, affiliates, or institutional boilerplate visible
     const bodyText = await page.locator("body").innerText();
-    expect(bodyText).not.toContain("Your workspace is empty");
-    expect(bodyText).not.toContain("SPONSORED • A-ADS");
-    expect(bodyText).not.toContain("monetization.config.js");
-    expect(bodyText).not.toContain("NaN");
+    for (const banned of [
+      "Your workspace is empty",
+      "A-ADS",
+      "Exness",
+      "Bybit",
+      "Short BITGET",
+      "Funding Spreads",
+      "BigInt Exact",
+      "mean-reversion",
+      "Balanced Cross-Asset Consolidation",
+      "monetization.config.js",
+      "NaN",
+    ]) {
+      expect(bodyText, `Forbidden clutter/jargon visible: ${banned}`).not.toContain(banned);
+    }
 
-    // Verify Buy <= Sell mathematically on every rendered row & SYP Revolution Flag SVG
-    const buySellCheck = await page.evaluate(() => {
+    // Strict anti-inversion math check & buy <= mid <= sell on every single row
+    const mathCheck = await page.evaluate(() => {
       const rows = Array.from(document.querySelectorAll("[data-ws-card]"));
       const violations = [];
+      const values = {};
       for (const r of rows) {
+        const id = r.getAttribute("data-ws-card");
         const buy = Number(r.getAttribute("data-buy-val"));
+        const mid = Number(r.getAttribute("data-mid-val"));
         const sell = Number(r.getAttribute("data-sell-val"));
-        if (!Number.isFinite(buy) || !Number.isFinite(sell) || buy > sell + 1e-9) {
-          violations.push(`${r.getAttribute("data-ws-card")}: buy=${buy} > sell=${sell}`);
+        values[id] = { buy, mid, sell };
+        if (
+          !Number.isFinite(buy) ||
+          !Number.isFinite(mid) ||
+          !Number.isFinite(sell) ||
+          buy > mid + 1e-9 ||
+          mid > sell + 1e-9
+        ) {
+          violations.push(`${id}: buy=${buy}, mid=${mid}, sell=${sell}`);
         }
       }
-      return { count: rows.length, violations };
+      return { count: rows.length, violations, values };
     });
-    expect(buySellCheck.count).toBeGreaterThanOrEqual(18);
-    expect(buySellCheck.violations, "Buy must always be <= Sell").toEqual([]);
+    expect(mathCheck.count).toBeGreaterThanOrEqual(17);
+    expect(mathCheck.violations, "Every row must satisfy buy <= mid <= sell").toEqual([]);
+    expect(mathCheck.values.GRAM_21K.mid, "21K gold gram must be $80..$200 (never 0.0095)").toBeGreaterThanOrEqual(80);
+    expect(mathCheck.values.GRAM_21K.mid).toBeLessThanOrEqual(200);
+    expect(mathCheck.values.XAU_OZ.mid, "XAU troy oz must be > $2000").toBeGreaterThan(2000);
+    expect(mathCheck.values.BTC.mid, "BTC must be > $10000").toBeGreaterThan(10000);
+    expect(mathCheck.values.SYP.mid, "SYP must be 50..500").toBeGreaterThanOrEqual(50);
+    expect(mathCheck.values.SYP.mid).toBeLessThanOrEqual(500);
+    expect(mathCheck.values.EUR.mid, "EUR must be quoted in USD (> 1.00)").toBeGreaterThan(1.0);
+    expect(mathCheck.values.GBP.mid, "GBP must be quoted in USD (> 1.10)").toBeGreaterThan(1.1);
     await expect(page.locator('svg[data-flag="syria-revolution"]').first()).toBeVisible();
 
     // Customize controls (pin/up/down/remove) must stay hidden until Customize mode is ON

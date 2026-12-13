@@ -179,8 +179,8 @@ def build_asset_strategic_assessment(
             weaknesses_ar.append("ميل زخم MACD سلبي")
 
     if abs(gap_ema50_pct) >= stretch_limit:
-        threats_en.append(f"Overextended {format(gap_ema50_pct, 'f')}% gap from EMA50 (mean-reversion risk)")
-        threats_ar.append(f"تمدد سعري {format(gap_ema50_pct, 'f')}% عن EMA50 (خطر تصحيح عكسي)")
+        threats_en.append(f"Price stretched {format(gap_ema50_pct, 'f')}% from its recent average (may cool down)")
+        threats_ar.append(f"ابتعد السعر {format(gap_ema50_pct, 'f')}% عن متوسطه الأخير (قد يهدأ قليلاً)")
 
     if funding_rate_pct is not None and is_crypto:
         if funding_rate_pct >= Decimal("0.045"):
@@ -227,8 +227,8 @@ def build_asset_strategic_assessment(
         "stage_1_regime": regime,
         "volatility_pct": format(volatility_pct, "f") if volatility_pct is not None else None,
         "swot": {
-            "strength_en": strengths_en[0] if strengths_en else "Balanced structural positioning",
-            "strength_ar": strengths_ar[0] if strengths_ar else "تمركز هيكلي متوازن",
+            "strength_en": strengths_en[0] if strengths_en else "Calm and steady market trend",
+            "strength_ar": strengths_ar[0] if strengths_ar else "اتجاه هادئ ومتوازن في السوق",
             "weakness_en": weaknesses_en[0] if weaknesses_en else "No structural weakness flagged",
             "weakness_ar": weaknesses_ar[0] if weaknesses_ar else "لا توجد نقطة ضعف هيكلية بارزة",
             "threat_en": threats_en[0] if threats_en else "Standard macro headline risk",

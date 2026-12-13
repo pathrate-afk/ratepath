@@ -372,17 +372,15 @@ def _deterministic_strategist_pass1(
         gbp_bias: BiasDirection = "bearish"
         xau_bias: BiasDirection = "bullish" if is_safe_haven else "bearish"
         btc_bias: BiasDirection = "bearish"
-        regime_en = "Hawkish USD & Real-Yield Tightening Impulse"
-        regime_ar = "زخم تشددي للدولار الأمريكي وارتفاع العوائد الحقيقية"
+        regime_en = "Stronger US Dollar"
+        regime_ar = "قوة في سعر الدولار الأمريكي"
         thesis_en = (
-            f"RatePath Strategist assesses upward pressure on US front-end yields following "
-            f"{item.source_name} coverage, favoring USD liquidity over G10 peers while "
-            f"constraining non-yielding precious metals unless safe-haven hedging dominates."
+            f"Updates from {item.source_name} point to stronger demand for the US dollar, "
+            f"which may keep pressure on gold and major currencies in the short term."
         )
         thesis_ar = (
-            f"يرصد محلل ريت باث ضغوطاً صعودية على عوائد السندات الأمريكية قصيرة الأجل استناداً إلى "
-            f"تغطية {_SOURCE_AR_MAP.get(item.source_name, item.source_name)}، مما يدعم قوة السيولة الدولارية "
-            f"مقابل العملات الرئيسية ويحد من مكاسب الأصول غير المدرة للعائد."
+            f"تشير أخبار {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} إلى قوة واضحة في الدولار الأمريكي، "
+            f"ما قد يضغط قليلاً على أسعار الذهب وبقية العملات الرئيسية اليوم."
         )
         base_conf = 76
     elif is_dovish and not is_hawkish:
@@ -391,15 +389,15 @@ def _deterministic_strategist_pass1(
         gbp_bias = "bullish"
         xau_bias = "bullish"
         btc_bias = "bullish"
-        regime_en = "Dovish Liquidity Easing & Real-Rate Compression"
-        regime_ar = "تيسير السيولة النقدية وتراجع العوائد الحقيقية"
+        regime_en = "Support for Gold & Currencies"
+        regime_ar = "دعم للذهب والعملات الرئيسية"
         thesis_en = (
-            f"Softer policy rate expectations highlighted by {item.source_name} compress real "
-            f"US Treasury yields, structurally supporting spot Gold (XAU) and high-beta digital assets."
+            f"Signals reported by {item.source_name} point toward calmer interest rates, "
+            f"which usually supports gold prices and major currencies against the dollar."
         )
         thesis_ar = (
-            f"تشير معطيات {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} حول مسار التيسير النقدي "
-            f"إلى انحسار العوائد الحقيقية للسندات، مما يمنح دعماً هيكلياً للذهب الفوري والأصول الرقمية."
+            f"تشير معطيات {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} إلى هدوء توقعات الفائدة، "
+            f"وهو ما يمنح دعماً إضافياً لأسعار الذهب والعملات أمام الدولار."
         )
         base_conf = 78
     elif is_safe_haven:
@@ -408,15 +406,15 @@ def _deterministic_strategist_pass1(
         gbp_bias = "bearish"
         xau_bias = "bullish"
         btc_bias = "bearish" if is_crypto_bear else "neutral"
-        regime_en = "Defensive Safe-Haven Bid & Volatility Hedging"
-        regime_ar = "تدفقات الملاذات الآمنة والتحوط من التقلبات الجيوسياسية"
+        regime_en = "Higher Demand for Gold & Safety"
+        regime_ar = "إقبال متزايد على الذهب والملاذات الآمنة"
         thesis_en = (
-            f"Risk-aversion catalysts reported via {item.source_name} reinforce simultaneous "
-            f"institutional allocation into physical Gold (XAU) and USD cash buffers."
+            f"Cautious headlines from {item.source_name} are encouraging savers and markets "
+            f"to lean toward gold and US dollar cash for safety."
         )
         thesis_ar = (
-            f"تعزز محفزات التحوط من المخاطر الواردة عبر {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
-            f"التمركز المؤسسي المتزامن في الذهب الفوري والسيولة النقدية بالدولار الأمريكي."
+            f"تدفع أجواء الحذر الواردة عبر {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
+            f"المتعاملين نحو زيادة الإقبال على الذهب والدولار كخيار أكثر أماناً."
         )
         base_conf = 80
     elif is_crypto_bull and not is_crypto_bear:
@@ -425,15 +423,15 @@ def _deterministic_strategist_pass1(
         gbp_bias = "neutral"
         xau_bias = "neutral"
         btc_bias = "bullish"
-        regime_en = "Digital Asset Liquidity & Institutional Flow Impulse"
-        regime_ar = "تدفقات السيولة المؤسسية في أسواق الأصول الرقمية"
+        regime_en = "Positive Move in Digital Currencies"
+        regime_ar = "تحرك إيجابي في العملات الرقمية"
         thesis_en = (
-            f"Order-flow catalysts tracked by {item.source_name} point to constructive spot demand "
-            f"across major digital assets alongside monitored perpetual funding spreads."
+            f"Fresh buying interest reported by {item.source_name} is supporting Bitcoin "
+            f"and major digital currencies today."
         )
         thesis_ar = (
-            f"تعكس مؤشرات تدفق الأوامر المرصودة عبر {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
-            f"طلباً فوريّاً إيجابيّاً على الأصول الرقمية القيادية مع مراقبة فروق التمويل بين المنصات."
+            f"تعكس أخبار {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
+            f"طلباً إيجابياً وملحوظاً على بيتكوين والعملات الرقمية الرئيسية اليوم."
         )
         base_conf = 72
     else:
@@ -442,15 +440,15 @@ def _deterministic_strategist_pass1(
         gbp_bias = "neutral"
         xau_bias = "bullish" if "gold" in corpus else "neutral"
         btc_bias = "bearish" if is_crypto_bear else "neutral"
-        regime_en = "Balanced Cross-Asset Consolidation"
-        regime_ar = "توازن واستقرار عبر فئات الأصول الكلية"
+        regime_en = "Calm & Steady Market"
+        regime_ar = "استقرار وهدوء في السوق"
         thesis_en = (
-            f"Macro headline flow from {item.source_name} indicates range-bound institutional "
-            f"positioning over the next 24 hours pending fresh sovereign yield or inflation prints."
+            f"Latest updates from {item.source_name} suggest calm, steady movement across "
+            f"currencies and gold today while markets wait for new economic data."
         )
         thesis_ar = (
-            f"تُشير التطورات الاقتصادية الكلية من {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
-            f"إلى تمركز مؤسسي متوازن خلال الـ 24 ساعة القادمة بانتظار بيانات التضخم وعوائد السندات."
+            f"تشير التطورات الاقتصادية من {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
+            f"إلى حركة هادئة ومستقرة في العملات والذهب اليوم بانتظار بيانات اقتصادية جديدة."
         )
         base_conf = 68
 
@@ -466,12 +464,12 @@ def _deterministic_strategist_pass1(
             active=True,
             severity="high",
             en=(
-                "Consensus alignment detected: catalyst carries elevated 'buy-the-rumor, "
-                "sell-the-news' mean-reversion risk over a 24h horizon."
+                "This news was widely expected, so prices may move gently or pause "
+                "after the initial reaction."
             ),
             ar=(
-                "تحذير التسعير المسبق مرتفع: الخبر متوافق مع توقعات الإجماع مما يرفع مخاطر "
-                "جني الأرباح والارتداد العكسي خلال 24 ساعة."
+                "هذا الخبر كان متوقعاً لدى أغلب المتابعين، لذلك قد تهدأ الحركة السعرية "
+                "أو تشهد جني أرباح بسيط بعد التفاعل الأولي."
             ),
         )
     else:
@@ -479,27 +477,27 @@ def _deterministic_strategist_pass1(
             active=False,
             severity="low",
             en=(
-                "Fresh headline impulse: order books show room for incremental 24h discovery "
-                "without acute pre-positioning exhaustion."
+                "This is fresh market news that may gradually influence currency "
+                "and gold prices today."
             ),
             ar=(
-                "زخم سعري متجدد: لا تظهر مؤشرات استنفاد أو تسعير مسبق حاد في دفاتر الأوامر "
-                "خلال نافذة الـ 24 ساعة."
+                "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب "
+                "خلال الساعات القادمة."
             ),
         )
 
     ar_title = f"ريت باث | {regime_ar} — قراءة في تقرير {source_ar}"
     ar_summary = (
-        f"رصدت منصة ريت باث تطوراً اقتصادياً من {source_ar} بعنوان: «{item.title}». "
-        f"يأتي هذا الحدث بينما يتداول الذهب الفوري قرب {xau_spot} دولار للأونصة والبيتكوين عند "
-        f"{btc_spot} دولار، مع تقييم انعكاساته المباشرة على السيولة خلال 24 ساعة."
+        f"رصدت منصة ريت باث خبراً اقتصادياً من {source_ar} بعنوان: «{item.title}». "
+        f"يأتي هذا التطور بينما يتداول الذهب قرب {xau_spot} دولار للأونصة والبيتكوين قرب "
+        f"{btc_spot} دولار اليوم."
     )
 
     return StrategistDraft(
         en=EnglishTextBlock(
             title=item.title,
             summary=item.summary,
-            macro_thesis=f"[{regime_en}] {thesis_en}",
+            macro_thesis=f"{regime_en}: {thesis_en}",
         ),
         ar=ArabicTextBlock(
             title=ar_title[:320],
