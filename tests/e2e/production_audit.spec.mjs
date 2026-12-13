@@ -93,27 +93,59 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     await page.goto("/", { waitUntil: "networkidle" });
     await page.waitForTimeout(800);
 
-    // 1. Live UTC clock + Non-empty 18-asset default workspace
+    // 1. Default Morning Paper Light Theme + Non-empty 18-asset default workspace + Buy <= Sell guarantee
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
     const cardsCount = await page.locator("[data-ws-card]").count();
     expect(cardsCount, "Default workspace must never be empty").toBeGreaterThanOrEqual(18);
 
     const bodyText = await page.locator("body").innerText();
     expect(bodyText).not.toContain("Your workspace is empty");
+    expect(bodyText).not.toContain("SPONSORED • A-ADS");
     expect(bodyText).not.toContain("monetization.config.js");
     expect(bodyText).not.toContain("NaN");
 
-    if (!isMobile) {
-      const utcText = (await page.locator("#last-updated-time").innerText()).trim();
-      expect(utcText).toMatch(/\d{2}:\d{2}/);
-    }
+    // Verify Buy <= Sell mathematically on every rendered row & SYP Revolution Flag SVG
+    const buySellCheck = await page.evaluate(() => {
+      const rows = Array.from(document.querySelectorAll("[data-ws-card]"));
+      const violations = [];
+      for (const r of rows) {
+        const buy = Number(r.getAttribute("data-buy-val"));
+        const sell = Number(r.getAttribute("data-sell-val"));
+        if (!Number.isFinite(buy) || !Number.isFinite(sell) || buy > sell + 1e-9) {
+          violations.push(`${r.getAttribute("data-ws-card")}: buy=${buy} > sell=${sell}`);
+        }
+      }
+      return { count: rows.length, violations };
+    });
+    expect(buySellCheck.count).toBeGreaterThanOrEqual(18);
+    expect(buySellCheck.violations, "Buy must always be <= Sell").toEqual([]);
+    await expect(page.locator('svg[data-flag="syria-revolution"]').first()).toBeVisible();
 
-    // 2. Converter interaction: enter 250 and switch base currency
+    // Customize controls (pin/up/down/remove) must stay hidden until Customize mode is ON
+    expect(await page.locator("[data-ws-pin]").count()).toBe(0);
+
+    // Toggle Morning Paper Light <-> Velvet Evening Dark
+    await page.locator("#btn-toggle-theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await page.locator("#btn-toggle-theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    // 2. Converter interaction: open Calculator tab on mobile, test 1-tap chips & amount conversion
+    if (isMobile) {
+      await page.locator('.mobile-nav-btn[data-tab="converter"]').click();
+      await page.waitForTimeout(200);
+    }
     const amtInput = page.locator("#converter-amount-input");
     await amtInput.fill("250");
     await expect(page.locator("#usd-equivalent-readout")).toContainText("250");
 
+    await page.locator('[data-quick-preset="gold:10"]').click();
+    await expect(amtInput).toHaveValue("10");
+    await page.locator('[data-quick-preset="usd:100"]').click();
+    await expect(amtInput).toHaveValue("100");
+
     await page.locator("#converter-asset-select").selectOption("BTC");
-    await expect(page.locator("#usd-equivalent-readout")).not.toContainText("$250.00 USD");
+    await expect(page.locator("#usd-equivalent-readout")).not.toContainText("$100.00 USD");
     await page.locator("#converter-asset-select").selectOption("USD");
     await amtInput.fill("100");
 
@@ -125,11 +157,14 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     await expect(page.locator("html")).toHaveAttribute("dir", "ltr");
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
-    // 4. Add Currency Search: XRP dedup (1 hit) + Arabic "سولانا" local hit
+    // 4. Customize Mode -> Reveals pin/up/down/remove + "+ Add Currency" Search (XRP dedup + Arabic "سولانا")
     if (isMobile) {
-      await page.locator('.mobile-nav-btn[data-tab="rates"]').click();
+      await page.locator('.mobile-nav-btn[data-tab="customize"]').click();
       await page.waitForTimeout(200);
+    } else {
+      await page.locator("#btn-toggle-edit-mode").click();
     }
+    expect(await page.locator("[data-ws-pin]").count()).toBeGreaterThanOrEqual(1);
     await page.locator("#btn-open-asset-picker").click();
     await expect(page.locator("#modal-asset-picker")).toBeVisible();
     const pickerSearch = page.locator('#modal-asset-picker input[type="search"], #modal-asset-picker input[type="text"]').first();
@@ -146,6 +181,10 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     await page.locator("#btn-close-picker-modal").click();
     await expect(page.locator("#modal-asset-picker")).toBeHidden();
 
+    // Exit Customize mode before clicking asset row
+    await page.locator("#btn-toggle-edit-mode").click();
+    expect(await page.locator("[data-ws-pin]").count()).toBe(0);
+
     // 5. Asset Detail Modal: BTC -> converter 50 -> EUR -> Swap -> Close
     await page.locator('[data-select-asset="BTC"]').first().click();
     await expect(page.locator("#modal-asset-detail")).toBeVisible();
@@ -160,7 +199,11 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     await page.locator("#btn-close-detail-modal").click();
     await expect(page.locator("#modal-asset-detail")).toBeHidden();
 
-    // 6. Quote Card PNG modal
+    // 6. Quote Card PNG modal (inside Quick Calculator card)
+    if (isMobile) {
+      await page.locator('.mobile-nav-btn[data-tab="converter"]').click();
+      await page.waitForTimeout(200);
+    }
     await page.locator("#btn-open-quote-card").click();
     await expect(page.locator("#modal-quote-card")).toBeVisible();
     const canvasDims = await page.locator("#quote-card-canvas").evaluate((c) => ({ w: c.width, h: c.height }));
@@ -169,23 +212,27 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     await page.locator("#btn-close-quote-modal").click();
     await expect(page.locator("#modal-quote-card")).toBeHidden();
 
-    // 7. Mobile bottom nav tabs OR Desktop VIP Alerts modal
+    // 7. 4-Tab Mobile bottom nav OR Desktop VIP & Personal Bot modals
     if (isMobile) {
       await expect(page.locator("#mobile-bottom-nav")).toBeVisible();
-      for (const tab of ["rates", "funding", "news", "converter"]) {
-        const btn = page.locator(`.mobile-nav-btn[data-tab="${tab}"]`);
-        if (await btn.isVisible()) {
-          await btn.click();
-          await page.waitForTimeout(150);
-        }
+      expect(await page.locator(".mobile-nav-btn").count()).toBe(4);
+      for (const tab of ["rates", "converter", "customize", "rates"]) {
+        await page.locator(`.mobile-nav-btn[data-tab="${tab}"]`).click();
+        await page.waitForTimeout(150);
       }
       await page.locator('.mobile-nav-btn[data-tab="vip"]').click();
       await expect(page.locator("#modal-vip-alerts")).toBeVisible();
-      await page.locator("#btn-close-vip-modal").click();
+      await page.locator("#btn-open-personal-bot").click();
+      await expect(page.locator("#modal-personal-bot")).toBeVisible();
+      await page.locator("#btn-close-pbot-modal").click();
+      await expect(page.locator("#modal-personal-bot")).toBeHidden();
     } else {
       await page.locator("#btn-open-vip-alerts").click();
       await expect(page.locator("#modal-vip-alerts")).toBeVisible();
-      await page.locator("#btn-close-vip-modal").click();
+      await page.locator("#btn-open-personal-bot").click();
+      await expect(page.locator("#modal-personal-bot")).toBeVisible();
+      await page.locator("#btn-close-pbot-modal").click();
+      await expect(page.locator("#modal-personal-bot")).toBeHidden();
     }
 
     await guard.assertClean(`Main Terminal / (${testInfo.project.name})`);

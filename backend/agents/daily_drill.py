@@ -27,7 +27,6 @@ import httpx
 from backend.agents.contracts import AgentReport, utc_now_iso
 from backend.agents.crypto_solvency import evaluate_solvency_telemetry
 from backend.agents.orchestrator import (
-    DEFAULT_TRUST_WEIGHTS,
     SOURCE_TRUST_WEIGHTS_REDIS_KEY,
     evaluate_swarm_reports,
     load_dynamic_trust_weights,
@@ -61,7 +60,6 @@ from backend.evaluator import (
     load_latest_live_feed,
     normalize_supabase_rest_base,
 )
-from backend.math_engine import loads_decimal_json, parse_strict_decimal
 from backend.subscription_lifecycle import run_subscription_lifecycle_check
 from backend.telegram_bot import send_admin_watchdog_alert
 
@@ -141,7 +139,7 @@ async def store_calibration_lesson(
         "event_timestamp": utc_now_iso(),
         "macro_regime": "calibration_lesson",
         "source_name": "RatePath Daily Lab",
-        "source_url": "https://ratepath.io/#calibration",
+        "source_url": "https://ratepathlive.com/#calibration",
         "headline_en": f"Daily Calibration Lesson ({today_tag})",
         "headline_ar": f"درس المعايرة اليومي ({today_tag})",
         "summary_en": lesson_en,
@@ -447,15 +445,18 @@ async def run_daily_calibration_lab(
         lesson_en = str(stage5_evo["lesson_en"])
         lesson_ar = str(stage5_evo["lesson_ar"])
     else:
-        # Quiet 24h window with already-initialized state: preserve prior learned penalties/weak assets
+        # Quiet 24h window with already-initialized state: preserve prior accuracy & relax abstention gently
         avg_acc_str = None
         preserved_evo = {
             **stage5_evo,
+            "overall_accuracy_pct": prev_evo.get("overall_accuracy_pct"),
+            "directional_precision_pct": prev_evo.get("directional_precision_pct"),
             "asset_penalties": dict(prev_evo.get("asset_penalties", {})),
             "weak_assets": list(prev_evo.get("weak_assets", [])),
             "strong_assets": list(prev_evo.get("strong_assets", [])),
         }
         stage5_evo = preserved_evo
+        await save_source_trust_weights(dict(stage5_evo["trust_weights"]), cfg)
         await save_evolution_profile(stage5_evo, settings=cfg)
         lesson_en = str(stage5_evo["lesson_en"])
         lesson_ar = str(stage5_evo["lesson_ar"])

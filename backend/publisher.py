@@ -40,7 +40,6 @@ from backend.fetchers import (
 )
 from backend.math_engine import (
     QUANT_2DP,
-    SanityGuardError,
     build_fiat_rates,
     compute_funding_spread,
     compute_gold_prices,

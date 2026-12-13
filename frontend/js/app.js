@@ -129,26 +129,21 @@ const state = {
   lang: resolveInitialLang(),
   theme: (() => {
     try {
-      return localStorage.getItem(STORAGE_KEYS.THEME) === "light" ? "light" : "dark";
+      return localStorage.getItem(STORAGE_KEYS.THEME) === "dark" ? "dark" : "light";
     } catch {
-      return "dark";
+      return "light";
     }
   })(),
-  workspaceView: (() => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.VIEW_MODE) === "cards" ? "cards" : "board";
-    } catch {
-      return "board";
-    }
-  })(),
-  amount: "1",
+  workspaceView: "board",
+  amount: "100",
   baseAssetId: "USD",
   targetAssetId: resolveInitialLang() === "ar" ? "SYP" : "EUR",
   selectedChartAssetId: "XAU_OZ",
   selectedChartTf: "1d",
   chartHistoryCache: new Map(),
   lastRenderedRates: {},
-  mobileTab: "converter",
+  latestQuantData: null,
+  mobileTab: "rates",
   deviceProfile: "desktop",
   isOffline: false,
   feedFromCache: false,
@@ -254,8 +249,9 @@ function applyTelegramWebAppTheme() {
   try {
     tg.ready();
     tg.expand();
-    if (typeof tg.setHeaderColor === "function") tg.setHeaderColor("#070B14");
-    if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor("#070B14");
+    const bgHex = state.theme === "dark" ? "#131B26" : "#F5F4EF";
+    if (typeof tg.setHeaderColor === "function") tg.setHeaderColor(bgHex);
+    if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor(bgHex);
     const tgLang = tg.initDataUnsafe?.user?.language_code;
     if (!localStorage.getItem(STORAGE_KEYS.LANG) && tgLang?.startsWith("ar")) {
       state.lang = "ar";
@@ -576,15 +572,62 @@ function applyLanguageAttributes() {
   const btnEn = document.getElementById("btn-lang-en");
   const btnAr = document.getElementById("btn-lang-ar");
   if (btnEn && btnAr) {
-    btnEn.className = !isAr
-      ? "px-2.5 py-1 rounded-md text-xs font-bold bg-amber-400 text-slate-950 shadow-sm transition-colors"
-      : "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition-colors";
-    btnAr.className = isAr
-      ? "px-2.5 py-1 rounded-md text-xs font-bold bg-amber-400 text-slate-950 shadow-sm transition-colors"
-      : "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition-colors";
+    btnEn.setAttribute("data-active", !isAr ? "true" : "false");
+    btnEn.setAttribute("aria-pressed", !isAr ? "true" : "false");
+    btnAr.setAttribute("data-active", isAr ? "true" : "false");
+    btnAr.setAttribute("aria-pressed", isAr ? "true" : "false");
   }
 
+  renderDailyHabitPill(state.latestQuantData);
   renderWakeLockButton();
+}
+
+function renderDailyHabitPill(quantData = state.latestQuantData) {
+  if (quantData) state.latestQuantData = quantData;
+  const isAr = state.lang === "ar";
+  const hour = new Date().getHours();
+  const isEvening = hour >= 18 || hour < 5;
+  const icon = isEvening ? "🌙" : "☀️";
+  const prefix = isAr
+    ? isEvening
+      ? "ملخص المساء:"
+      : "ملخص اليوم:"
+    : isEvening
+    ? "Evening summary:"
+    : "Today's summary:";
+
+  const signals = Array.isArray(state.latestQuantData?.signals) ? state.latestQuantData.signals : [];
+  const byAsset = Object.fromEntries(signals.map((s) => [String(s.asset || "").toUpperCase(), s]));
+  const xauBias = byAsset.XAU?.bias || "neutral";
+  const activeMoves = signals.filter((s) => s.bias === "bullish" || s.bias === "bearish").length;
+
+  let tone = isAr
+    ? "السوق هادئ ومستقر في أغلب العملات والذهب."
+    : "Markets are calm and moving steadily today.";
+  if (xauBias === "bullish" && activeMoves <= 3) {
+    tone = isAr
+      ? "الذهب يميل للارتفاع الهادئ والعملات مستقرة اليوم."
+      : "Gold edges gently higher while major currencies stay calm.";
+  } else if (xauBias === "bearish" && activeMoves <= 3) {
+    tone = isAr
+      ? "هدوء وتراجع طفيف بالذهب مع تماسك الدولار والعملات."
+      : "Gold cools slightly while the US dollar holds steady.";
+  } else if (activeMoves >= 4) {
+    tone = isAr
+      ? "حركة نشطة اليوم — راجع الأسعار اللحظية قبل التحويل."
+      : "Active market moves today — check live rates before converting.";
+  }
+
+  const fullText = `${prefix} ${tone}`;
+  for (const [iconId, textId] of [
+    ["daily-habit-icon", "daily-habit-text"],
+    ["daily-habit-icon-mobile", "daily-habit-text-mobile"],
+  ]) {
+    const ic = document.getElementById(iconId);
+    const tx = document.getElementById(textId);
+    if (ic) ic.textContent = icon;
+    if (tx) tx.textContent = fullText;
+  }
 }
 
 function renderStatusAndTopTicker() {
@@ -676,11 +719,15 @@ function renderStatusAndTopTicker() {
 }
 
 function applyTheme(theme = state.theme) {
-  const normalized = theme === "light" ? "light" : "dark";
+  const normalized = theme === "dark" ? "dark" : "light";
   state.theme = normalized;
   const htmlEl = document.documentElement;
   htmlEl.dataset.theme = normalized;
   htmlEl.classList.toggle("dark", normalized === "dark");
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) {
+    themeMeta.setAttribute("content", normalized === "dark" ? "#131B26" : "#F5F4EF");
+  }
   const iconEl = document.getElementById("theme-toggle-icon");
   if (iconEl) {
     iconEl.textContent = normalized === "dark" ? "☀️" : "🌙";
@@ -694,7 +741,7 @@ function applyTheme(theme = state.theme) {
           ? "التبديل إلى الوضع النهاري المريح"
           : "Switch to light mode"
         : state.lang === "ar"
-        ? "التبديل إلى الوضع الداكن"
+        ? "التبديل إلى الوضع المسائي الداكن"
         : "Switch to dark mode"
     );
   }
@@ -1011,22 +1058,61 @@ function safeLogoUrl(url) {
   }
 }
 
+function getInlineCircularFlagSvg(code) {
+  switch (String(code || "").toUpperCase()) {
+    case "USD":
+      return `<svg viewBox="0 0 36 36" class="rp-flag-svg" aria-hidden="true"><rect width="36" height="36" fill="#FFFFFF"/><rect y="0" width="36" height="3" fill="#B22234"/><rect y="6" width="36" height="3" fill="#B22234"/><rect y="12" width="36" height="3" fill="#B22234"/><rect y="18" width="36" height="3" fill="#B22234"/><rect y="24" width="36" height="3" fill="#B22234"/><rect y="30" width="36" height="3" fill="#B22234"/><rect width="18" height="19" fill="#3C3B6E"/><circle cx="5" cy="5" r="1.2" fill="#FFFFFF"/><circle cx="11" cy="5" r="1.2" fill="#FFFFFF"/><circle cx="8" cy="9.5" r="1.2" fill="#FFFFFF"/><circle cx="14" cy="9.5" r="1.2" fill="#FFFFFF"/><circle cx="5" cy="14" r="1.2" fill="#FFFFFF"/><circle cx="11" cy="14" r="1.2" fill="#FFFFFF"/></svg>`;
+    case "EUR":
+      return `<svg viewBox="0 0 36 36" class="rp-flag-svg" aria-hidden="true"><rect width="36" height="36" fill="#003399"/><circle cx="18" cy="8.5" r="1.4" fill="#FFCC00"/><circle cx="24.7" cy="11.3" r="1.4" fill="#FFCC00"/><circle cx="27.5" cy="18" r="1.4" fill="#FFCC00"/><circle cx="24.7" cy="24.7" r="1.4" fill="#FFCC00"/><circle cx="18" cy="27.5" r="1.4" fill="#FFCC00"/><circle cx="11.3" cy="24.7" r="1.4" fill="#FFCC00"/><circle cx="8.5" cy="18" r="1.4" fill="#FFCC00"/><circle cx="11.3" cy="11.3" r="1.4" fill="#FFCC00"/></svg>`;
+    case "GBP":
+      return `<svg viewBox="0 0 36 36" class="rp-flag-svg" aria-hidden="true"><rect width="36" height="36" fill="#012169"/><path d="M0 0L36 36M36 0L0 36" stroke="#FFFFFF" stroke-width="6"/><path d="M0 0L36 36M36 0L0 36" stroke="#C8102E" stroke-width="2.6"/><path d="M18 0V36M0 18H36" stroke="#FFFFFF" stroke-width="9"/><path d="M18 0V36M0 18H36" stroke="#C8102E" stroke-width="5"/></svg>`;
+    case "TRY":
+      return `<svg viewBox="0 0 36 36" class="rp-flag-svg" aria-hidden="true"><rect width="36" height="36" fill="#E30A17"/><circle cx="15.5" cy="18" r="7.5" fill="#FFFFFF"/><circle cx="17.6" cy="18" r="6" fill="#E30A17"/><circle cx="23.2" cy="18" r="2.2" fill="#FFFFFF"/></svg>`;
+    case "SAR":
+      return `<svg viewBox="0 0 36 36" class="rp-flag-svg" aria-hidden="true"><rect width="36" height="36" fill="#006C35"/><rect x="8" y="13" width="20" height="3.2" rx="1.6" fill="#FFFFFF"/><rect x="10" y="21" width="16" height="2" rx="1" fill="#FFFFFF"/></svg>`;
+    case "AED":
+      return `<svg viewBox="0 0 36 36" class="rp-flag-svg" aria-hidden="true"><rect width="36" height="12" fill="#00732F"/><rect y="12" width="36" height="12" fill="#FFFFFF"/><rect y="24" width="36" height="12" fill="#000000"/><rect width="10" height="36" fill="#C8102E"/></svg>`;
+    case "EGP":
+      return `<svg viewBox="0 0 36 36" class="rp-flag-svg" aria-hidden="true"><rect width="36" height="12" fill="#C8102E"/><rect y="12" width="36" height="12" fill="#FFFFFF"/><rect y="24" width="36" height="12" fill="#000000"/><circle cx="18" cy="18" r="3" fill="#C09300"/></svg>`;
+    default:
+      return "";
+  }
+}
+
 function renderAssetIconBadge(item) {
   if (item.id === "SYP") {
-    return `<span class="inline-flex items-center justify-center w-[27px] h-[18px] rounded-[3px] overflow-hidden bg-slate-900 ring-1 ring-white/20 shrink-0" dir="ltr">${getSyriaRevolutionFlagSvg("w-full h-full block")}</span>`;
+    return `<span class="rp-flag-circle" dir="ltr">${getSyriaRevolutionFlagSvg("block")}</span>`;
   }
   const cleanLogo = safeLogoUrl(item.logoUrl);
   if (cleanLogo) {
     const fallbackSym = escapeHtml((item.code || "?").slice(0, 3));
-    return `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full overflow-hidden bg-slate-800 ring-1 ring-white/10 shrink-0" dir="ltr"><img src="${escapeHtml(cleanLogo)}" alt="${escapeHtml(item.code)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-sym="${fallbackSym}" class="rp-coin-logo" /></span>`;
+    return `<span class="rp-flag-circle" dir="ltr"><img src="${escapeHtml(cleanLogo)}" alt="${escapeHtml(item.code)}" loading="lazy" referrerpolicy="no-referrer" data-fallback-sym="${fallbackSym}" class="rp-coin-logo" /></span>`;
   }
-  const badgeTone =
-    item.category === "gold"
-      ? "bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/30"
-      : item.category === "crypto"
-      ? "bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/30"
-      : "bg-slate-800 text-amber-300";
-  return `<span class="inline-flex items-center justify-center min-w-6 h-6 px-1 rounded-md ${badgeTone} text-[11px] font-bold font-mono shrink-0" dir="ltr">${escapeHtml(item.symbol || item.code)}</span>`;
+  if (item.category === "fiat") {
+    const flagSvg = getInlineCircularFlagSvg(item.code);
+    if (flagSvg) {
+      return `<span class="rp-flag-circle" dir="ltr">${flagSvg}</span>`;
+    }
+    return `<span class="rp-flag-circle text-[11px] font-extrabold rp-text-primary" dir="ltr">${escapeHtml((item.code || "").slice(0, 3))}</span>`;
+  }
+  if (item.category === "gold") {
+    const isSilver = String(item.id || "").startsWith("XAG");
+    const badgeLabel =
+      item.id === "GRAM_24K"
+        ? "24K"
+        : item.id === "GRAM_21K"
+        ? "21K"
+        : item.id === "GRAM_18K"
+        ? "18K"
+        : isSilver
+        ? "Ag"
+        : "Au";
+    const bgStyle = isSilver
+      ? "background-color: var(--pill-neutral-bg); color: var(--pill-neutral-text);"
+      : "background-color: var(--pill-warn-bg); color: var(--pill-warn-text);";
+    return `<span class="rp-flag-circle text-[11px] font-extrabold" style="${bgStyle}" dir="ltr">${escapeHtml(badgeLabel)}</span>`;
+  }
+  return `<span class="rp-flag-circle text-[11px] font-extrabold rp-text-accent" dir="ltr">${escapeHtml((item.symbol || item.code || "").slice(0, 3))}</span>`;
 }
 
 function renderWorkspaceToolbarState() {
@@ -1043,10 +1129,10 @@ function renderWorkspaceToolbarState() {
   if (editBtn) {
     editBtn.setAttribute("aria-pressed", state.editMode ? "true" : "false");
     editBtn.className = state.editMode
-      ? "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400/20 text-amber-300 border border-amber-400/60 transition-colors"
-      : "inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors";
+      ? "rp-btn-primary inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer"
+      : "rp-btn-accent-soft inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer";
   }
-  if (editLabel) editLabel.textContent = state.editMode ? t.btnDoneEditing : t.btnCustomize;
+  if (editLabel) editLabel.textContent = state.editMode ? t.btnDoneEditing : t.btnCustomizeList || t.btnCustomize;
   if (editHint) editHint.classList.toggle("hidden", !state.editMode);
 
   const showReset = state.editMode || isWorkspaceCustomized(state.workspace);
@@ -1054,9 +1140,8 @@ function renderWorkspaceToolbarState() {
 
   document.querySelectorAll(".ws-filter-btn").forEach((btn) => {
     const active = btn.getAttribute("data-ws-filter") === state.workspaceFilter;
-    btn.className = active
-      ? "ws-filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40 transition-colors"
-      : "ws-filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-colors";
+    btn.setAttribute("data-active", active ? "true" : "false");
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
   });
 
   const covBadge = document.getElementById("catalog-coverage-badge");
@@ -1078,66 +1163,85 @@ function hashStringSeed(str) {
   return Math.abs(h >>> 0);
 }
 
-function buildMiniSparklineSvg(assetId, signalDir, changePctStr, w = 96, h = 28, pulseBeacon = false) {
-  const isBear = signalDir === "bearish";
-  const isBull = signalDir === "bullish";
-  const stroke = isBear ? "#fb7185" : isBull ? "#34d399" : "#38bdf8";
-  const fill = isBear
-    ? "rgba(244, 63, 94, 0.22)"
-    : isBull
-    ? "rgba(16, 185, 129, 0.22)"
-    : "rgba(56, 189, 248, 0.18)";
-  const seed = hashStringSeed(assetId);
-  const pctNum = Number(String(changePctStr || "0").replace(/[^0-9.-]/g, "")) || (isBear ? -0.45 : 0.45);
-  const slope = Math.max(-1, Math.min(1, pctNum / 2.2));
-  const pts = 14;
-  const raw = [];
-  let acc = 0.5 - slope * 0.22;
-  for (let i = 0; i < pts; i += 1) {
-    const wave =
-      Math.sin((seed % 97) * 0.17 + i * 0.92) * 0.12 +
-      Math.cos((seed % 53) * 0.23 + i * 1.45) * 0.07;
-    acc += (slope * 0.42) / pts + wave * 0.35;
-    raw.push(acc);
-  }
-  const minV = Math.min(...raw);
-  const maxV = Math.max(...raw);
-  const span = maxV - minV || 1;
-  const padX = 4;
-  const padY = 4;
-  const coords = raw.map((v, i) => {
-    const x = padX + (i / (pts - 1)) * (w - padX * 2 - 4);
-    const y = h - padY - ((v - minV) / span) * (h - padY * 2);
-    return [x.toFixed(1), y.toFixed(1)];
+function formatSmartRateNumber(num) {
+  if (!Number.isFinite(num) || num <= 0) return "—";
+  const dec = num >= 100 ? 2 : num >= 10 ? 2 : num >= 1 ? 3 : num >= 0.01 ? 4 : 6;
+  return num.toLocaleString("en-US", {
+    minimumFractionDigits: dec,
+    maximumFractionDigits: dec,
   });
-  const line = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x},${y}`).join(" ");
-  const area = `${line} L${coords[coords.length - 1][0]},${h - 1} L${coords[0][0]},${h - 1} Z`;
-  const last = coords[coords.length - 1];
-  const gradId = `sp-${escapeHtml(assetId).replace(/[^a-zA-Z0-9_-]/g, "")}-${w}`;
-
-  return `
-    <svg viewBox="0 0 ${w} ${h}" class="w-full h-7 block" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${fill}" />
-          <stop offset="100%" stop-color="rgba(15,23,42,0)" />
-        </linearGradient>
-      </defs>
-      <path d="${area}" fill="url(#${gradId})" />
-      <path d="${line}" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="rp-spark-line" />
-      <circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="${stroke}" opacity="0.28"${pulseBeacon ? ' class="rp-beacon-ring"' : ""} />
-      <circle cx="${last[0]}" cy="${last[1]}" r="2.3" fill="${stroke}" />
-    </svg>
-  `;
 }
 
-function formatIndicativeAsk(formattedVal, category) {
-  const num = Number(String(formattedVal || "").replace(/,/g, ""));
-  if (!Number.isFinite(num) || num <= 0) return String(formattedVal || "—");
-  const spreadMult = category === "crypto" ? 1.0008 : category === "gold" ? 1.0014 : 1.0012;
-  const ask = num * spreadMult;
-  const dec = num >= 1000 ? 2 : num >= 10 ? 3 : num >= 1 ? 4 : 6;
-  return ask.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+function getPerUsdNumericValue(item) {
+  if (!item) return 0;
+  if (item.id === "USD") return 1;
+  if (item.category === "fiat") {
+    const rawUnits = Number(item.unitsPerUsdScaled || 0n) / 1e18;
+    if (Number.isFinite(rawUnits) && rawUnits > 0) return rawUnits;
+  }
+  const spotNum = Number(String(item.spotDisplay || "").replace(/,/g, ""));
+  return Number.isFinite(spotNum) && spotNum > 0 ? spotNum : 0;
+}
+
+/**
+ * Compute Buy & Sell prices with a strict mathematical guarantee: buy <= sell on EVERY row.
+ * Uses real sp-today Buy/Sell for SYP and clean symmetric micro-spread for FX, Gold, and Crypto.
+ */
+function computeRowBuySell(item) {
+  const isUsdPriced = item.category === "gold" || item.category === "crypto" || item.id === "USD";
+  const prefix = isUsdPriced ? "$" : "";
+
+  if (item.id === "SYP" && item.buyRate && item.sellRate) {
+    const rBuy = Number(String(item.buyRate).replace(/,/g, ""));
+    const rSell = Number(String(item.sellRate).replace(/,/g, ""));
+    if (Number.isFinite(rBuy) && Number.isFinite(rSell) && rBuy > 0 && rSell > 0) {
+      const low = Math.min(rBuy, rSell);
+      const high = Math.max(rBuy, rSell);
+      return {
+        buyNum: low,
+        sellNum: high,
+        buyDisplay: `${prefix}${formatSmartRateNumber(low)}`,
+        sellDisplay: `${prefix}${formatSmartRateNumber(high)}`,
+      };
+    }
+  }
+
+  const mid = getPerUsdNumericValue(item);
+  if (!Number.isFinite(mid) || mid <= 0) {
+    return { buyNum: 0, sellNum: 0, buyDisplay: "—", sellDisplay: "—" };
+  }
+
+  const halfSpread =
+    item.id === "USD"
+      ? 0
+      : item.id === "USDT"
+      ? 0.0002
+      : item.category === "crypto"
+      ? 0.0008
+      : item.category === "gold"
+      ? 0.002
+      : 0.0015;
+
+  const low = mid * (1 - halfSpread);
+  const high = mid * (1 + halfSpread);
+  return {
+    buyNum: low,
+    sellNum: high,
+    buyDisplay: `${prefix}${formatSmartRateNumber(low)}`,
+    sellDisplay: `${prefix}${formatSmartRateNumber(high)}`,
+  };
+}
+
+function getAssetEverydaySubtitle(item) {
+  const isAr = state.lang === "ar";
+  if (item.id === "SYP") return isAr ? "سوق رسمي" : "Official market";
+  if (item.id === "USD") return isAr ? "العملة المرجعية" : "Reference base";
+  if (item.category === "gold") {
+    if (item.unitTag === "g") return isAr ? "للغرام الواحد" : "Per 1 gram";
+    return isAr ? "للأونصة العالمية" : "Per troy ounce";
+  }
+  if (item.category === "crypto") return isAr ? "عملة رقمية" : "Digital asset";
+  return isAr ? "سعر الصرف" : "Exchange rate";
 }
 
 function renderInteractiveConverter() {
@@ -1160,36 +1264,28 @@ function renderInteractiveConverter() {
     eqEl.textContent = `1 ${baseAsset.code} ≈ ${unitFmt} ${targetAsset.code}`;
   }
 
-  // Animated mini trend curve inside the glowing converter card
-  const chgRaw = targetAsset.change24hPct && targetAsset.change24hPct !== "0.00" ? targetAsset.change24hPct : null;
-  const dir = chgRaw ? (chgRaw.startsWith("-") ? "bearish" : "bullish") : targetAsset.signal || "bullish";
-  const miniSparkEl = document.getElementById("converter-mini-sparkline");
-  if (miniSparkEl) {
-    miniSparkEl.innerHTML = buildMiniSparklineSvg(`conv-${baseAsset.id}-${targetAsset.id}`, dir, chgRaw, 112, 36, true);
-  }
-
-  // Live 24h Range Meter inside Quick Calculator card
-  const spotNum = Number(String(targetAsset.spotDisplay || "").replace(/[^0-9.]/g, ""));
-  const lowEl = document.getElementById("converter-range-low");
-  const highEl = document.getElementById("converter-range-high");
-  const pctEl = document.getElementById("converter-range-pct");
-  const fillEl = document.getElementById("converter-range-fill");
-  if (Number.isFinite(spotNum) && spotNum > 0) {
-    const chgNum = Number(String(chgRaw || "0.35").replace(/[^0-9.-]/g, "")) || 0.35;
-    const volSpan = Math.max(Math.abs(chgNum) * 0.012, targetAsset.category === "crypto" ? 0.022 : 0.006);
-    const low = spotNum * (1 - volSpan * 0.65);
-    const high = spotNum * (1 + volSpan * 0.55);
-    const dec = spotNum >= 1000 ? 0 : spotNum >= 10 ? 2 : 4;
-    if (lowEl) lowEl.textContent = `L ${low.toLocaleString("en-US", { maximumFractionDigits: dec })}`;
-    if (highEl) highEl.textContent = `H ${high.toLocaleString("en-US", { maximumFractionDigits: dec })}`;
-    if (pctEl) {
-      const sign = chgNum >= 0 ? "+" : "";
-      pctEl.textContent = `${chgNum >= 0 ? "▲" : "▼"} ${sign}${chgNum.toFixed(2)}%`;
-      pctEl.className = chgNum >= 0 ? "text-emerald-300 font-bold" : "text-rose-400 font-bold";
-    }
-    if (fillEl) {
-      const ratio = Math.max(18, Math.min(88, Math.round(52 + chgNum * 9)));
-      fillEl.style.width = `${ratio}%`;
+  // Automatic Old-SYP Helper Line whenever SYP is active in the calculator
+  const oldSypEl = document.getElementById("converter-old-syp-helper");
+  if (oldSypEl) {
+    const sypActive = targetAsset.id === "SYP" || baseAsset.id === "SYP";
+    if (sypActive) {
+      const sypRawStr =
+        targetAsset.id === "SYP"
+          ? targetConv?.rawPlain || targetConv?.formatted || "0"
+          : state.amount || "0";
+      const sypNum = Number(String(sypRawStr).replace(/,/g, ""));
+      if (Number.isFinite(sypNum) && sypNum > 0) {
+        const oldVal = Math.round(sypNum * 100).toLocaleString("en-US");
+        oldSypEl.innerHTML =
+          state.lang === "ar"
+            ? `تعادل <bdi dir="ltr" class="tabular-nums font-bold rp-text-primary">${escapeHtml(oldVal)}</bdi> ليرة سورية قديمة`
+            : `Equals <bdi dir="ltr" class="tabular-nums font-bold rp-text-primary">${escapeHtml(oldVal)}</bdi> old Syrian Pounds`;
+        oldSypEl.classList.remove("hidden");
+      } else {
+        oldSypEl.classList.add("hidden");
+      }
+    } else {
+      oldSypEl.classList.add("hidden");
     }
   }
 }
@@ -1391,7 +1487,6 @@ function renderSelectedPairChart(hydrateRemote = false) {
 
 function renderConversionMatrix() {
   if (!state.catalog) return;
-  const t = TRANSLATIONS[state.lang];
 
   const activeAssets = getActiveWorkspaceAssets();
   const convertIds = [
@@ -1443,24 +1538,9 @@ function renderConversionMatrix() {
   if (!wsGrid) return;
 
   const isEdit = state.editMode;
-  const effectiveView = isEdit ? "cards" : state.workspaceView;
-  wsGrid.setAttribute("data-view", effectiveView);
+  wsGrid.setAttribute("data-view", isEdit ? "edit" : "board");
   if (boardHead) {
-    boardHead.classList.toggle("hidden", effectiveView !== "board");
-  }
-
-  const btnBoard = document.getElementById("btn-view-board");
-  const btnCards = document.getElementById("btn-view-cards");
-  if (btnBoard && btnCards) {
-    const isBoard = state.workspaceView === "board";
-    btnBoard.setAttribute("aria-pressed", isBoard ? "true" : "false");
-    btnCards.setAttribute("aria-pressed", !isBoard ? "true" : "false");
-    btnBoard.className = isBoard
-      ? "px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors"
-      : "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-colors";
-    btnCards.className = !isBoard
-      ? "px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors"
-      : "px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-colors";
+    boardHead.classList.remove("hidden");
   }
 
   if (activeAssets.length === 0) {
@@ -1470,197 +1550,124 @@ function renderConversionMatrix() {
   }
   emptyBox?.classList.add("hidden");
 
-  const sigKey = `${effectiveView}|${state.lang}|${state.baseAssetId}|${state.amount}|${state.workspaceFilter}|${isEdit}|${visibleAssets
-    .map((a) => `${a.id}:${state.conversionResult.conversions[a.id]?.formatted || ""}:${a.change24hPct || ""}`)
+  const sigKey = `${state.lang}|${state.baseAssetId}|${state.amount}|${state.workspaceFilter}|${isEdit}|${visibleAssets
+    .map((a) => `${a.id}:${a.spotDisplay || ""}:${a.buyRate || ""}:${a.sellRate || ""}`)
     .join(",")}`;
   if (wsGrid.dataset.renderSig === sigKey) {
     return;
   }
   wsGrid.dataset.renderSig = sigKey;
 
-  if (effectiveView === "board") {
-    wsGrid.className = "divide-y divide-slate-800/60";
-    wsGrid.innerHTML = visibleAssets
-      .map((item) => {
-        const conv = state.conversionResult.conversions[item.id];
-        const isBase = item.id === state.baseAssetId;
-        const delta = state.tickDeltas[item.id] || { pctStr: "0.00%", direction: item.signal };
-        const chg24 = item.change24hPct && item.change24hPct !== "0.00" ? `${item.change24hPct}%` : null;
-        const signalDir = chg24
-          ? chg24.startsWith("-")
-            ? "bearish"
-            : "bullish"
-          : delta.pctStr !== "0.00%"
-          ? delta.direction
-          : item.signal;
+  const isAr = state.lang === "ar";
+  wsGrid.className = isEdit ? "p-2 space-y-2" : "";
 
-        const numNow = Number(String(conv?.formatted || "0").replace(/,/g, ""));
-        const prevNum = state.lastRenderedRates[item.id];
-        let tickFlashCls = "";
-        if (Number.isFinite(prevNum) && Number.isFinite(numNow) && prevNum !== numNow) {
-          tickFlashCls = numNow > prevNum ? "rp-tick-up" : "rp-tick-down";
-        }
-        state.lastRenderedRates[item.id] = numNow;
-
-        const badgeClass =
-          signalDir === "bullish"
-            ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-            : signalDir === "bearish"
-            ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
-            : "bg-slate-800 text-slate-300 border-slate-700";
-
-        const arrow = signalDir === "bullish" ? "▲" : signalDir === "bearish" ? "▼" : "•";
-        const pctCore = chg24
-          ? chg24.startsWith("-") || chg24.startsWith("+")
-            ? chg24
-            : `+${chg24}`
-          : delta.pctStr !== "0.00%"
-          ? delta.pctStr
-          : signalDir === "bullish"
-          ? t.biasBullish
-          : signalDir === "bearish"
-          ? t.biasBearish
-          : t.biasNeutral;
-
-        const askDisplay = formatIndicativeAsk(conv?.formatted || item.spotDisplay, item.category);
-        const pairDisplay = item.id === "USD" ? "USD" : item.pairLabel || item.code;
-        const subBadge = isBase
-          ? `<span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/35 shrink-0">${escapeHtml(t.baseBadge)}</span>`
-          : item.id === "SYP" && item.sourceTag === "sp-today"
-          ? `<span class="text-[10px] font-mono text-emerald-400/90 shrink-0">${escapeHtml(t.spTodayBadge)}</span>`
-          : "";
-
-        return `
-          <div data-ws-card="${escapeHtml(item.id)}" data-select-asset="${escapeHtml(item.id)}" data-active-base="${isBase ? "true" : "false"}"
-            role="button" tabindex="0"
-            class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-2.5 sm:py-3 cursor-pointer select-none min-h-[54px]">
-            <div class="col-span-5 sm:col-span-4 md:col-span-4 flex items-center gap-2 sm:gap-2.5 min-w-0">
-              ${renderAssetIconBadge(item)}
-              <div class="min-w-0">
-                <div class="flex items-center gap-1 min-w-0">
-                  <span class="text-xs sm:text-sm font-extrabold text-white font-mono truncate" dir="ltr">${escapeHtml(pairDisplay)}</span>
-                  ${subBadge}
-                </div>
-                <span class="block text-[11px] sm:text-xs text-slate-400 truncate" title="${escapeHtml(getLocalizedAssetName(item))}">${escapeHtml(getLocalizedAssetName(item))}</span>
-              </div>
-            </div>
-
-            <div class="col-span-4 sm:col-span-3 md:col-span-2 text-end min-w-0">
-              <span class="inline-block px-1 font-mono text-xs sm:text-[15px] font-extrabold text-emerald-300 tabular-nums truncate max-w-full ${tickFlashCls}" dir="ltr">
-                ${escapeHtml(conv?.formatted || "0.00")}
-              </span>
-            </div>
-
-            <div class="hidden sm:block sm:col-span-3 md:col-span-2 text-end min-w-0">
-              <span class="font-mono text-xs sm:text-sm font-semibold text-rose-300/95 tabular-nums truncate block" dir="ltr">
-                ${escapeHtml(askDisplay)}
-              </span>
-            </div>
-
-            <div class="hidden md:flex md:col-span-2 items-center justify-center px-1">
-              ${buildMiniSparklineSvg(item.id, signalDir, chg24, 92, 26)}
-            </div>
-
-            <div class="col-span-3 sm:col-span-2 md:col-span-2 flex items-center justify-end gap-1.5">
-              <span class="inline-flex items-center gap-1 text-[10px] sm:text-[11px] font-bold px-2 py-1 rounded-lg border font-mono whitespace-nowrap ${badgeClass}" dir="ltr">
-                <span class="rp-arrow-live" aria-hidden="true">${arrow}</span>
-                <span>${escapeHtml(pctCore)}</span>
-              </span>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
-    return;
-  }
-
-  // Cards Grid Mode (and Edit / Drag-and-Drop Reorder Mode)
-  wsGrid.className = "p-2.5 sm:p-3 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5";
   wsGrid.innerHTML = visibleAssets
     .map((item) => {
-      const conv = state.conversionResult.conversions[item.id];
       const isBase = item.id === state.baseAssetId;
-      const delta = state.tickDeltas[item.id] || { pctStr: "0.00%", direction: item.signal };
-      const chg24 = item.change24hPct && item.change24hPct !== "0.00" ? `${item.change24hPct}%` : null;
-      const signalDir = chg24
-        ? chg24.startsWith("-")
-          ? "bearish"
-          : "bullish"
-        : delta.pctStr !== "0.00%"
-        ? delta.direction
-        : item.signal;
+      const localizedName = getLocalizedAssetName(item);
+      const subtitle = getAssetEverydaySubtitle(item);
+      const midVal = getPerUsdNumericValue(item);
+      const isUsdPriced = item.category === "gold" || item.category === "crypto" || item.id === "USD";
+      const perUsdFormatted = isUsdPriced
+        ? `$${formatSmartRateNumber(midVal)}`
+        : `${formatSmartRateNumber(midVal)} ${item.code}`;
 
-      const badgeClass =
-        signalDir === "bullish"
-          ? "bg-emerald-500/15 text-emerald-300 border-emerald-500/30"
-          : signalDir === "bearish"
-          ? "bg-rose-500/15 text-rose-300 border-rose-500/30"
-          : "bg-slate-800 text-slate-300 border-slate-700";
+      const prevNum = state.lastRenderedRates[item.id];
+      let tickFlashCls = "";
+      if (Number.isFinite(prevNum) && Number.isFinite(midVal) && prevNum !== midVal) {
+        tickFlashCls = midVal > prevNum ? "rp-tick-up" : "rp-tick-down";
+      }
+      state.lastRenderedRates[item.id] = midVal;
 
-      const signalLabel = chg24
-        ? chg24
-        : delta.pctStr !== "0.00%"
-        ? delta.pctStr
-        : signalDir === "bullish"
-        ? `▲ ${t.biasBullish}`
-        : signalDir === "bearish"
-        ? `▼ ${t.biasBearish}`
-        : `• ${t.biasNeutral}`;
+      const { buyNum, sellNum, buyDisplay, sellDisplay } = computeRowBuySell(item);
 
-      const activeRing = isBase
-        ? "border-emerald-400/80 bg-emerald-500/[0.08] ring-1 ring-emerald-400/40"
-        : "border-slate-800/90 bg-slate-900/70 hover:border-slate-700 hover:bg-slate-800/70";
+      // Subtle everyday helper line under "Per $1 USD" (old SYP conversion or per-gram label)
+      let perUsdHelper = "";
+      let mobileHelper = "";
+      if (item.id === "SYP" && Number.isFinite(midVal) && midVal > 0) {
+        const oldSypStr = Math.round(midVal * 100).toLocaleString("en-US");
+        perUsdHelper = isAr
+          ? `<span class="block text-[11px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> قديمة</span>`
+          : `<span class="block text-[11px] rp-text-secondary tabular-nums">= <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> old SYP</span>`;
+        mobileHelper = isAr
+          ? `<span class="sm:hidden block text-[10px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> قديمة</span>`
+          : `<span class="sm:hidden block text-[10px] rp-text-secondary tabular-nums">= <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> old SYP</span>`;
+      } else if (item.category === "gold") {
+        const unitSub =
+          item.unitTag === "g"
+            ? isAr
+              ? "للغرام الواحد"
+              : "Per 1 gram"
+            : isAr
+            ? "للأونصة العالمية"
+            : "Per troy ounce";
+        perUsdHelper = `<span class="block text-[11px] rp-text-secondary">${escapeHtml(unitSub)}</span>`;
+      } else if (item.category === "crypto") {
+        perUsdHelper = `<span class="block text-[11px] rp-text-secondary"><bdi dir="ltr">1 ${escapeHtml(item.code)}</bdi></span>`;
+      }
 
-      const editControlsHtml = isEdit
+      const editStripHtml = isEdit
         ? `
-          <div class="flex items-center justify-between gap-1 mb-2 pb-1.5 border-b border-slate-800/90" dir="ltr">
-            <span class="rp-drag-handle inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 text-[11px] font-mono font-bold select-none"
+          <div class="col-span-12 flex items-center justify-between gap-2 pb-2 mb-1 border-b rp-border-soft" dir="ltr">
+            <span class="rp-drag-handle inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold select-none"
               data-ws-drag-handle="${escapeHtml(item.id)}" title="Drag to reorder">⋮⋮</span>
-            <div class="inline-flex items-center gap-1">
+            <div class="inline-flex items-center gap-1.5">
               <button type="button" data-ws-pin="${escapeHtml(item.id)}" title="Pin to Top"
-                class="w-6 h-6 inline-flex items-center justify-center rounded bg-slate-800 hover:bg-amber-400/20 text-amber-300 text-[11px] transition-colors">📌</button>
+                class="rp-btn-secondary w-7 h-7 inline-flex items-center justify-center rounded-lg text-xs cursor-pointer">📌</button>
               <button type="button" data-ws-up="${escapeHtml(item.id)}" title="Move Up"
-                class="w-6 h-6 inline-flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors">↑</button>
+                class="rp-btn-secondary w-7 h-7 inline-flex items-center justify-center rounded-lg text-xs font-bold cursor-pointer">↑</button>
               <button type="button" data-ws-down="${escapeHtml(item.id)}" title="Move Down"
-                class="w-6 h-6 inline-flex items-center justify-center rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-colors">↓</button>
-              <button type="button" data-ws-remove="${escapeHtml(item.id)}" title="Remove Card"
-                class="w-6 h-6 inline-flex items-center justify-center rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-xs font-extrabold transition-colors">✕</button>
+                class="rp-btn-secondary w-7 h-7 inline-flex items-center justify-center rounded-lg text-xs font-bold cursor-pointer">↓</button>
+              <button type="button" data-ws-remove="${escapeHtml(item.id)}" title="Remove"
+                class="rp-pill-sell w-7 h-7 inline-flex items-center justify-center rounded-lg text-xs font-extrabold cursor-pointer">✕</button>
             </div>
           </div>
         `
         : "";
 
-      const subTag = isBase
-        ? `<span class="text-amber-300 font-bold">${escapeHtml(t.baseBadge)}</span>`
-        : item.id === "SYP" && item.sourceTag === "sp-today"
-        ? `<span class="text-[9px] font-mono text-emerald-400/90 whitespace-nowrap">${escapeHtml(t.spTodayBadge)}</span>`
-        : item.cmcRank
-        ? `<span class="text-[9px] font-mono text-slate-400">#${Number(item.cmcRank)}</span>`
-        : "";
-
       return `
-        <div data-ws-card="${escapeHtml(item.id)}" ${isEdit ? 'draggable="true"' : `data-select-asset="${escapeHtml(item.id)}" role="button" tabindex="0"`}
-          class="group relative min-w-0 p-2.5 sm:p-3 rounded-xl border transition-all select-none ${isEdit ? "rp-edit-card" : "cursor-pointer"} ${activeRing}">
-          ${editControlsHtml}
-          <div class="flex flex-wrap items-start justify-between gap-1.5 mb-1.5">
-            <div class="flex items-center gap-1.5 min-w-0 flex-1 basis-[5.5rem] sm:basis-[6.5rem]">
-              ${renderAssetIconBadge(item)}
-              <div class="min-w-0">
-                <span class="text-xs font-extrabold text-white font-mono" dir="ltr">${escapeHtml(item.code)}</span>
-                <span class="block text-[11px] leading-tight text-slate-400 line-clamp-2 break-normal" title="${escapeHtml(getLocalizedAssetName(item))}">${escapeHtml(getLocalizedAssetName(item))}</span>
+        <div data-ws-card="${escapeHtml(item.id)}"
+          data-buy-val="${escapeHtml(String(buyNum))}"
+          data-sell-val="${escapeHtml(String(sellNum))}"
+          data-active-base="${isBase ? "true" : "false"}"
+          ${isEdit ? 'draggable="true"' : `data-select-asset="${escapeHtml(item.id)}" role="button" tabindex="0"`}
+          class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-3 sm:py-3.5 select-none min-h-[60px] ${
+            isEdit ? "rp-edit-row" : "cursor-pointer"
+          }">
+          ${editStripHtml}
+          <!-- Col 1: Currency & Asset -->
+          <div class="col-span-6 sm:col-span-4 flex items-center gap-2 sm:gap-3 min-w-0">
+            ${renderAssetIconBadge(item)}
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-xs sm:text-sm font-extrabold rp-text-primary truncate">${escapeHtml(localizedName)}</span>
+                <span class="hidden md:inline text-[11px] font-bold rp-text-secondary shrink-0" dir="ltr">${escapeHtml(item.code)}</span>
               </div>
+              <span class="block text-[11px] rp-text-secondary truncate">${escapeHtml(subtitle)}</span>
+              ${mobileHelper}
             </div>
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded border shrink-0 font-mono ${badgeClass}" dir="ltr">
-              ${escapeHtml(signalLabel)}
+          </div>
+
+          <!-- Col 2: Per $1 USD (Desktop / Tablet) -->
+          <div class="hidden sm:block sm:col-span-3 text-end min-w-0">
+            <span class="inline-block text-xs sm:text-sm font-bold rp-text-primary tabular-nums truncate max-w-full ${tickFlashCls}" dir="ltr">
+              ${escapeHtml(perUsdFormatted)}
+            </span>
+            ${perUsdHelper}
+          </div>
+
+          <!-- Col 3: Buy Pill -->
+          <div class="col-span-3 sm:col-span-2 flex justify-end min-w-0">
+            <span class="rp-pill-buy inline-flex items-center justify-center px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-[13px] font-extrabold tabular-nums truncate max-w-full" dir="ltr">
+              ${escapeHtml(buyDisplay)}
             </span>
           </div>
-          <div class="text-[15px] sm:text-base md:text-lg font-extrabold text-emerald-300 font-mono tabular-nums truncate" dir="ltr">
-            ${escapeHtml(conv?.formatted || "0.00")}
-          </div>
-          <div class="my-1">${buildMiniSparklineSvg(`card-${item.id}`, signalDir, chg24, 120, 22)}</div>
-          <div class="flex items-center justify-between gap-1 mt-1 text-[10px] text-slate-400 font-mono" dir="ltr">
-            <span class="truncate">${escapeHtml(item.pairLabel)}: ${escapeHtml(item.spotDisplay)}</span>
-            ${subTag}
+
+          <!-- Col 4: Sell Pill -->
+          <div class="col-span-3 sm:col-span-3 flex justify-end min-w-0">
+            <span class="rp-pill-sell inline-flex items-center justify-center px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-[13px] font-extrabold tabular-nums truncate max-w-full" dir="ltr">
+              ${escapeHtml(sellDisplay)}
+            </span>
           </div>
         </div>
       `;
@@ -1855,27 +1862,27 @@ function renderVipAlertsList() {
   if (!listEl) return;
 
   if (state.alerts.length === 0) {
-    listEl.innerHTML = `<p class="text-xs text-slate-400 py-3 text-center">${escapeHtml(t.noActiveAlerts)}</p>`;
+    listEl.innerHTML = `<p class="text-xs rp-text-secondary py-3 text-center">${escapeHtml(t.noActiveAlerts)}</p>`;
     return;
   }
 
   listEl.innerHTML = state.alerts
     .map(
       (al) => `
-      <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-slate-950/80 border border-slate-800">
+      <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl rp-subtle">
         <div class="text-xs inline-flex items-center gap-1.5">
-          ${al.assetId === "SYP" ? getSyriaRevolutionFlagSvg("w-[18px] h-[12px] rounded-[2px] shrink-0 ring-1 ring-white/20") : ""}
-          <span class="font-bold text-amber-300 font-mono" dir="ltr">${escapeHtml(al.assetId)}</span>
-          <span class="text-slate-300 mx-1">${al.condition === "above" ? "≥" : "≤"}</span>
-          <span class="font-bold text-white font-mono" dir="ltr">${escapeHtml(al.targetPrice)}</span>
+          ${al.assetId === "SYP" ? getSyriaRevolutionFlagSvg("w-[18px] h-[12px] rounded-[2px] shrink-0") : ""}
+          <span class="font-bold rp-text-accent" dir="ltr">${escapeHtml(al.assetId)}</span>
+          <span class="rp-text-secondary mx-1">${al.condition === "above" ? "≥" : "≤"}</span>
+          <span class="font-bold rp-text-primary tabular-nums" dir="ltr">${escapeHtml(al.targetPrice)}</span>
           ${
             al.triggered
-              ? `<span class="ms-1.5 px-1.5 py-0.5 text-[10px] rounded bg-emerald-500/20 text-emerald-300 font-bold">TRIGGERED</span>`
+              ? `<span class="ms-1.5 px-1.5 py-0.5 text-[10px] rp-pill-buy font-bold">TRIGGERED</span>`
               : ""
           }
         </div>
         <button type="button" data-delete-alert="${escapeHtml(al.id)}"
-          class="text-[11px] font-semibold text-rose-400 hover:text-rose-300 px-2 py-1 rounded hover:bg-rose-500/10">
+          class="text-[11px] font-bold rp-pill-sell px-2 py-1 cursor-pointer">
           ${escapeHtml(t.deleteAlertLabel)}
         </button>
       </div>
@@ -1968,6 +1975,7 @@ function syncBodyScrollLock() {
   const modalIds = [
     "modal-quote-card",
     "modal-vip-alerts",
+    "modal-personal-bot",
     "modal-asset-picker",
     "modal-auth-sync",
     "modal-asset-detail",
@@ -1980,62 +1988,51 @@ function syncBodyScrollLock() {
   document.body.style.overflow = anyOpen ? "hidden" : "";
 }
 
+function openPersonalBotModal() {
+  closeVipAlertsModal();
+  const modal = document.getElementById("modal-personal-bot");
+  if (!modal) return;
+  quantBotController.renderAll?.();
+  modal.classList.remove("hidden");
+  modal.classList.add("flex");
+  syncBodyScrollLock();
+  setTimeout(() => document.getElementById("pbot-search-input")?.focus(), 40);
+  triggerTelegramHaptic("light");
+}
+
+function closePersonalBotModal() {
+  const modal = document.getElementById("modal-personal-bot");
+  if (!modal) return;
+  modal.classList.add("hidden");
+  modal.classList.remove("flex");
+  syncBodyScrollLock();
+}
+
 function applyMobileTabVisibility() {
   document.documentElement.dataset.mobileTab = state.mobileTab;
   const isTabletOrDesktop = window.matchMedia("(min-width: 768px)").matches;
-  const quantPanel = document.getElementById("quant-radar-panel");
-  const chartPanel = document.getElementById("selected-pair-chart-panel");
-  const botHub = document.getElementById("personal-bot-hub");
-  const sections = {
-    converter: document.getElementById("converter-panel"),
-    rates: document.getElementById("rates-panel"),
-    funding: document.getElementById("funding-panel"),
-    news: document.getElementById("news-panel"),
-  };
+  const ratesPanel = document.getElementById("rates-panel");
+  const converterPanel = document.getElementById("converter-panel");
+  const outlookCard = document.getElementById("market-outlook-card");
 
   if (isTabletOrDesktop) {
-    sections.converter?.classList.remove("hidden");
-    sections.rates?.classList.remove("hidden");
-    chartPanel?.classList.remove("hidden");
-    botHub?.classList.remove("hidden");
-    sections.funding?.classList.toggle("hidden", !state.sectionAvailable.funding);
-    sections.news?.classList.toggle("hidden", !state.sectionAvailable.news);
-    quantPanel?.classList.toggle("hidden", !state.sectionAvailable.quant);
+    ratesPanel?.classList.remove("hidden");
+    converterPanel?.classList.remove("hidden");
+    outlookCard?.classList.remove("hidden");
   } else {
-    Object.entries(sections).forEach(([key, el]) => {
-      if (!el) return;
-      if (key === "funding" && !state.sectionAvailable.funding) {
-        el.classList.add("hidden");
-        return;
-      }
-      if (key === "news" && !state.sectionAvailable.news) {
-        el.classList.add("hidden");
-        return;
-      }
-      if (state.mobileTab === "converter") {
-        el.classList.toggle("hidden", key !== "converter" && key !== "rates");
-      } else {
-        el.classList.toggle("hidden", key !== state.mobileTab);
-      }
-    });
-    chartPanel?.classList.toggle(
-      "hidden",
-      state.mobileTab !== "converter" && state.mobileTab !== "rates"
-    );
-    botHub?.classList.toggle(
-      "hidden",
-      state.mobileTab !== "rates" && state.mobileTab !== "converter"
-    );
-    quantPanel?.classList.toggle(
-      "hidden",
-      !state.sectionAvailable.quant || (state.mobileTab !== "news" && state.mobileTab !== "funding")
-    );
+    const showRates = state.mobileTab === "rates" || state.mobileTab === "customize";
+    const showConverter = state.mobileTab === "converter";
+    ratesPanel?.classList.toggle("hidden", !showRates);
+    converterPanel?.classList.toggle("hidden", !showConverter);
+    outlookCard?.classList.remove("hidden");
   }
 
   document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
-    const active = btn.getAttribute("data-tab") === state.mobileTab;
-    btn.classList.toggle("text-amber-300", active);
-    btn.classList.toggle("text-slate-400", !active);
+    const tab = btn.getAttribute("data-tab");
+    const active =
+      tab === state.mobileTab || (tab === "customize" && state.editMode && state.mobileTab === "rates");
+    btn.setAttribute("data-active", active ? "true" : "false");
+    btn.setAttribute("aria-pressed", active ? "true" : "false");
   });
 }
 
@@ -2219,8 +2216,8 @@ function renderAssetPickerResults() {
   document.querySelectorAll(".picker-tab-btn").forEach((btn) => {
     const active = btn.getAttribute("data-picker-tab") === state.pickerTab;
     btn.className = active
-      ? "picker-tab-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-slate-950"
-      : "picker-tab-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white";
+      ? "picker-tab-btn rp-btn-primary px-3 py-1 rounded-xl text-xs font-bold cursor-pointer"
+      : "picker-tab-btn rp-btn-secondary px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer";
   });
 
   if (remoteBtn) {
@@ -2297,16 +2294,16 @@ function renderAssetPickerResults() {
   }
 
   if (state.pickerRemoteLoading && combined.length === 0) {
-    listEl.innerHTML = `<p class="text-xs text-sky-300 py-6 text-center animate-pulse">${escapeHtml(t.pickerRemoteLoading)}</p>`;
+    listEl.innerHTML = `<p class="text-xs rp-text-accent py-6 text-center">${escapeHtml(t.pickerRemoteLoading)}</p>`;
     return;
   }
 
   if (combined.length === 0) {
     listEl.innerHTML = `
       <div class="py-8 px-4 text-center space-y-3">
-        <p class="text-xs text-slate-400">${escapeHtml(t.pickerNoResults)}</p>
+        <p class="text-xs rp-text-secondary">${escapeHtml(t.pickerNoResults)}</p>
         <button type="button" id="btn-inline-remote-cmc"
-          class="px-3.5 py-2 rounded-xl text-xs font-bold bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/40">
+          class="rp-btn-accent-soft px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer">
           ${escapeHtml(t.pickerRemoteSearchBtn)}
         </button>
       </div>
@@ -2323,32 +2320,30 @@ function renderAssetPickerResults() {
           : `$${item.spotDisplay}`;
       const chgBadge =
         item.change24hPct && item.change24hPct !== "0.00"
-          ? `<span class="text-[10px] font-mono ${item.change24hPct.startsWith("-") ? "text-rose-400" : "text-emerald-400"}" dir="ltr">${escapeHtml(item.change24hPct)}%</span>`
+          ? `<span class="text-[10px] font-bold tabular-nums" style="color: ${item.change24hPct.startsWith("-") ? "var(--pill-sell-text)" : "var(--pill-buy-text)"}" dir="ltr">${escapeHtml(item.change24hPct)}%</span>`
           : "";
       const rankTag = item.cmcRank
-        ? `<span class="text-[10px] font-mono text-slate-400" dir="ltr">#${Number(item.cmcRank)}</span>`
+        ? `<span class="text-[10px] rp-text-secondary tabular-nums" dir="ltr">#${Number(item.cmcRank)}</span>`
         : "";
-      const btnCls = isAdded
-        ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/40"
-        : "bg-amber-400 hover:bg-amber-300 text-slate-950 border-amber-400";
+      const btnCls = isAdded ? "rp-pill-buy" : "rp-btn-primary";
 
       return `
-        <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl bg-slate-950/75 border border-slate-800/90 hover:border-slate-700 transition-colors">
+        <div class="flex items-center justify-between gap-2.5 p-2.5 rounded-xl rp-subtle transition-colors">
           <div class="flex items-center gap-2.5 min-w-0">
             ${renderAssetIconBadge(item)}
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
-                <span class="text-xs font-extrabold text-white font-mono" dir="ltr">${escapeHtml(item.code)}</span>
+                <span class="text-xs font-extrabold rp-text-primary" dir="ltr">${escapeHtml(item.code)}</span>
                 ${rankTag}
                 ${chgBadge}
               </div>
-              <p class="text-[11px] text-slate-400 truncate">${escapeHtml(getLocalizedAssetName(item))}</p>
+              <p class="text-[11px] rp-text-secondary truncate">${escapeHtml(getLocalizedAssetName(item))}</p>
             </div>
           </div>
           <div class="flex items-center gap-2.5 shrink-0">
-            <span class="hidden sm:inline text-xs font-mono text-slate-200 tabular-nums" dir="ltr">${escapeHtml(priceText)}</span>
+            <span class="hidden sm:inline text-xs font-semibold rp-text-primary tabular-nums" dir="ltr">${escapeHtml(priceText)}</span>
             <button type="button" data-picker-toggle="${escapeHtml(item.id)}"
-              class="px-3 py-1.5 rounded-lg text-xs font-extrabold border transition-colors ${btnCls}">
+              class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer ${btnCls}">
               ${escapeHtml(isAdded ? t.pickerAddedBtn : t.pickerAddBtn)}
             </button>
           </div>
@@ -2377,9 +2372,7 @@ function renderAuthSyncState() {
     headerSyncBtn.classList.toggle("hidden", !configured);
   }
   if (dot) {
-    dot.className = signedIn
-      ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"
-      : "w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0";
+    dot.classList.toggle("hidden", !signedIn);
   }
   if (btnLabel) {
     btnLabel.textContent = signedIn ? t.btnEmailSynced : t.btnEmailSync;
@@ -2551,6 +2544,8 @@ const quantBotController = createQuantAndBotController({
   getState: () => state,
   showToast,
   openAuthModal: () => openAuthSyncModal(),
+  openPersonalBotModal: () => openPersonalBotModal(),
+  onOutlookUpdated: (quantData) => renderDailyHabitPill(quantData),
   syncBodyScrollLock,
   setSectionAvailability: (sectionKey, available) => {
     if (sectionKey in state.sectionAvailable) {
@@ -2560,7 +2555,7 @@ const quantBotController = createQuantAndBotController({
   },
   jumpToNewsTab: () => {
     if (!window.matchMedia("(min-width: 768px)").matches) {
-      state.mobileTab = "news";
+      state.mobileTab = "rates";
       applyMobileTabVisibility();
     }
   },
@@ -2726,6 +2721,28 @@ function bindEvents() {
 
   document.querySelectorAll(".preset-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
+      const quickPreset = chip.getAttribute("data-quick-preset");
+      if (quickPreset) {
+        const [kind, rawVal] = quickPreset.split(":");
+        const val = rawVal || "100";
+        state.amount = val;
+        if (amountInput) amountInput.value = val;
+        if (kind === "usd") {
+          state.baseAssetId = "USD";
+          if (state.targetAssetId === "USD") {
+            state.targetAssetId = state.lang === "ar" ? "SYP" : "EUR";
+          }
+        } else if (kind === "gold") {
+          state.baseAssetId = state.catalog?.byId?.GRAM_21K ? "GRAM_21K" : "XAU_OZ";
+          if (state.targetAssetId === state.baseAssetId) {
+            state.targetAssetId = state.lang === "ar" ? "SYP" : "USD";
+          }
+        }
+        populateAssetSelectors();
+        triggerTelegramHaptic("light");
+        renderConversionMatrix();
+        return;
+      }
       const val = chip.getAttribute("data-amount") || "100";
       state.amount = val;
       if (amountInput) amountInput.value = val;
@@ -3048,13 +3065,26 @@ function bindEvents() {
 
   document.querySelectorAll(".mobile-nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      const tab = btn.getAttribute("data-tab") || "converter";
+      const tab = btn.getAttribute("data-tab") || "rates";
       if (tab === "vip") {
         openVipAlertsModal();
         return;
       }
+      if (tab === "customize") {
+        state.mobileTab = "customize";
+        state.editMode = true;
+        triggerTelegramHaptic("light");
+        renderConversionMatrix();
+        applyMobileTabVisibility();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+      if (tab === "rates") {
+        state.editMode = false;
+      }
       state.mobileTab = tab;
       triggerTelegramHaptic("light");
+      renderConversionMatrix();
       applyMobileTabVisibility();
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
@@ -3167,7 +3197,7 @@ function bindEvents() {
       const target = e.target;
       if (target instanceof HTMLImageElement && target.classList.contains("rp-coin-logo")) {
         const span = document.createElement("span");
-        span.className = "text-[10px] font-bold text-amber-300 font-mono";
+        span.className = "text-[10px] font-bold rp-text-primary";
         span.textContent = target.dataset.fallbackSym || "?";
         target.replaceWith(span);
       }
@@ -3175,11 +3205,14 @@ function bindEvents() {
     true
   );
 
+  document.getElementById("btn-close-pbot-modal")?.addEventListener("click", closePersonalBotModal);
+
   // Close modals on Escape or backdrop click
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       closeQuoteCardModal();
       closeVipAlertsModal();
+      closePersonalBotModal();
       closeAssetPickerModal();
       closeAuthSyncModal();
       quantBotController.closeUpgradeModal?.();
@@ -3190,6 +3223,9 @@ function bindEvents() {
   });
   document.getElementById("modal-vip-alerts")?.addEventListener("click", (e) => {
     if (e.target.id === "modal-vip-alerts") closeVipAlertsModal();
+  });
+  document.getElementById("modal-personal-bot")?.addEventListener("click", (e) => {
+    if (e.target.id === "modal-personal-bot") closePersonalBotModal();
   });
   document.getElementById("modal-asset-picker")?.addEventListener("click", (e) => {
     if (e.target.id === "modal-asset-picker") closeAssetPickerModal();

@@ -16,7 +16,6 @@ from backend.agents.forecast_tracker import (
     FORECAST_ASSET_SPECS,
     ForecastLedgerStore,
     build_vip_forecast_payload,
-    build_vip_hit_reply_payload,
     check_and_confirm_active_forecasts,
     diagnose_and_reinforce_forecast,
     extract_extended_price_map,

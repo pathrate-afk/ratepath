@@ -26,7 +26,7 @@ from typing import Any, Literal
 import httpx
 
 from backend.config import WORKSPACE_ROOT, Settings, enforce_utf8_runtime, sanitize_syria_flag_emoji
-from backend.math_engine import QUANT_2DP, QUANT_4DP, format_decimal, parse_strict_decimal
+from backend.math_engine import QUANT_2DP, QUANT_4DP, format_decimal
 from backend.rates_bulletin import extract_tracked_rates
 from backend.telegram_bot import _esc, _send_telegram_payload, normalize_preserve_newlines
 

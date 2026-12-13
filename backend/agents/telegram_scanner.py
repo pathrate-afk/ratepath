@@ -36,6 +36,10 @@ _STRESS_RE = re.compile(
     r"\b(hack(ed)?|exploit(ed)?|halts?|depeg(s|ged)?|war|sanctions?|crash(es|ed)?|emergency|insolven(t|cy)|bankrupt(cy)?)\b",
     re.IGNORECASE,
 )
+_MARKET_TOPIC_RE = re.compile(
+    r"\b(bitcoin|btc|ethereum|eth|solana|sol|crypto|usdt|usdc|tether|gold|silver|oil|opec|fed|fomc|ecb|dollar|dxy|inflation|cpi|tariff|sec|etf|stock|stocks|nasdaq|s&p|market|bank|rate cut|rate hike|billion|trillion)\b",
+    re.IGNORECASE,
+)
 
 
 def parse_telegram_preview_html(raw_html: str) -> list[str]:
@@ -105,6 +109,9 @@ async def collect_telegram_scanner(client: httpx.AsyncClient | None = None) -> A
             direction = "neutral"
             confidence = 50
 
+        market_snippets = [s for s in snippets if _MARKET_TOPIC_RE.search(s)]
+        lead_snippet = (market_snippets[-1] if market_snippets else snippets[-1])[:200]
+
         return AgentReport(
             agent_id="agent_3_telegram_scanner",
             tier="crowd_chatter",
@@ -112,7 +119,7 @@ async def collect_telegram_scanner(client: httpx.AsyncClient | None = None) -> A
             healthy=True,
             signal_direction=direction,
             confidence=confidence,
-            headline=f"Public Telegram Wire: {snippets[-1][:200]}",
+            headline=f"Public Telegram Wire: {lead_snippet}",
             evidence_urls=list(PUBLIC_TELEGRAM_CHANNELS),
             metrics={
                 "snippets_scanned": str(len(snippets)),

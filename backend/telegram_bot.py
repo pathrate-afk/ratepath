@@ -30,8 +30,6 @@ import httpx
 from backend.config import (
     LOCAL_TELEGRAM_DEDUP_PATH,
     RAW_SYRIA_FLAG_EMOJI,
-    SYRIA_SAFE_TICKER_AR,
-    SYRIA_SAFE_TICKER_EN,
     Settings,
     enforce_utf8_runtime,
     is_placeholder_secret,
@@ -353,7 +351,7 @@ def build_public_channel_payload(
     feed_payload: dict[str, Any],
     *,
     chat_id: str,
-    mini_app_url: str = "https://ratepath.io/",
+    mini_app_url: str = "https://ratepathlive.com/",
     lang: ChannelLang = "en",
     is_special_topic: bool | None = None,
     topic_asset: str | None = None,

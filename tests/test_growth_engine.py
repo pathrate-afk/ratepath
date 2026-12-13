@@ -152,7 +152,7 @@ def test_auto_publisher_dry_run_png_and_mocked_multi_channel_dispatch(tmp_path: 
     wf_path = WORKSPACE_ROOT / ".github" / "workflows" / "auto-publish.yml"
     assert wf_path.is_file()
     wf_text = wf_path.read_text(encoding="utf-8")
-    assert '0 7,14,20 * * *' in wf_text
+    assert '17 7,14,20 * * *' in wf_text
     assert "scripts/auto_publish.py" in wf_text
 
     # 1. Dry-run verification

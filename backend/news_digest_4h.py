@@ -50,16 +50,16 @@ _NOISE_RE = re.compile(
 DIGEST_FEEDS: tuple[tuple[str, str, str], ...] = (
     # (category, source_name, url)
     ("whale_crypto", "CoinTelegraph", "https://cointelegraph.com/rss"),
-    ("whale_crypto", "CoinDesk", "https://www.coindesk.com/arc/outboundfeeds/rss/"),
+    ("whale_crypto", "Investing Crypto", "https://www.investing.com/rss/news_301.rss"),
     (
         "whale_crypto",
         "Whale & Stablecoin Wire",
-        "https://news.google.com/rss/search?q=Tether+USDT+mint+OR+crypto+whale+transfer+OR+crypto+hack+OR+token+crash&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=Tether+USDT+mint+OR+crypto+whale+transfer+OR+crypto+hack+OR+token+crash+when:2d&hl=en-US&gl=US&ceid=US:en",
     ),
     (
         "corporate",
         "Corporate Shocks Wire",
-        "https://news.google.com/rss/search?q=company+bankruptcy+OR+layoffs+OR+massive+loss+OR+shuts+down+OR+stock+plunges+OR+stock+surges&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=company+bankruptcy+OR+layoffs+OR+massive+loss+OR+shuts+down+OR+stock+plunges+OR+stock+surges+when:2d&hl=en-US&gl=US&ceid=US:en",
     ),
     (
         "corporate",
@@ -68,13 +68,13 @@ DIGEST_FEEDS: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "macro",
-        "CNBC Economy",
-        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+        "Investing Economy",
+        "https://www.investing.com/rss/news_14.rss",
     ),
     (
         "macro",
         "Global Macro Wire",
-        "https://news.google.com/rss/search?q=central+bank+interest+rate+OR+inflation+shock+OR+oil+price+OR+gold+surge+OR+currency+crisis&hl=en-US&gl=US&ceid=US:en",
+        "https://news.google.com/rss/search?q=central+bank+interest+rate+OR+inflation+shock+OR+oil+price+OR+gold+surge+OR+currency+crisis+when:2d&hl=en-US&gl=US&ceid=US:en",
     ),
 )
 
@@ -105,7 +105,7 @@ def _clean_text(raw: str) -> str:
     return " ".join(lines).strip()
 
 
-def detect_4h_digest_slot(now_utc: datetime | None = None, *, window_minutes: int = 25) -> str | None:
+def detect_4h_digest_slot(now_utc: datetime | None = None, *, window_minutes: int = 55) -> str | None:
     """Return slot key `YYYY-MM-DD:H{hour}` when inside `[0, window_minutes)` of a 4-hour boundary."""
     dt = (now_utc or datetime.now(timezone.utc)).astimezone(timezone.utc)
     if dt.hour % 4 == 0 and dt.minute < window_minutes:

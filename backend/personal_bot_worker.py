@@ -835,7 +835,7 @@ async def process_personal_tracker_alerts(
                 if lang == "ar":
                     news_sec = ("\n\n📰 <b>أحدث أخبار قائمتك:</b>\n" + "\n".join(news_blocks)) if news_blocks else ""
                     digest_html = (
-                        f"🤖 <b>ملخص بوت المتابعة الشخصي — ريت باث</b>\n\n"
+                        "🤖 <b>ملخص بوت المتابعة الشخصي — ريت باث</b>\n\n"
                         + "\n".join(digest_lines[:15])
                         + news_sec
                         + "\n\n⚖️ <i>ملخص معلوماتي للأرقام والأخبار فقط؛ لا نضمن اتجاه السوق ولا نقدم توصية استثمارية.</i>"
@@ -843,7 +843,7 @@ async def process_personal_tracker_alerts(
                 else:
                     news_sec = ("\n\n📰 <b>Latest Watchlist News:</b>\n" + "\n".join(news_blocks)) if news_blocks else ""
                     digest_html = (
-                        f"🤖 <b>RatePath Personal Tracker Digest</b>\n\n"
+                        "🤖 <b>RatePath Personal Tracker Digest</b>\n\n"
                         + "\n".join(digest_lines[:15])
                         + news_sec
                         + "\n\n⚖️ <i>Informational market &amp; news summary only — not investment advice.</i>"

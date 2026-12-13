@@ -2,8 +2,8 @@ name: RatePath Hands-Off Auto-Publisher (Telegram + X)
 
 on:
   schedule:
-    # Runs automatically 3 times daily: 07:00, 14:00, and 20:00 UTC
-    - cron: "0 7,14,20 * * *"
+    # Runs automatically 3 times daily off top-of-hour (:17) to avoid GitHub cron throttling
+    - cron: "17 7,14,20 * * *"
   workflow_dispatch:
     inputs:
       dry_run:

@@ -52,10 +52,10 @@ def test_frontend_gate3_pwa_seo_and_bilingual_integrity() -> None:
         assert asset_key in i18n_js
         assert asset_key in math_js
 
-    # 4. Monetization & Viral Sharing (Wise/Remitly, Bybit/Binance, A-Ads, Canvas PNG, VIP Modal)
+    # 4. Clean Ergonomic Progressive Disclosure (Zero A-Ads Banner Clutter; Canvas PNG & VIP Modal Intact)
     assert "Wise" in i18n_js and "Remitly" in i18n_js
     assert "Bybit" in i18n_js and "Binance" in i18n_js
-    assert "aads-banner-slot" in index_html
+    assert "aads-banner-slot" not in index_html
     assert "quote-card-canvas" in index_html
     assert "RATEPATH • ريت باث" in card_js
     assert "modal-vip-alerts" in index_html

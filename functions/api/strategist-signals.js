@@ -110,7 +110,7 @@ export function scoreAssetQuant({
   abstentionBand = ABSTENTION_BAND,
   cautionPenalty = 0,
 }) {
-  const effectiveBand = Math.max(30, Math.min(60, Number(abstentionBand || ABSTENTION_BAND) + Math.max(0, Number(cautionPenalty || 0))));
+  const effectiveBand = Math.max(30, Math.min(46, Number(abstentionBand || ABSTENTION_BAND) + Math.min(6, Math.max(0, Number(cautionPenalty || 0)))));
   if (!Array.isArray(closes) || closes.length < 20) {
     return {
       asset,

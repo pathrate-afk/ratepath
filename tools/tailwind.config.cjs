@@ -8,8 +8,8 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ["Inter", "IBM Plex Sans Arabic", "system-ui", "sans-serif"],
-        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: ["Plus Jakarta Sans", "IBM Plex Sans Arabic", "system-ui", "sans-serif"],
+        mono: ["Plus Jakarta Sans", "ui-monospace", "SFMono-Regular", "monospace"],
       },
     },
   },

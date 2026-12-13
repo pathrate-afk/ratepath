@@ -38,9 +38,8 @@ export const FEATURE_FLAGS = {
   autoHideEmptySections: true, // Automatically hides sections if live upstream returns 0 rows
 };
 
-// Affiliate monetization toggle — Geo-compliance router (`frontend/js/affiliates.js`) automatically
-// hides any partner restricted in the visitor's jurisdiction.
-export const AFFILIATES_ENABLED = true;
+// Affiliate monetization toggle — kept disabled for a calm, zero-clutter daily habit interface.
+export const AFFILIATES_ENABLED = false;
 
 // Public Canonical Site URL
 export const PUBLIC_SITE_URL = "https://ratepathlive.com";

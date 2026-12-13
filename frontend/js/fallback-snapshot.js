@@ -26,7 +26,7 @@ export const FALLBACK_FEED_SNAPSHOT = Object.freeze({
       AED: { units_per_usd: "3.6725", usd_per_unit: "0.2723", pair_label: "USD/AED", display_rate: "3.6725" },
       EGP: { units_per_usd: "54.8187", usd_per_unit: "0.0182", pair_label: "USD/EGP", display_rate: "54.8187" },
       TRY: { units_per_usd: "50.7000", usd_per_unit: "0.0197", pair_label: "USD/TRY", display_rate: "50.7000" },
-      SYP: { units_per_usd: "152.5000", usd_per_unit: "0.0066", pair_label: "USD/SYP", display_rate: "152.5000", source: "sp-today" },
+      SYP: { units_per_usd: "152.5000", usd_per_unit: "0.0066", pair_label: "USD/SYP", display_rate: "152.5000", buy_rate: "152.0000", sell_rate: "153.0000", source: "sp-today" },
     },
   },
   gold: {
@@ -115,6 +115,8 @@ export const FALLBACK_CATALOG_SNAPSHOT = Object.freeze({
     SYP: {
       units_per_usd: "152.5000",
       display_rate: "152.5000",
+      buy_rate: "152.0000",
+      sell_rate: "153.0000",
       pair_label: "USD/SYP",
       name_en: "Syrian Pound",
       name_ar: "الليرة السورية",

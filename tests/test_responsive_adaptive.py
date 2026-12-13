@@ -28,23 +28,27 @@ def test_automatic_device_profile_and_responsive_breakpoints() -> None:
     assert 'id="mobile-bottom-nav"' in index_html
     assert "md:hidden rp-mobile-nav" in index_html
 
-    # 3. Fluid containers up to wide monitors + Tablet/Desktop grid adaptation
+    # 3. Golden Ratio 62:38 layout + Paper Light / Velvet Dark tokens + 4-tab serene mobile bar
     assert "max-w-[1600px]" in index_html
-    assert "md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4" in index_html
-    assert "md:grid-cols-2 lg:grid-cols-1" in index_html
-    assert "md:grid-cols-3 lg:grid-cols-2" in quant_js
-    assert "max-w-[80vw]" in quant_js
+    assert "rp-golden-grid" in index_html
+    assert "grid-cols-4" in index_html
+    assert "minmax(0, 62fr) minmax(0, 38fr)" in terminal_css
+    assert "--bg-canvas: #f5f4ef;" in terminal_css
+    assert "--bg-canvas: #131b26;" in terminal_css
+    assert "outlook-bullets-list" in quant_js
 
     # 4. Adaptive modals (mobile bottom sheet + dvh safe heights + overflow-y-auto)
     for modal_id in (
         "modal-quote-card",
         "modal-vip-alerts",
+        "modal-personal-bot",
         "modal-asset-picker",
         "modal-auth-sync",
         "modal-asset-detail",
+        "modal-usdt-upgrade",
     ):
         assert modal_id in index_html
-    assert index_html.count("rp-modal-sheet") >= 5
+    assert index_html.count("rp-modal-sheet") >= 7
     assert "items-end sm:items-center" in index_html
 
     # 5. CSS overflow prevention, dvh support, safe-area inset & iOS non-zoom input sizing
@@ -57,4 +61,4 @@ def test_automatic_device_profile_and_responsive_breakpoints() -> None:
     # 6. Zero CSP violations (no inline onclick/onerror) and fresh PWA cache version
     assert "onclick=" not in index_html
     assert "onerror=" not in index_html
-    assert "ratepath-pwa-v27" in sw_js
+    assert "ratepath-pwa-v28" in sw_js

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="dark">
+<html lang="en" dir="ltr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>RatePath (ريت باث) | Live Currency Converter, Gold Price Today (USD to SYP, TRY, EGP) &amp; Crypto Funding Rates</title>
-  <meta name="description" content="Live currency converter, gold &amp; silver price today (24K/21K/18K), real-time USD to SYP, TRY, EGP, EUR, SAR, AED, BTC, ETH, SOL, USDT &amp; 8h crypto funding rates. محول العملات المباشر، سعر الذهب اليوم والدولار مقابل الليرة السورية والتركية والجنيه المصري." />
-  <meta name="keywords" content="live currency converter, gold price today, USD to SYP, USD to TRY, USD to EGP, silver price, crypto funding rates, BTC, ETH, SOL, USDT, محول العملات, سعر الذهب اليوم, سعر الدولار مقابل الليرة السورية, سعر الدولار مقابل الليرة التركية, سعر الدولار في مصر" />
-  <meta name="theme-color" content="#070B14" />
+  <title>RatePath (ريت باث) | Live Currency Converter &amp; Gold Price Today (USD to SYP, TRY, EGP)</title>
+  <meta name="description" content="Live currency converter, gold &amp; silver price today (24K/21K/18K), real-time USD to SYP, TRY, EGP, EUR, GBP, SAR, AED, BTC, ETH, SOL &amp; USDT. محول العملات المباشر وسعر الذهب اليوم والدولار مقابل الليرة السورية والتركية والجنيه المصري." />
+  <meta name="keywords" content="live currency converter, gold price today, USD to SYP, USD to TRY, USD to EGP, silver price, BTC, ETH, SOL, USDT, محول العملات, سعر الذهب اليوم, سعر الدولار مقابل الليرة السورية, سعر الدولار مقابل الليرة التركية, سعر الدولار في مصر" />
+  <meta name="theme-color" content="#F5F4EF" />
 
   <!-- Bilingual SEO & Hreflang Tags -->
   <link rel="canonical" href="https://ratepathlive.com/" />
@@ -20,17 +20,17 @@
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="ar_AE" />
   <meta property="og:site_name" content="RatePath | ريت باث" />
-  <meta property="og:title" content="RatePath (ريت باث) — Live Currency Converter, Gold Price Today &amp; Crypto Funding Terminal" />
-  <meta property="og:description" content="Real-time USD to SYP, TRY, EGP, EUR, Gold (24K/21K/18K), Silver, BTC, ETH, SOL &amp; USDT converter + 8h funding spreads &amp; live macro news." />
+  <meta property="og:title" content="RatePath (ريت باث) — Live Currency Converter &amp; Gold Price Today" />
+  <meta property="og:description" content="Calm, crystal-clear daily rates for USD to SYP, TRY, EGP, EUR, Gold (24K/21K/18K), Silver &amp; Crypto with instant calculator and alerts." />
   <meta property="og:image" content="https://ratepathlive.com/icons/logo-full.jpg" />
   <meta property="og:image:width" content="1024" />
   <meta property="og:image:height" content="571" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="RatePath (ريت باث) — Live FX, Gold &amp; Crypto Funding Terminal" />
-  <meta name="twitter:description" content="Instant converter for USD, EUR, TRY, SYP, EGP, Gold, Silver, BTC, ETH, SOL &amp; USDT + live funding carry &amp; market pulse." />
+  <meta name="twitter:title" content="RatePath (ريت باث) — Live FX, Gold &amp; Crypto Rates" />
+  <meta name="twitter:description" content="Instant converter for USD, SYP, Gold (21K/24K), EUR, TRY, GBP, SAR, EGP, BTC &amp; USDT." />
   <meta name="twitter:image" content="https://ratepathlive.com/icons/logo-full.jpg" />
 
-  <!-- PWA Manifest, Browser Favicons, iPhone / iPad / Android & Tablet Icons -->
+  <!-- PWA Manifest & Cross-Platform Icons -->
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./favicon.ico" sizes="any" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32x32.png" />
@@ -42,26 +42,24 @@
   <link rel="apple-touch-icon" sizes="167x167" href="./icons/apple-touch-icon-167x167.png" />
   <link rel="apple-touch-icon" sizes="152x152" href="./icons/apple-touch-icon-152x152.png" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="RatePath" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="msapplication-TileColor" content="#070B14" />
+  <meta name="msapplication-TileColor" content="#F5F4EF" />
   <meta name="msapplication-TileImage" content="./icons/icon-192x192.png" />
 
-  <!-- Fonts: Inter, IBM Plex Sans Arabic, JetBrains Mono (Non-render-blocking, 100% CSP-safe, zero swap CLS) -->
+  <!-- Ergonomic Fonts: IBM Plex Sans Arabic (AR) & Plus Jakarta Sans (EN), zero swap CLS -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=optional" rel="stylesheet" media="print" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=optional" rel="stylesheet" /></noscript>
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=optional" rel="stylesheet" /></noscript>
 
-  <!-- Production Tailwind CSS (pre-built & minified via `tools/tailwind.config.cjs`, zero runtime JIT) -->
-  <link rel="stylesheet" href="./styles/tailwind.min.css?v=27" />
-  <link rel="stylesheet" href="./styles/terminal.css?v=27" />
-  <link rel="modulepreload" href="./js/app.js?v=27" />
+  <!-- Production Tailwind CSS + Ergonomic Optical Token System -->
+  <link rel="stylesheet" href="./styles/tailwind.min.css?v=28" />
+  <link rel="stylesheet" href="./styles/terminal.css?v=28" />
+  <link rel="modulepreload" href="./js/app.js?v=28" />
 
-  <!-- Telegram Mini App SDK is lazy-loaded conditionally by app.js only inside Telegram WebView -->
-
-  <!-- Initial Structured JSON-LD Financial & News SEO Schema (Hydrated dynamically from live_feed.json) -->
+  <!-- Structured JSON-LD Financial SEO Schema -->
   <script id="seo-jsonld" type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -70,778 +68,430 @@
     "alternateName": "ريت باث",
     "url": "https://ratepathlive.com/",
     "availableLanguage": ["en", "ar"],
-    "description": "Banking-grade Fiat, Gold (24K/21K/18K), Crypto Converter, Perpetual Funding Spreads & Bilingual Macro Intelligence."
+    "description": "Live Currency Converter, Gold (24K/21K/18K), Syrian Pound (SYP) & Crypto daily habit platform."
   }
   </script>
 </head>
 
-<body class="bg-[#060B14] text-slate-100 min-h-screen antialiased selection:bg-emerald-400 selection:text-slate-950 pb-safe-bottom">
+<body class="min-h-screen antialiased pb-safe-bottom">
 
   <!-- ===================================================================== -->
-  <!-- TOP INSTITUTIONAL HEADER & INSTANT EN/AR + THEME + LIVE TICKER BAR    -->
+  <!-- DECLUTTERED CALM HEADER: BRAND | REASSURING HABIT PILL | 4 UTILITIES  -->
   <!-- ===================================================================== -->
-  <header class="rp-header sticky top-0 z-40 bg-[#070C17]/95 backdrop-blur-md border-b border-slate-800/90">
-    <div class="w-full max-w-[1600px] mx-auto px-2.5 sm:px-4 md:px-5 xl:px-6 2xl:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-2 md:gap-3">
-      <!-- Brand Identity + Live Pulsing Beacon -->
-      <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-        <img src="./icons/logo-mark-80.webp" alt="RatePath | ريت باث" width="40" height="40"
-          class="w-7 h-7 sm:w-9 sm:h-9 md:w-10 md:h-10 rounded-xl shrink-0 ring-1 ring-emerald-400/40 shadow-lg shadow-emerald-500/15 object-cover" />
+  <header class="rp-header sticky top-0 z-40">
+    <div class="w-full max-w-[1600px] mx-auto px-2.5 sm:px-5 lg:px-8 h-14 sm:h-[68px] flex items-center justify-between gap-1.5 sm:gap-4">
+      <!-- 1. Brand Mark & Subtle Everyday Subtitle -->
+      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
+        <img src="./icons/logo-mark-80.webp" alt="RatePath | ريت باث" width="38" height="38"
+          class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <span class="text-sm sm:text-base md:text-lg font-extrabold tracking-tight text-white whitespace-nowrap" data-i18n="brandName">RatePath</span>
-            <span class="text-xs font-bold text-amber-400 hidden xl:inline whitespace-nowrap">• ريت باث</span>
-            <span id="status-badge" class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-500/15 text-rose-300 border border-rose-500/35 shrink-0 whitespace-nowrap">
-              <span id="status-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="status-text" class="hidden sm:inline" data-i18n="liveHealthy">LIVE</span>
-            </span>
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm sm:text-base font-extrabold tracking-tight rp-text-primary whitespace-nowrap" data-i18n="brandName">RatePath</span>
+            <span class="text-xs font-bold rp-text-accent hidden sm:inline whitespace-nowrap" data-i18n="brandSecondary">• ريت باث</span>
           </div>
-          <p class="text-[11px] text-slate-400 truncate hidden xl:block" data-i18n="brandSub">
-            Live FX, Gold &amp; Crypto
+          <p class="hidden sm:block text-[11px] rp-text-secondary truncate leading-tight" data-i18n="brandSub">
+            Currencies &amp; Gold Path
           </p>
         </div>
+      </a>
+
+      <!-- 2. Center Reassuring Daily Habit Pill (Desktop/Tablet) -->
+      <div id="daily-habit-pill"
+        class="hidden lg:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full rp-habit-pill text-xs font-medium max-w-md xl:max-w-lg truncate">
+        <span id="daily-habit-icon" aria-hidden="true">☀️</span>
+        <span id="daily-habit-text" class="truncate" data-i18n="dailyHabitDefault">
+          Today's summary: Markets are calm and moving steadily.
+        </span>
       </div>
 
-      <!-- Desktop Section Quick Jump Links (clean navigation like reference header) -->
-      <nav aria-label="Quick terminal sections" class="hidden xl:flex items-center gap-1 px-1.5 py-1 rounded-xl bg-slate-900/75 border border-slate-800/80">
-        <a href="#rates-panel" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800/80 transition-colors" data-i18n="navRates">Rates</a>
-        <a href="#converter-panel" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800/80 transition-colors" data-i18n="navConverter">Converter</a>
-        <a href="#selected-pair-chart-panel" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800/80 transition-colors" data-i18n="selectedPairTitle">Chart</a>
-        <a href="#news-panel" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-200 hover:text-white hover:bg-slate-800/80 transition-colors" data-i18n="navNews">News</a>
-      </nav>
-
-      <!-- Right Action Bar: Live UTC, Wake-Lock, Quote PNG, Sync, Bot, VIP, Theme, Refresh, EN/AR -->
-      <div class="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0">
-        <span id="last-updated-time" class="hidden lg:inline-flex items-center px-2 py-1 rounded-md bg-slate-900/90 border border-slate-800 text-[11px] font-mono text-slate-300 tabular-nums whitespace-nowrap" dir="ltr">
-          LIVE UTC
-        </span>
-
-        <!-- Screen Wake-Lock Toggle -->
-        <button id="btn-wake-lock" type="button" aria-pressed="false"
-          class="hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-colors whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
-          </svg>
-          <span id="wake-lock-label" data-i18n="wakeLockOff">Keep Screen On</span>
-        </button>
-
-        <!-- Watermarked Quote Card PNG Generator -->
-        <button id="btn-open-quote-card" type="button"
-          class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 md:px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/40 transition-colors whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-          </svg>
-          <span class="hidden lg:inline" data-i18n="shareCardBtn">Quote Card</span>
-          <span class="lg:hidden font-mono">PNG</span>
-        </button>
-
-        <!-- Email Cloud Sync Trigger -->
-        <button id="btn-open-auth-sync" type="button" aria-label="Sync Workspace"
-          class="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/15 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/35 transition-colors whitespace-nowrap">
-          <span id="auth-sync-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400 shrink-0"></span>
-          <span class="sm:hidden" aria-hidden="true">👤</span>
-          <span id="auth-sync-btn-label" class="hidden sm:inline" data-i18n="btnEmailSync">Sync</span>
-        </button>
-
-        <!-- Personal AI Tracker Bot Quick Trigger -->
-        <button id="btn-open-personal-bot" type="button"
-          class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 transition-colors whitespace-nowrap">
-          <span aria-hidden="true">🤖</span>
-          <span data-i18n="btnPersonalBotNav">Personal Bot</span>
-        </button>
-
-        <!-- VIP Telegram Price Alert Trigger -->
-        <button id="btn-open-vip-alerts" type="button"
-          class="hidden sm:inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition-colors whitespace-nowrap">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-          </svg>
-          <span data-i18n="vipAlertsBtn">VIP Alerts</span>
-          <span id="vip-badge-count" class="hidden px-1.5 py-0.5 rounded-full text-[10px] bg-sky-400 text-slate-950 font-extrabold">0</span>
-        </button>
-
-        <!-- Instant Eye-Comfort Dark / Light Theme Switcher -->
-        <button id="btn-toggle-theme" type="button" aria-label="Toggle dark or light theme" title="Toggle Dark / Light Mode"
-          class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-slate-900 hover:bg-slate-800 text-amber-300 border border-slate-800 transition-colors shrink-0">
-          <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">☀️</span>
-        </button>
-
-        <!-- Refresh Feed -->
-        <button id="btn-refresh-feed" type="button" aria-label="Sync live market feed" data-i18n-title="refreshTitle" title="Sync live market feed"
-          class="hidden lg:inline-flex p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-white border border-slate-800 transition-colors">
-          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0l3.181 3.183a8.25 8.25 0 0013.803-3.7M4.031 9.865a8.25 8.25 0 0113.803-3.7l3.181 3.182m0-4.991v4.99" />
-          </svg>
-        </button>
-
-        <!-- Instant Zero-CLS EN / AR Language Switcher -->
-        <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-900 border border-slate-800" role="group" aria-label="Language switcher">
-          <button id="btn-lang-en" type="button" class="px-2 sm:px-2.5 py-1 rounded-md text-xs font-bold bg-amber-400 text-slate-950 shadow-sm transition-colors">
+      <!-- 3. Clean 4-Item Utility Cluster: AR/EN | Theme | Sync | Calm VIP -->
+      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+        <!-- AR / EN Toggle -->
+        <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" data-active="true"
+            class="rp-lang-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold cursor-pointer">
             EN
           </button>
-          <button id="btn-lang-ar" type="button" class="px-2 sm:px-2.5 py-1 rounded-md text-xs font-semibold text-slate-300 hover:text-white transition-colors">
+          <button id="btn-lang-ar" type="button" data-active="false"
+            class="rp-lang-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold cursor-pointer">
             عربي
           </button>
         </div>
-      </div>
-    </div>
 
-    <!-- Top Live Screen Benchmark Strip -->
-    <div class="rp-ticker-bar-wrap border-t border-slate-800/75 bg-[#090E1A]">
-      <div id="top-live-ticker" class="rp-ticker-strip w-full max-w-[1600px] mx-auto px-2.5 sm:px-4 md:px-5 xl:px-6 2xl:px-8 py-1.5 flex items-center gap-1.5 sm:gap-2 overflow-x-auto">
-        <!-- Populated dynamically with live XAU, 21K, BTC, ETH, EUR, SAR, AED, EGP, TRY, SYP -->
+        <!-- Morning Paper / Velvet Evening Theme Toggle -->
+        <button id="btn-toggle-theme" type="button" aria-label="Switch to dark theme" title="Toggle Light / Dark Theme"
+          class="rp-btn-secondary inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 cursor-pointer">
+          <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+        </button>
+
+        <!-- Account / Cloud Sync Icon Button -->
+        <button id="btn-open-auth-sync" type="button" aria-label="Sync Workspace by Email" title="Sync Workspace"
+          class="rp-btn-secondary relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 cursor-pointer">
+          <span aria-hidden="true" class="text-sm leading-none">👤</span>
+          <span id="auth-sync-dot" class="hidden absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>
+        </button>
+
+        <!-- ONE Calm VIP Account Button -->
+        <button id="btn-open-vip-alerts" type="button"
+          class="rp-btn-primary inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 h-8 sm:h-9 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer">
+          <span aria-hidden="true">⭐</span>
+          <span data-i18n="vipAccountBtn">VIP Account</span>
+        </button>
       </div>
     </div>
   </header>
 
   <!-- ===================================================================== -->
-  <!-- ADAPTIVE TERMINAL (MOBILE <768 | TABLET 768-1023 | DESKTOP >=1024)    -->
+  <!-- GOLDEN RATIO 62% : 38% MAIN SCREEN                                    -->
   <!-- ===================================================================== -->
-  <main class="w-full max-w-[1600px] mx-auto px-3 sm:px-4 md:px-5 xl:px-6 2xl:px-8 pt-4 sm:pt-5 lg:pt-6 space-y-5 lg:space-y-6">
+  <main class="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 space-y-5">
 
-    <!-- =================================================================== -->
-    <!-- ROW 1 (ABOVE THE FOLD): LIVE RATES BOARD (8/12) + MARKET NEWS (4/12)-->
-    <!-- =================================================================== -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+    <!-- Mobile Compact Reassuring Habit Pill (< 1024px) -->
+    <div id="daily-habit-pill-mobile"
+      class="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl rp-habit-pill text-xs font-medium">
+      <span id="daily-habit-icon-mobile" aria-hidden="true">☀️</span>
+      <span id="daily-habit-text-mobile" class="truncate" data-i18n="dailyHabitDefault">
+        Today's summary: Markets are calm and moving steadily.
+      </span>
+    </div>
 
-      <!-- HERO PANEL 1: Live Currency, Gold & Crypto Rates Board -->
-      <section id="rates-panel" class="lg:col-span-8 min-w-0">
-        <div id="workspace-panel" class="rp-surface-card p-3.5 sm:p-5 rounded-2xl flex flex-col gap-3.5">
-          <!-- Board Header & Actions -->
+    <div class="rp-golden-grid">
+
+      <!-- ================================================================= -->
+      <!-- 62% PRIMARY COLUMN (RIGHT IN AR / LEFT IN EN): 4-COL RATES TABLE  -->
+      <!-- ================================================================= -->
+      <section id="rates-panel" class="min-w-0">
+        <div id="workspace-panel" class="rp-card p-3.5 sm:p-5 space-y-4">
+
+          <!-- Top Bar Inside Card: Category Pills + ONE "+ Customize" Button -->
           <div class="flex flex-wrap items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2 min-w-0">
-              <h1 class="text-base sm:text-lg font-extrabold text-white tracking-tight" data-i18n="workspaceTitle">
-                Live Rates Board
-              </h1>
-              <span id="workspace-count-badge" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" dir="ltr">
-                18
-              </span>
-              <span id="gold-spread-badge" class="hidden text-[11px] font-bold px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30"></span>
+            <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Asset categories">
+              <button type="button" data-ws-filter="all" data-active="true" aria-pressed="true"
+                class="ws-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer" data-i18n="filterAll">
+                All
+              </button>
+              <button type="button" data-ws-filter="fiat" data-active="false" aria-pressed="false"
+                class="ws-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="filterFiat">
+                Currencies
+              </button>
+              <button type="button" data-ws-filter="gold" data-active="false" aria-pressed="false"
+                class="ws-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="filterGold">
+                Gold
+              </button>
+              <button type="button" data-ws-filter="crypto" data-active="false" aria-pressed="false"
+                class="ws-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="filterCrypto">
+                Crypto
+              </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-1.5">
-              <!-- Board / Cards View Mode Switcher -->
-              <div class="inline-flex items-center p-0.5 rounded-lg bg-slate-950/90 border border-slate-800" role="group" aria-label="View mode">
-                <button id="btn-view-board" type="button" aria-pressed="true"
-                  class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors"
-                  data-i18n="viewBoardBtn">Board</button>
-                <button id="btn-view-cards" type="button" aria-pressed="false"
-                  class="px-2.5 py-1 rounded-md text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-                  data-i18n="viewCardsBtn">Cards</button>
-              </div>
+            <button id="btn-toggle-edit-mode" type="button" aria-pressed="false"
+              class="rp-btn-accent-soft inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap cursor-pointer">
+              <span id="btn-edit-mode-label" data-i18n="btnCustomizeList">+ Customize My List</span>
+            </button>
+          </div>
+
+          <!-- Hidden Customize Toolbar (Shown ONLY when Customize Mode is toggled ON) -->
+          <div id="workspace-edit-hint"
+            class="hidden p-3 rounded-xl rp-subtle flex flex-wrap items-center justify-between gap-2.5 text-xs">
+            <span class="rp-text-secondary font-medium" data-i18n="editModeHint">
+              Reorder with ↑ ↓, pin with 📌, remove with ✕, or add from 155+ currencies &amp; 300+ coins.
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
               <button id="btn-open-asset-picker" type="button"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 shadow-sm transition-colors">
-                <span data-i18n="btnAddAsset">+ Add Currency</span>
-              </button>
-              <button id="btn-toggle-edit-mode" type="button" aria-pressed="false"
-                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors">
-                <span aria-hidden="true">⚙️</span>
-                <span id="btn-edit-mode-label" data-i18n="btnCustomize">Customize</span>
+                class="rp-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer" data-i18n="btnAddAsset">
+                + Add Currency
               </button>
               <button id="btn-reset-workspace" type="button"
-                class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/35 transition-colors">
-                <span aria-hidden="true">↺</span>
-                <span data-i18n="btnResetDefaults">Reset Defaults</span>
+                class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="btnResetDefaults">
+                ↺ Reset Defaults
               </button>
             </div>
           </div>
 
-          <!-- Category Quick Filter Bar -->
-          <div id="workspace-filter-bar" class="flex flex-wrap items-center justify-between gap-2">
-            <div class="inline-flex flex-wrap items-center gap-1.5" role="group" aria-label="Workspace filter">
-              <button type="button" data-ws-filter="all" class="ws-filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition-colors" data-i18n="filterAll">All</button>
-              <button type="button" data-ws-filter="fiat" class="ws-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-colors" data-i18n="filterFiat">Currencies</button>
-              <button type="button" data-ws-filter="gold" class="ws-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-colors" data-i18n="filterGold">Gold &amp; Silver</button>
-              <button type="button" data-ws-filter="crypto" class="ws-filter-btn px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-slate-300 hover:text-white border border-slate-800 transition-colors" data-i18n="filterCrypto">Crypto</button>
+          <!-- Beginner-Friendly 4-Column Table -->
+          <div class="rp-table-wrap">
+            <!-- 4-Column Sticky Header -->
+            <div id="rates-board-head"
+              class="grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold">
+              <div class="col-span-6 sm:col-span-4 text-start" data-i18n="colAssetName">Currency &amp; Asset</div>
+              <div class="hidden sm:block sm:col-span-3 text-end" data-i18n="colPerUsd">Per $1 USD</div>
+              <div class="col-span-3 sm:col-span-2 text-end" data-i18n="colBuy">Buy</div>
+              <div class="col-span-3 sm:col-span-3 text-end" data-i18n="colSell">Sell</div>
             </div>
-            <span id="catalog-coverage-badge" class="hidden sm:inline text-[11px] font-medium text-slate-400">
-              155+ FX • SYP • Gold/Silver • CMC 300+
+
+            <!-- Live Asset Rows (Reserve exact 18-row height to guarantee 0.000 CLS on mobile & desktop) -->
+            <div id="grid-workspace" data-view="board" class="min-h-[1160px]">
+              <div class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-3.5">
+                <div class="col-span-6 sm:col-span-4 flex items-center gap-3"><span class="w-9 h-9 rounded-full rp-skeleton shrink-0"></span><div class="space-y-1.5 flex-1"><div class="h-3.5 w-24 rp-skeleton"></div><div class="h-2.5 w-16 rp-skeleton"></div></div></div>
+                <div class="hidden sm:flex sm:col-span-3 justify-end"><div class="h-4 w-20 rp-skeleton"></div></div>
+                <div class="col-span-3 sm:col-span-2 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
+                <div class="col-span-3 sm:col-span-3 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
+              </div>
+              <div class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-3.5">
+                <div class="col-span-6 sm:col-span-4 flex items-center gap-3"><span class="w-9 h-9 rounded-full rp-skeleton shrink-0"></span><div class="space-y-1.5 flex-1"><div class="h-3.5 w-20 rp-skeleton"></div><div class="h-2.5 w-14 rp-skeleton"></div></div></div>
+                <div class="hidden sm:flex sm:col-span-3 justify-end"><div class="h-4 w-16 rp-skeleton"></div></div>
+                <div class="col-span-3 sm:col-span-2 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
+                <div class="col-span-3 sm:col-span-3 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hidden Fallback Only If User Manually Deletes Every Single Asset -->
+          <div id="workspace-empty-state" class="hidden py-8 px-4 text-center rounded-xl rp-subtle space-y-3">
+            <p class="text-xs sm:text-sm rp-text-secondary" data-i18n="emptyWorkspaceMsg">
+              No assets selected in your list. Add a currency or restore your default list.
+            </p>
+            <div class="flex items-center justify-center gap-2">
+              <button id="btn-empty-add" type="button" class="rp-btn-primary px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer" data-i18n="btnAddAsset">+ Add Currency</button>
+              <button id="btn-empty-reset" type="button" class="rp-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="btnResetDefaults">↺ Reset Defaults</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- 38% COMPANION COLUMN (LEFT IN AR / RIGHT IN EN): 2 CALM CARDS     -->
+      <!-- ================================================================= -->
+      <aside class="min-w-0 space-y-5">
+
+        <!-- CARD 1: Quick Calculator (Conversational & Effortless) -->
+        <section id="converter-panel" class="rp-card p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight rp-text-primary" data-i18n="quickCalcTitle">
+              Quick Calculator
+            </h1>
+            <button id="btn-open-quote-card" type="button"
+              class="rp-btn-secondary inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer">
+              <span aria-hidden="true">📷</span>
+              <span data-i18n="shareCardBtn">Quote Card</span>
+            </button>
+          </div>
+
+          <!-- Conversational Input: I Have -->
+          <div class="space-y-1.5">
+            <label for="converter-amount-input" class="block text-xs font-bold rp-text-secondary" data-i18n="iHaveLabel">
+              I have
+            </label>
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-6">
+                <input id="converter-amount-input" type="text" inputmode="decimal" autocomplete="off" dir="ltr" value="100"
+                  aria-label="Amount to convert"
+                  class="rp-input w-full h-12 px-3.5 rounded-xl outline-none text-lg font-extrabold tabular-nums" />
+              </div>
+              <div class="col-span-6">
+                <div class="rp-select-wrap flex items-center h-12 rounded-xl">
+                  <span id="converter-base-flag" class="hidden items-center justify-center ps-2.5 shrink-0" aria-hidden="true"></span>
+                  <select id="converter-asset-select" aria-label="Base currency or asset"
+                    class="w-full h-full px-2.5 rounded-xl bg-transparent outline-none text-xs sm:text-sm font-bold cursor-pointer">
+                    <option value="USD">USD — US Dollar</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Center Serene Swap Control -->
+          <div class="flex items-center justify-center -my-1">
+            <button id="btn-converter-swap" type="button" aria-label="Swap currencies"
+              class="rp-swap-btn w-9 h-9 rounded-full inline-flex items-center justify-center cursor-pointer">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Conversational Output: Equals Today -->
+          <div class="space-y-1.5">
+            <label for="converter-target-select" class="block text-xs font-bold rp-text-secondary" data-i18n="equalsTodayLabel">
+              Equals today
+            </label>
+            <div class="grid grid-cols-12 gap-2">
+              <div class="col-span-6">
+                <div id="converter-target-output" dir="ltr"
+                  class="rp-subtle w-full h-12 px-3.5 rounded-xl flex items-center text-lg font-extrabold rp-text-accent tabular-nums truncate">
+                  —
+                </div>
+              </div>
+              <div class="col-span-6">
+                <div class="rp-select-wrap flex items-center h-12 rounded-xl">
+                  <span id="converter-target-flag" class="hidden items-center justify-center ps-2.5 shrink-0" aria-hidden="true"></span>
+                  <select id="converter-target-select" aria-label="Target currency or asset"
+                    class="w-full h-full px-2.5 rounded-xl bg-transparent outline-none text-xs sm:text-sm font-bold cursor-pointer">
+                    <option value="SYP">SYP — Syrian Pound</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <!-- Automatic Old-SYP Helper Line (shown whenever SYP is active) -->
+            <p id="converter-old-syp-helper" class="hidden text-xs font-semibold rp-text-secondary pt-0.5"></p>
+          </div>
+
+          <!-- 1-Tap Everyday Chips: $10 | $100 | 1 Gram | 10 Grams -->
+          <div class="grid grid-cols-4 gap-1.5">
+            <button type="button" data-quick-preset="usd:10"
+              class="preset-chip rp-btn-secondary py-2 px-1 rounded-xl text-xs font-bold tabular-nums cursor-pointer" dir="ltr">$10</button>
+            <button type="button" data-quick-preset="usd:100"
+              class="preset-chip rp-btn-secondary py-2 px-1 rounded-xl text-xs font-bold tabular-nums cursor-pointer" dir="ltr">$100</button>
+            <button type="button" data-quick-preset="gold:1"
+              class="preset-chip rp-btn-secondary py-2 px-1 rounded-xl text-xs font-bold cursor-pointer" data-i18n="chip1Gram">1 Gram</button>
+            <button type="button" data-quick-preset="gold:10"
+              class="preset-chip rp-btn-secondary py-2 px-1 rounded-xl text-xs font-bold cursor-pointer" data-i18n="chip10Grams">10 Grams</button>
+          </div>
+
+          <!-- Subtle Live Rate Reference Line -->
+          <div class="pt-2.5 border-t rp-border-soft flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="converter-rate-equation" class="font-bold rp-text-primary tabular-nums" dir="ltr">1 USD ≈ —</span>
+            <span id="usd-equivalent-readout" class="font-semibold rp-text-secondary tabular-nums" dir="ltr">$100.00 USD</span>
+          </div>
+        </section>
+
+        <!-- CARD 2: Today's Market Outlook (Plain Everyday Language + Alert CTA) -->
+        <section id="market-outlook-card" class="rp-card p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold tracking-tight rp-text-primary" data-i18n="outlookTitle">
+              Today's Market Outlook
+            </h2>
+            <span id="outlook-updated-tag" class="text-[11px] font-semibold rp-text-secondary" data-i18n="outlookUpdated">
+              Updated live
             </span>
           </div>
 
-          <!-- Edit Mode Helper Banner -->
-          <div id="workspace-edit-hint" class="hidden p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs font-semibold text-amber-200 flex items-center justify-between gap-2">
-            <span data-i18n="editModeHint">Drag cards (or tap 📌 ↑ ↓ ✕) to pin, reorder, or remove any asset — auto-saved to your browser.</span>
+          <!-- 4 Calm Jargon-Free Household Bullets (Gold, USD, SYP, Crypto) -->
+          <ul id="outlook-bullets-list" class="space-y-3 text-xs sm:text-[13px] leading-relaxed min-h-[136px]">
+            <li class="flex items-start gap-2.5">
+              <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: var(--pill-buy-text);"></span>
+              <span class="rp-text-primary"><strong data-i18n="outlookGoldLabel">Gold:</strong> <span class="rp-text-secondary" data-i18n="outlookLoading">Checking live market tone…</span></span>
+            </li>
+          </ul>
+
+          <!-- Clean Compact Fresh Headlines (Powered by Verified Live /api/live-news) -->
+          <div id="outlook-news-block" class="pt-3 border-t rp-border-soft space-y-2">
+            <h3 class="text-xs font-bold rp-text-secondary" data-i18n="outlookNewsHeading">Latest Market Headlines</h3>
+            <div id="outlook-news-list" class="space-y-2 text-xs"></div>
           </div>
 
-          <!-- Institutional Live Rates Board Table Wrapper -->
-          <div class="rounded-xl border border-slate-800/80 bg-slate-950/45 overflow-hidden flex flex-col">
-            <!-- Sticky Board Column Headers (shown in Board Mode) -->
-            <div id="rates-board-head" class="grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-2.5 border-b border-slate-800/80 bg-slate-900/75 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              <div class="col-span-5 sm:col-span-4 md:col-span-4 text-start" data-i18n="boardColPair">Currency Pair</div>
-              <div class="col-span-4 sm:col-span-3 md:col-span-2 text-end" data-i18n="boardColBid">Bid / Value</div>
-              <div class="hidden sm:block sm:col-span-3 md:col-span-2 text-end" data-i18n="boardColAsk">Ask / Spot</div>
-              <div class="hidden md:block md:col-span-2 text-center" data-i18n="boardColTrend">Movement</div>
-              <div class="col-span-3 sm:col-span-2 md:col-span-2 text-end" data-i18n="boardColChange">24h</div>
-            </div>
-
-            <!-- Scrollable Board / Cards Matrix (strict fixed 415px height prevents Row 2 CLS; preserves md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 for Cards mode & tests) -->
-            <div class="h-[415px] max-h-[415px] overflow-y-auto rp-thin-scroll">
-              <div id="grid-workspace" data-view="board"
-                class="divide-y divide-slate-800/60 grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-2.5"></div>
-            </div>
-          </div>
-
-          <!-- Empty State when all cards removed -->
-          <div id="workspace-empty-state" class="hidden py-8 px-4 text-center rounded-xl bg-slate-950/60 border border-dashed border-slate-800 space-y-3">
-            <p class="text-xs sm:text-sm text-slate-300" data-i18n="emptyWorkspaceMsg">
-              Your workspace is empty. Add any currency, metal, or CoinMarketCap coin — or restore defaults.
-            </p>
-            <div class="flex items-center justify-center gap-2">
-              <button id="btn-empty-add" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950" data-i18n="btnAddAsset">+ Add Currency</button>
-              <button id="btn-empty-reset" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700" data-i18n="btnResetDefaults">Reset Defaults</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- HERO PANEL 2 (TOP RIGHT): Market News & Analysis -->
-      <section id="news-panel" class="lg:col-span-4 min-w-0 rp-surface-card p-3.5 sm:p-5 rounded-2xl flex flex-col gap-3.5">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0">
-            <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight" data-i18n="newsTitle">
-              Market News &amp; Analysis
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5 leading-relaxed" data-i18n="newsSubtitle">
-              Live global macro, USD, Gold &amp; Crypto pulse — updated hourly
-            </p>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <span id="top-usdt-flow-pill" class="hidden px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-950 border border-slate-700 text-slate-200" dir="ltr"></span>
-            <button id="btn-refresh-live-news" type="button" aria-label="Refresh live news"
-              class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-colors shrink-0">
-              ↻
-            </button>
-          </div>
-        </div>
-
-        <div class="h-[455px] max-h-[455px] overflow-y-auto rp-thin-scroll space-y-3 pe-0.5">
-          <div id="live-hourly-news-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2.5">
-            <!-- Populated live every 10m from /api/live-news -->
-          </div>
-          <div id="news-feed-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-1 gap-2.5">
-            <!-- Fallback / macro briefings from live_feed.json.news -->
-          </div>
-        </div>
-      </section>
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- ROW 2: INTERACTIVE CONVERTER (7/12) + LIVE CANDLESTICK CHART (5/12) -->
-    <!-- =================================================================== -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-stretch">
-
-      <!-- INTERACTIVE DUAL-PAIR CURRENCY CONVERTER + QUICK CALCULATOR -->
-      <section id="converter-panel" class="lg:col-span-7 min-w-0 grid grid-cols-1 md:grid-cols-12 gap-4">
-        <!-- Featured Interactive Converter Card (Emerald/Cyan Glow Surface) -->
-        <div class="md:col-span-7 rp-converter-glow p-4 sm:p-5 rounded-2xl flex flex-col justify-between gap-3.5">
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-3">
-              <div>
-                <h2 class="text-base sm:text-lg font-extrabold text-white tracking-tight" data-i18n="converterTitle">
-                  Interactive Currency Converter
-                </h2>
-                <p class="text-xs text-slate-300 mt-0.5" data-i18n="converterSubtitle">
-                  Instant live conversion between currencies, gold &amp; crypto
-                </p>
-              </div>
-            </div>
-
-            <!-- FROM Row -->
-            <div class="space-y-1.5">
-              <label for="converter-amount-input" class="block text-xs font-bold text-slate-300" data-i18n="fromLabel">From</label>
-              <div class="grid grid-cols-12 gap-2">
-                <div class="col-span-6">
-                  <input
-                    id="converter-amount-input"
-                    type="text"
-                    inputmode="decimal"
-                    autocomplete="off"
-                    dir="ltr"
-                    value="1"
-                    class="w-full h-12 px-3.5 rounded-xl bg-slate-950/90 border border-slate-700/90 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/25 outline-none text-lg sm:text-xl font-extrabold font-mono text-white tabular-nums transition-all"
-                  />
-                </div>
-                <div class="col-span-6">
-                  <div class="flex items-center h-12 rounded-xl bg-slate-950/90 border border-slate-700/90 focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-400/25 transition-all">
-                    <span id="converter-base-flag" class="hidden items-center justify-center ps-2.5 shrink-0" aria-hidden="true"></span>
-                    <select
-                      id="converter-asset-select"
-                      aria-label="Base Asset"
-                      class="w-full h-full px-2.5 rounded-xl bg-transparent outline-none text-xs sm:text-sm font-bold text-amber-300 cursor-pointer"
-                    >
-                      <option value="USD">USD — US Dollar</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Center Animated Swap Control -->
-            <div class="flex items-center justify-center my-2">
-              <button id="btn-converter-swap" type="button" aria-label="Swap currencies"
-                class="rp-swap-btn w-9 h-9 rounded-full bg-slate-900/95 hover:bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 inline-flex items-center justify-center shadow-md cursor-pointer">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-                </svg>
-              </button>
-            </div>
-
-            <!-- TO Row -->
-            <div class="space-y-1.5">
-              <label for="converter-target-select" class="block text-xs font-bold text-slate-300" data-i18n="toLabel">To</label>
-              <div class="grid grid-cols-12 gap-2">
-                <div class="col-span-6">
-                  <div id="converter-target-output" dir="ltr"
-                    class="w-full h-12 px-3.5 rounded-xl bg-slate-950/75 border border-emerald-500/35 flex items-center text-lg sm:text-xl font-extrabold font-mono text-emerald-300 tabular-nums truncate">
-                    —
-                  </div>
-                </div>
-                <div class="col-span-6">
-                  <div class="flex items-center h-12 rounded-xl bg-slate-950/90 border border-slate-700/90 focus-within:border-emerald-400 focus-within:ring-2 focus-within:ring-emerald-400/25 transition-all">
-                    <span id="converter-target-flag" class="hidden items-center justify-center ps-2.5 shrink-0" aria-hidden="true"></span>
-                    <select
-                      id="converter-target-select"
-                      aria-label="Target Asset"
-                      class="w-full h-full px-2.5 rounded-xl bg-transparent outline-none text-xs sm:text-sm font-bold text-emerald-300 cursor-pointer"
-                    >
-                      <option value="EUR">EUR — Euro</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Live Pair Mini Trend Curve & Indicative Exchange Rate -->
-          <div class="pt-2 border-t border-slate-800/70 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-[11px] font-semibold text-slate-300" data-i18n="approxRateLabel">Live Indicative Exchange Rate</p>
-              <p id="converter-rate-equation" class="text-xs sm:text-sm font-extrabold font-mono text-white tabular-nums truncate mt-0.5" dir="ltr">1 USD ≈ —</p>
-            </div>
-            <div id="converter-mini-sparkline" class="w-28 h-10 shrink-0"></div>
-          </div>
-        </div>
-
-        <!-- Quick Calculator & Pair Momentum Side Card -->
-        <div class="md:col-span-5 rp-surface-card p-4 sm:p-5 rounded-2xl flex flex-col justify-between gap-3.5">
-          <div class="space-y-3">
-            <div class="flex items-center justify-between gap-2">
-              <h3 class="text-sm sm:text-base font-extrabold text-white" data-i18n="converterQuickCalcTitle">Currency Calculator</h3>
-              <span class="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-slate-800 text-emerald-300 border border-slate-700" dir="ltr">BigInt Exact</span>
-            </div>
-
-            <!-- Quick Preset Amount Chips -->
-            <div class="grid grid-cols-2 gap-2" dir="ltr">
-              <button type="button" data-amount="1" class="preset-chip py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors">1</button>
-              <button type="button" data-amount="100" class="preset-chip py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors">100</button>
-              <button type="button" data-amount="1000" class="preset-chip py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors">1,000</button>
-              <button type="button" data-amount="10000" class="preset-chip py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition-colors">10,000</button>
-            </div>
-
-            <!-- Institutional USD Equivalent + Live 24h Range Meter -->
-            <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800/90 space-y-2">
-              <div class="flex items-center justify-between gap-2 text-xs">
-                <span class="text-slate-400" data-i18n="usdValuePrefix">USD Value:</span>
-                <strong id="usd-equivalent-readout" class="font-mono text-amber-300 font-extrabold tabular-nums" dir="ltr">$1.00 USD</strong>
-              </div>
-              <div id="converter-range-meter" class="space-y-1">
-                <div class="flex items-center justify-between text-[10px] font-mono text-slate-400" dir="ltr">
-                  <span id="converter-range-low">24h L</span>
-                  <span id="converter-range-pct" class="text-emerald-300 font-bold">LIVE</span>
-                  <span id="converter-range-high">24h H</span>
-                </div>
-                <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden relative">
-                  <div id="converter-range-fill" class="h-full rounded-full bg-gradient-to-r from-emerald-400 to-sky-400 w-3/5 transition-all duration-500"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tactile Primary Action Buttons -->
-          <div class="space-y-2">
-            <button id="btn-converter-quote-cta" type="button"
-              class="w-full py-2.5 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors"
-              data-i18n="shareCardBtn">
-              Quote Card
-            </button>
-            <button id="btn-converter-alert-cta" type="button"
-              class="rp-cta-gradient w-full py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold shadow-lg cursor-pointer"
-              data-i18n="quickAlertCta">
-              Set Free Instant Alert
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- LIVE SELECTED PAIR CANDLESTICK & VOLUME CHART (Mirroring Mockup Chart Panel!) -->
-      <section id="selected-pair-chart-panel" class="lg:col-span-5 min-w-0 rp-surface-card p-4 sm:p-5 rounded-2xl flex flex-col justify-between gap-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 min-w-0">
-            <h2 class="text-sm sm:text-base font-extrabold text-white truncate" data-i18n="selectedPairTitle">
-              Selected Pair Chart
-            </h2>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <select id="chart-pair-select" aria-label="Select chart pair"
-              class="h-8 px-2.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono font-bold text-amber-300 outline-none cursor-pointer">
-              <option value="XAU_OZ">XAU/USD</option>
-              <option value="BTC">BTC/USD</option>
-              <option value="EUR">EUR/USD</option>
-              <option value="TRY">USD/TRY</option>
-              <option value="SYP">USD/SYP</option>
-            </select>
-            <button id="btn-chart-open-detail" type="button"
-              class="px-2.5 h-8 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition-colors whitespace-nowrap"
-              data-i18n="openFullChartBtn">
-              Full Analysis ↗
-            </button>
-          </div>
-        </div>
-
-        <!-- Live Price + OHLC Strip + Timeframe Switcher -->
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div class="flex items-center gap-2 flex-wrap" dir="ltr">
-            <span id="chart-pair-price" class="text-base sm:text-lg font-extrabold font-mono text-white tabular-nums">—</span>
-            <span id="chart-pair-change" class="px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+0.00%</span>
-          </div>
-          <div class="inline-flex items-center gap-1 p-0.5 rounded-lg bg-slate-950/85 border border-slate-800" dir="ltr" role="group" aria-label="Chart timeframe">
-            <button type="button" data-chart-tf="1d" class="chart-tf-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/20 text-emerald-300">1D</button>
-            <button type="button" data-chart-tf="1w" class="chart-tf-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold text-slate-400 hover:text-white">1W</button>
-            <button type="button" data-chart-tf="1m" class="chart-tf-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold text-slate-400 hover:text-white">1M</button>
-            <button type="button" data-chart-tf="1y" class="chart-tf-btn px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold text-slate-400 hover:text-white">1Y</button>
-          </div>
-        </div>
-
-        <div id="chart-pair-ohlc" class="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-400 tabular-nums" dir="ltr">
-          <span>O —</span><span>H —</span><span>L —</span><span>C —</span>
-        </div>
-
-        <!-- SVG Candlestick + Volume Bars Canvas (Reserved height prevents CLS; explicit LTR protects SVG coordinates in RTL mode) -->
-        <div id="selected-pair-candlestick" dir="ltr" class="w-full min-h-[195px] rounded-xl bg-slate-950/80 border border-slate-800/80 p-2 overflow-hidden"></div>
-      </section>
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- ROW 3 (INSTITUTIONAL TOOLS & SIGNALS BELOW THE FOLD)                -->
-    <!-- =================================================================== -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
-
-      <!-- LEFT LOWER COLUMN (7/12): Contextual Partner Banner, Personal Bot & A-Ads -->
-      <div id="pane-left" class="lg:col-span-7 space-y-4 sm:space-y-5 min-w-0">
-        <!-- Dynamic Contextual Affiliate CTA (reserved height prevents CLS before JS hydration) -->
-        <div id="affiliate-cta-box" class="min-h-[132px]"></div>
-
-        <!-- Personal AI Tracker Bot Hub (Currencies, Metals, Crypto, Global Stocks & Company News) -->
-        <section id="personal-bot-hub" class="rp-surface-card p-3.5 sm:p-5 rounded-2xl border-amber-400/25 space-y-4">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <div class="flex items-center gap-2 flex-wrap">
-                <h2 class="text-sm sm:text-base font-extrabold text-white tracking-tight" data-i18n="pbotTitle">
-                  🤖 Personal AI Tracker Bot
-                </h2>
-                <span id="pbot-tier-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-400/15 text-amber-300 border border-amber-400/35">
-                  Free (0/3 assets)
-                </span>
-              </div>
-              <p class="text-xs text-slate-400 mt-0.5" data-i18n="pbotSubtitle">
-                Track your custom currencies, gold, crypto, global stocks &amp; company news with private Telegram alerts
-              </p>
-            </div>
-            <button id="btn-pbot-save-now" type="button"
-              class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-colors"
-              data-i18n="pbotSaveBtn">
-              Save Watchlist
-            </button>
-          </div>
-
-          <!-- Live Account & Telegram Pairing Status -->
-          <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <p id="pbot-account-status" class="text-xs text-slate-300 leading-relaxed"></p>
-            <div class="flex items-center gap-2 shrink-0">
-              <button id="btn-pbot-signin" type="button"
-                class="px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors"
-                data-i18n="pbotSignInBtn">
-                Sign In by Email to Link Telegram
-              </button>
-              <a id="btn-pbot-link-telegram" href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer"
-                class="hidden px-3 py-1.5 rounded-lg text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors">
-                🔗 Link My Telegram Bot ↗
-              </a>
-            </div>
-          </div>
-
-          <!-- Universal Search: Stocks, Companies, Currencies, Metals & Crypto -->
-          <div class="space-y-2">
-            <input id="pbot-search-input" type="search" autocomplete="off"
-              aria-label="Search stocks, companies, currencies or crypto for Personal Bot"
-              placeholder="Search stocks, companies, currencies or crypto: AAPL, TSLA, NVDA, 2222.SR, RUB, PEPE..."
-              class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 outline-none text-xs sm:text-sm text-white placeholder:text-slate-500" />
-            <div class="flex flex-wrap items-center gap-1.5 text-[11px]" dir="ltr">
-              <button type="button" data-pbot-quick="AAPL" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono">AAPL</button>
-              <button type="button" data-pbot-quick="NVDA" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono">NVDA</button>
-              <button type="button" data-pbot-quick="TSLA" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono">TSLA</button>
-              <button type="button" data-pbot-quick="2222.SR" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono">Aramco</button>
-              <button type="button" data-pbot-quick="SPY" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-mono">S&amp;P 500</button>
-              <button type="button" data-pbot-quick="BTC" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 font-mono">BTC</button>
-              <button type="button" data-pbot-quick="RUB" class="px-2 py-0.5 rounded-md bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 font-mono">RUB</button>
-            </div>
-            <div id="pbot-search-results" class="hidden space-y-1.5 max-h-60 overflow-y-auto"></div>
-            <div id="pbot-intel-preview" class="hidden"></div>
-          </div>
-
-          <!-- Saved Personal Watchlist -->
-          <div id="pbot-watchlist-container" class="space-y-2 max-h-72 overflow-y-auto"></div>
-
-          <!-- Direct USDT Subscription for Rentable Personal Tracker Bot -->
-          <form id="pbot-pro-checkout-form" class="p-3.5 rounded-xl bg-slate-950/80 border border-amber-400/35 space-y-2.5">
-            <div class="flex items-center justify-between gap-2 flex-wrap">
-              <span class="text-xs font-extrabold text-amber-300" data-i18n="pbotCheckoutHeading">
-                🤖 Rent Your Personal AI Tracker Bot (USDT)
-              </span>
-              <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30" data-i18n="pbotUsdtBadge">
-                USDT Direct
-              </span>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <select id="pbot-plan-select" aria-label="Subscription Tier"
-                class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-amber-200">
-                <option value="monthly_personal_bot" data-i18n="pbotPlanOptPro">🤖 Personal Bot Pro + VIP — $19/mo (50 Assets + Stocks &amp; Breakout Alerts)</option>
-                <option value="monthly_business_vip" data-i18n="pbotPlanOptVip">💎 Business VIP + Bot — $10/mo (10 Assets + VIP Channel)</option>
-              </select>
-              <select id="pbot-usdt-network" aria-label="USDT Network"
-                class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
-                <option value="usdtbsc">USDT (BEP-20 • BSC) ⚡</option>
-                <option value="usdtton">USDT (TON • Telegram) ⚡</option>
-                <option value="usdtsol">USDT (Solana)</option>
-                <option value="usdtarb">USDT (Arbitrum)</option>
-                <option value="usdttrc20">USDT (TRC-20 • TRON)</option>
-              </select>
-            </div>
-            <p class="text-[11px] text-slate-400 leading-relaxed" data-i18n="pbotLegalNotice">
-              ⚖️ Transparent Notice: You are subscribing to a data-monitoring &amp; alert software service only. We do not guarantee profits or market direction — markets move by changing numbers and nobody knows the future.
-            </p>
-            <button id="btn-pbot-usdt-checkout" type="submit"
-              class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 transition-colors"
-              data-i18n="pbotCheckoutBtn">
-              Activate Personal Bot Subscription (USDT)
-            </button>
-          </form>
+          <!-- ONE Calm Full-Width Price Alert Button -->
+          <button id="btn-converter-alert-cta" type="button"
+            class="rp-btn-primary w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+            <span aria-hidden="true">🔔</span>
+            <span data-i18n="setPriceAlertBtn">Set Price Alert</span>
+          </button>
         </section>
-
-        <!-- Compliant Privacy-Preserving A-Ads Banner Slot -->
-        <aside id="aads-banner-slot" aria-label="Sponsored Advertisement"
-          class="p-3.5 rounded-2xl bg-slate-900/60 border border-dashed border-slate-700/80 space-y-2">
-          <div id="aads-placeholder-bar" class="flex flex-col sm:flex-row items-center justify-between gap-3">
-            <div class="flex items-center gap-3 text-center sm:text-start">
-              <span class="px-2 py-0.5 rounded text-[10px] font-mono font-bold bg-slate-800 text-slate-400 border border-slate-700 shrink-0" data-i18n="adSlotBadge">
-                SPONSORED • A-ADS NETWORK
-              </span>
-              <p class="text-xs text-slate-300 font-medium" data-i18n="adSlotHeadline">
-                Zero-Tracking Institutional Crypto &amp; FinTech Advertising Slot (A-Ads 728×90)
-              </p>
-            </div>
-            <a id="aads-partner-link" href="https://aads.com/?partner=ratepath" target="_blank" rel="noopener noreferrer sponsored"
-              class="px-3 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 shrink-0 transition-colors" data-i18n="adSlotCta">
-              Advertise on RatePath
-            </a>
-          </div>
-          <div id="aads-live-unit" class="hidden justify-center overflow-hidden"></div>
-        </aside>
-
-        <!-- Geo-Compliant Trading Bots & Smart Alerts Affiliate Shelf -->
-        <section id="bots-affiliate-shelf" class="hidden rp-surface-card p-3.5 sm:p-5 rounded-2xl space-y-3">
-          <div>
-            <h2 class="text-sm sm:text-base font-extrabold text-white" data-i18n="botsAffTitle">
-              Automated Trading &amp; Smart Alert Bots (Geo-Compliant Partners)
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5" data-i18n="botsAffSubtitle">
-              External platforms filtered automatically for your country — execute Grid/DCA bots or pro chart alerts
-            </p>
-          </div>
-          <div id="bots-affiliate-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
-          <p class="text-[10px] text-slate-400 leading-relaxed border-t border-slate-800 pt-2" data-i18n="botsAffDisclosure">
-            Affiliate Disclosure: External third-party partner links. RatePath may earn a referral commission at no extra cost to you. Informational links only, not financial advice.
-          </p>
-        </section>
-      </div>
-
-      <!-- RIGHT LOWER COLUMN (5/12): QUANT RADAR & PERPETUAL FUNDING SPREADS -->
-      <div id="pane-right" class="lg:col-span-5 space-y-4 sm:space-y-5 min-w-0">
-
-        <!-- Live Quantitative + Derivatives + Macro Signal Radar & Real 30d Track Record -->
-        <section id="quant-radar-panel" class="rp-surface-card p-3.5 sm:p-5 rounded-2xl border-emerald-500/25 space-y-3">
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <h2 class="text-sm sm:text-base font-extrabold text-white" data-i18n="quantRadarTitle">
-                Quant &amp; Macro Signal Radar
-              </h2>
-              <p class="text-xs text-slate-400 mt-0.5" data-i18n="quantRadarSubtitle">
-                EMA/RSI + Funding + DXY numerical model (selective abstention)
-              </p>
-            </div>
-            <button id="btn-refresh-quant" type="button" aria-label="Refresh quant signals"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 transition-colors">
-              ↻
-            </button>
-          </div>
-
-          <div class="flex flex-wrap items-center justify-between gap-2 min-h-[24px]">
-            <span id="quant-track-record-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-slate-800 text-slate-300 border border-slate-700"></span>
-            <div id="quant-macro-bar" class="flex flex-wrap items-center gap-1.5"></div>
-          </div>
-
-          <div id="quant-radar-body" class="space-y-2 min-h-[444px]"></div>
-
-          <p class="text-[10px] text-amber-200/90 bg-amber-500/10 border border-amber-400/25 rounded-xl p-2.5 leading-relaxed" data-i18n="quantLegalNotice">
-            ⚖️ Informational data &amp; statistical analytics only — we provide live tools and numbers, NOT investment advice or guaranteed rises/falls. Markets change constantly and no one knows the future.
-          </p>
-        </section>
-
-        <!-- Cross-Exchange Perpetual Funding Arbitrage Panel -->
-        <section id="funding-panel" class="rp-surface-card p-3.5 sm:p-5 rounded-2xl space-y-3">
-          <div>
-            <h2 class="text-sm sm:text-base font-extrabold text-white" data-i18n="fundingTitle">
-              Funding Spreads
-            </h2>
-            <p class="text-xs text-slate-400 mt-0.5" data-i18n="fundingSubtitle">
-              8h cross-exchange carry
-            </p>
-          </div>
-
-          <div class="overflow-x-auto rounded-xl border border-slate-800/90 bg-slate-950/60">
-            <table class="w-full min-w-[350px] text-start border-collapse">
-              <thead>
-                <tr class="border-b border-slate-800 bg-slate-900/90 text-[10px] uppercase tracking-wider text-slate-400">
-                  <th class="py-2 px-2 text-start" data-i18n="colAsset">Asset</th>
-                  <th class="py-2 px-1.5 text-start" data-i18n="colPrimary">Primary (8h)</th>
-                  <th class="py-2 px-1.5 text-start hidden sm:table-cell" data-i18n="colSecondary">Secondary (8h)</th>
-                  <th class="py-2 px-1.5 text-start whitespace-nowrap" data-i18n="colSpreadBps">Spread</th>
-                  <th class="py-2 px-1.5 text-start whitespace-nowrap" data-i18n="colAnnYield">Ann. Carry</th>
-                  <th class="py-2 px-2 text-end" data-i18n="colSignal">Strategy</th>
-                </tr>
-              </thead>
-              <tbody id="funding-table-body">
-                <!-- Populated dynamically from live_feed.json.crypto.assets -->
-              </tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+      </aside>
     </div>
   </main>
 
-  <!-- Institutional Footer, Programmatic SEO Quick Links & Informational Disclaimer -->
-  <footer class="w-full max-w-[1600px] mx-auto px-2.5 sm:px-4 md:px-5 xl:px-6 2xl:px-8 py-6 border-t border-slate-800 text-[11px] text-slate-400 space-y-4">
-    <nav aria-label="Popular Live Exchange Rate & Metal Converters" class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pb-3 border-b border-slate-800/70">
-      <a href="/usd-to-syp" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="دولار / ليرة سورية" data-seo-link-en="USD/SYP">USD/SYP</a>
-      <a href="/usd-to-try" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="دولار / ليرة تركية" data-seo-link-en="USD/TRY">USD/TRY</a>
-      <a href="/usd-to-egp" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="دولار / جنيه مصري" data-seo-link-en="USD/EGP">USD/EGP</a>
-      <a href="/gold-price-today" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="سعر الذهب اليوم (24/21)" data-seo-link-en="Gold XAU (24K/21K)">Gold XAU (24K/21K)</a>
-      <a href="/silver-price-today" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="سعر الفضة اليوم" data-seo-link-en="Silver XAG">Silver XAG</a>
-      <a href="/btc-to-usdt" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="بيتكوين BTC/USDT" data-seo-link-en="BTC/USDT">BTC/USDT</a>
-      <a href="/eth-to-usdt" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="إيثيريوم ETH/USDT" data-seo-link-en="ETH/USDT">ETH/USDT</a>
-      <a href="/usdt-to-try" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="تيثر / ليرة تركية" data-seo-link-en="USDT/TRY">USDT/TRY</a>
-      <a href="/usdt-to-syp" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="تيثر / ليرة سورية" data-seo-link-en="USDT/SYP">USDT/SYP</a>
-      <a href="/eur-to-usd" class="px-2.5 py-1 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-amber-400/50 text-slate-300 hover:text-amber-300 transition-colors" data-seo-link-ar="يورو / دولار EUR/USD" data-seo-link-en="EUR/USD">EUR/USD</a>
+  <!-- ===================================================================== -->
+  <!-- CALM MINIMAL FOOTER: SEO PAIR LINKS + LEGAL POLICIES + TELEGRAM       -->
+  <!-- ===================================================================== -->
+  <footer class="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-8 py-7 mt-8 border-t rp-border-soft text-xs rp-text-secondary space-y-4">
+    <nav aria-label="Popular Live Exchange Rate &amp; Metal Converters" class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pb-3 border-b rp-border-soft">
+      <a href="/usd-to-syp" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / ليرة سورية" data-seo-link-en="USD/SYP">USD/SYP</a>
+      <a href="/usd-to-try" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / ليرة تركية" data-seo-link-en="USD/TRY">USD/TRY</a>
+      <a href="/usd-to-egp" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / جنيه مصري" data-seo-link-en="USD/EGP">USD/EGP</a>
+      <a href="/gold-price-today" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="سعر الذهب اليوم (24/21)" data-seo-link-en="Gold XAU (24K/21K)">Gold XAU (24K/21K)</a>
+      <a href="/silver-price-today" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="سعر الفضة اليوم" data-seo-link-en="Silver XAG">Silver XAG</a>
+      <a href="/btc-to-usdt" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="بيتكوين BTC/USDT" data-seo-link-en="BTC/USDT">BTC/USDT</a>
+      <a href="/eth-to-usdt" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="إيثيريوم ETH/USDT" data-seo-link-en="ETH/USDT">ETH/USDT</a>
+      <a href="/usdt-to-try" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="تيثر / ليرة تركية" data-seo-link-en="USDT/TRY">USDT/TRY</a>
+      <a href="/usdt-to-syp" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="تيثر / ليرة سورية" data-seo-link-en="USDT/SYP">USDT/SYP</a>
+      <a href="/eur-to-usd" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="يورو / دولار EUR/USD" data-seo-link-en="EUR/USD">EUR/USD</a>
     </nav>
-    <nav aria-label="Pricing and Legal Policies" class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1.5 text-[11px] font-semibold text-slate-300">
-      <a href="/pricing" class="hover:text-emerald-300 transition-colors" data-seo-link-ar="الأسعار والباقات" data-seo-link-en="Pricing">Pricing</a>
-      <span class="text-slate-600" aria-hidden="true">•</span>
-      <a href="/terms" class="hover:text-white transition-colors" data-seo-link-ar="الشروط والأحكام" data-seo-link-en="Terms of Service">Terms of Service</a>
-      <span class="text-slate-600" aria-hidden="true">•</span>
-      <a href="/privacy" class="hover:text-white transition-colors" data-seo-link-ar="سياسة الخصوصية" data-seo-link-en="Privacy Policy">Privacy Policy</a>
-      <span class="text-slate-600" aria-hidden="true">•</span>
-      <a href="/refund" class="hover:text-white transition-colors" data-seo-link-ar="سياسة الاسترداد" data-seo-link-en="Refund Policy">Refund Policy</a>
-    </nav>
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-start">
-      <p class="leading-relaxed" data-i18n="footerDisclaimer">
-        RatePath (ريت باث) — Informational data, monitoring tools &amp; statistical analysis ONLY. We do not provide financial advice or guarantee any asset will rise or fall; markets move by changing numbers and no one knows the future. Some partner links are affiliate referrals.
-      </p>
-      <div class="flex flex-wrap items-center justify-center gap-3 shrink-0 font-semibold" dir="ltr">
-        <a href="https://t.me/RatePathLive" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-white transition-colors">@RatePathLive</a>
-        <span class="text-slate-500" aria-hidden="true">•</span>
-        <a href="https://t.me/RatePath_AR" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-white transition-colors">@RatePath_AR</a>
-        <span class="text-slate-500" aria-hidden="true">•</span>
-        <a href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-white transition-colors">@RatePathTerminalBot</a>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <nav aria-label="Pricing and Legal Policies" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-semibold">
+        <a href="/pricing" class="rp-text-primary hover:underline" data-seo-link-ar="الأسعار والباقات" data-seo-link-en="Pricing">Pricing</a>
+        <a href="/terms" class="rp-text-secondary hover:underline" data-seo-link-ar="الشروط والأحكام" data-seo-link-en="Terms of Service">Terms of Service</a>
+        <a href="/privacy" class="rp-text-secondary hover:underline" data-seo-link-ar="سياسة الخصوصية" data-seo-link-en="Privacy Policy">Privacy Policy</a>
+        <a href="/refund" class="rp-text-secondary hover:underline" data-seo-link-ar="سياسة الاسترداد" data-seo-link-en="Refund Policy">Refund Policy</a>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-3 font-semibold" dir="ltr">
+        <a href="https://t.me/RatePathLive" target="_blank" rel="noopener noreferrer" class="rp-text-secondary hover:underline">@RatePathLive</a>
+        <span aria-hidden="true">•</span>
+        <a href="https://t.me/RatePath_AR" target="_blank" rel="noopener noreferrer" class="rp-text-secondary hover:underline">@RatePath_AR</a>
+        <span aria-hidden="true">•</span>
+        <a href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer" class="rp-text-accent hover:underline">@RatePathTerminalBot</a>
       </div>
     </div>
+
+    <p class="text-[11px] leading-relaxed rp-text-secondary" data-i18n="footerDisclaimer">
+      RatePath (ريت باث) — Informational market data, currency conversion, and price alerts only. Not financial advice or a guarantee of future prices.
+    </p>
   </footer>
 
   <!-- ===================================================================== -->
-  <!-- ONE-HANDED MOBILE FIXED BOTTOM NAVIGATION BAR (< 768px PHONES ONLY)   -->
+  <!-- 4-TAB SERENE MOBILE BOTTOM BAR (< 768px ONLY)                         -->
   <!-- ===================================================================== -->
   <nav id="mobile-bottom-nav" aria-label="Mobile navigation"
-    class="md:hidden rp-mobile-nav fixed bottom-0 inset-x-0 z-40 bg-[#070B14]/95 backdrop-blur-lg border-t border-slate-800 px-1.5 pt-1.5">
-    <div class="grid grid-cols-5 gap-1 max-w-md mx-auto">
-      <button type="button" data-tab="converter" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-amber-300">
-        <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
-        </svg>
-        <span class="text-[10px] font-bold" data-i18n="navConverter">Convert</span>
-      </button>
-
-      <button type="button" data-tab="rates" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
+    class="md:hidden rp-mobile-nav fixed bottom-0 inset-x-0 z-40 px-2 pt-1.5">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button type="button" data-tab="rates" data-active="true"
+        class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 013 19.875v-6.75zM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V8.625zM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 01-1.125-1.125V4.125z" />
         </svg>
-        <span class="text-[10px] font-bold" data-i18n="navRates">Rates</span>
+        <span class="text-[11px] font-bold" data-i18n="navRates">Rates</span>
       </button>
 
-      <button type="button" data-tab="funding" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
+      <button type="button" data-tab="converter" data-active="false"
+        class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v12m-3-2.818l.879.659c1.171.879 3.07.879 4.242 0 1.172-.879 1.172-2.303 0-3.182C13.536 12.219 12.768 12 12 12c-.725 0-1.45-.22-2.003-.659-1.106-.879-1.106-2.303 0-3.182s2.9-.879 4.006 0l.415.33M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
         </svg>
-        <span class="text-[10px] font-bold" data-i18n="navFunding">Funding</span>
+        <span class="text-[11px] font-bold" data-i18n="navCalculator">Calculator</span>
       </button>
 
-      <button type="button" data-tab="news" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-slate-400">
+      <button type="button" data-tab="customize" data-active="false"
+        class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 01-2.25 2.25M16.5 7.5V18a2.25 2.25 0 002.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 002.25 2.25h13.5M6 7.5h3v3H6v-3z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
         </svg>
-        <span class="text-[10px] font-bold" data-i18n="navNews">Macro</span>
+        <span class="text-[11px] font-bold" data-i18n="navCustomize">Customize</span>
       </button>
 
-      <button type="button" data-tab="vip" class="mobile-nav-btn flex flex-col items-center justify-center py-1 text-sky-400">
+      <button type="button" data-tab="vip" data-active="false"
+        class="mobile-nav-btn flex flex-col items-center justify-center py-1 rounded-xl cursor-pointer">
         <svg class="w-5 h-5 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
         </svg>
-        <span class="text-[10px] font-bold" data-i18n="navVip">VIP Alerts</span>
+        <span class="text-[11px] font-bold" data-i18n="navVip">VIP &amp; Alerts</span>
       </button>
     </div>
   </nav>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 1: HTML5 CANVAS WATERMARKED RATEPATH PNG QUOTE-CARD GENERATOR   -->
+  <!-- MODAL 1: WATERMARKED RATEPATH PNG QUOTE-CARD GENERATOR                -->
   <!-- ===================================================================== -->
   <div id="modal-quote-card" role="dialog" aria-modal="true" aria-labelledby="quote-modal-heading"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
-    <div class="rp-modal-sheet w-full max-w-3xl rounded-t-2xl sm:rounded-2xl bg-slate-900 border border-amber-500/35 shadow-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
+    class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
+    <div class="rp-modal-sheet w-full max-w-3xl rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 id="quote-modal-heading" class="text-base sm:text-lg font-extrabold text-white" data-i18n="cardModalTitle">
-            RatePath Watermarked Quote Card (PNG)
+          <h2 id="quote-modal-heading" class="text-base sm:text-lg font-extrabold rp-text-primary" data-i18n="cardModalTitle">
+            RatePath Quote Card (PNG)
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5" data-i18n="cardModalSubtitle">
-            High-resolution 1200×630 institutional snapshot ready for Telegram, X &amp; WhatsApp
+          <p class="text-xs rp-text-secondary mt-0.5" data-i18n="cardModalSubtitle">
+            High-resolution 1200×630 snapshot ready to share on WhatsApp, Telegram &amp; X
           </p>
         </div>
         <button id="btn-close-quote-modal" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300" data-i18n="closeBtn">
+          class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="closeBtn">
           Close
         </button>
       </div>
 
-      <div class="rounded-xl overflow-hidden border border-slate-800 bg-slate-950">
+      <div class="rounded-xl overflow-hidden border rp-border-soft">
         <canvas id="quote-card-canvas" width="1200" height="630" class="w-full h-auto block"></canvas>
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-2.5">
         <button id="btn-share-png" type="button"
-          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35 transition-colors" data-i18n="sharePngBtn">
+          class="rp-btn-secondary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-i18n="sharePngBtn">
           Share Snapshot
         </button>
         <button id="btn-download-png" type="button"
-          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors" data-i18n="downloadPngBtn">
+          class="rp-btn-primary px-4 py-2 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-i18n="downloadPngBtn">
           Download PNG
         </button>
       </div>
@@ -849,91 +499,99 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 2: VIP TELEGRAM PRICE & FUNDING SPREAD ALERT MODAL              -->
+  <!-- MODAL 2: VIP ACCOUNT, PRICE ALERTS & NOWPAYMENTS CHECKOUT             -->
   <!-- ===================================================================== -->
   <div id="modal-vip-alerts" role="dialog" aria-modal="true" aria-labelledby="vip-modal-heading"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
-    <div class="rp-modal-sheet w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-slate-900 border border-sky-500/35 shadow-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
+    class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
+    <div class="rp-modal-sheet w-full max-w-lg rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 id="vip-modal-heading" class="text-base sm:text-lg font-extrabold text-white" data-i18n="vipModalTitle">
-            VIP Telegram Price &amp; Spread Alerts
+          <h2 id="vip-modal-heading" class="text-base sm:text-lg font-extrabold rp-text-primary" data-i18n="vipModalTitle">
+            VIP Account &amp; Price Alerts
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5" data-i18n="vipModalSubtitle">
-            Instant push alerts on XAU Gold breakouts, EGP/TRY shifts &amp; &gt;1.5 bps funding arbitrage
+          <p class="text-xs rp-text-secondary mt-0.5" data-i18n="vipModalSubtitle">
+            Get instant Telegram alerts on Gold, USD, SYP, TRY, EGP &amp; Crypto price targets
           </p>
         </div>
         <button id="btn-close-vip-modal" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300" data-i18n="closeBtn">
+          class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="closeBtn">
           Close
         </button>
       </div>
 
-      <form id="alert-form" class="space-y-3 p-3.5 rounded-xl bg-slate-950/70 border border-slate-800">
+      <!-- Quick Trigger to Open Personal AI Tracker Bot Modal -->
+      <button id="btn-open-personal-bot" type="button"
+        class="rp-btn-accent-soft w-full py-2.5 px-3.5 rounded-xl text-xs font-bold flex items-center justify-between gap-2 cursor-pointer">
+        <span>🤖 <span data-i18n="btnPersonalBotNav">Open Personal AI Tracker Bot (Stocks, Currencies &amp; Alerts)</span></span>
+        <span aria-hidden="true">↗</span>
+      </button>
+
+      <!-- Local / Instant Target Alert Form -->
+      <form id="alert-form" class="space-y-3 p-3.5 rounded-xl rp-subtle">
         <div>
-          <label for="alert-asset-select" class="block text-[11px] font-bold uppercase text-slate-400 mb-1" data-i18n="alertAssetLabel">
+          <label for="alert-asset-select" class="block text-[11px] font-bold rp-text-secondary mb-1" data-i18n="alertAssetLabel">
             Target Market
           </label>
-          <div class="flex items-center h-10 rounded-lg bg-slate-900 border border-slate-700">
+          <div class="rp-select-wrap flex items-center h-10 rounded-xl bg-[var(--bg-surface)]">
             <span id="alert-asset-flag" class="hidden items-center justify-center ps-2.5 shrink-0" aria-hidden="true"></span>
-            <select id="alert-asset-select" class="w-full h-full px-3 rounded-lg bg-transparent outline-none text-xs font-bold text-white"></select>
+            <select id="alert-asset-select" class="w-full h-full px-3 rounded-xl bg-transparent outline-none text-xs font-bold"></select>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label for="alert-condition-select" class="block text-[11px] font-bold uppercase text-slate-400 mb-1" data-i18n="alertConditionLabel">
+            <label for="alert-condition-select" class="block text-[11px] font-bold rp-text-secondary mb-1" data-i18n="alertConditionLabel">
               Trigger Condition
             </label>
-            <select id="alert-condition-select" class="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
+            <select id="alert-condition-select" class="rp-input w-full h-10 px-3 rounded-xl text-xs font-semibold">
               <option value="above" data-i18n="condAbove">Crosses Above (≥)</option>
               <option value="below" data-i18n="condBelow">Drops Below (≤)</option>
             </select>
           </div>
           <div>
-            <label for="alert-price-input" class="block text-[11px] font-bold uppercase text-slate-400 mb-1" data-i18n="alertPriceLabel">
+            <label for="alert-price-input" class="block text-[11px] font-bold rp-text-secondary mb-1" data-i18n="alertPriceLabel">
               Target Price (USD / Rate)
             </label>
             <input id="alert-price-input" type="text" inputmode="decimal" dir="ltr" required
-              class="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono font-bold text-amber-300" />
+              class="rp-input w-full h-10 px-3 rounded-xl text-xs font-bold tabular-nums" />
           </div>
         </div>
 
         <button type="submit"
-          class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors" data-i18n="alertCreateBtn">
-          Activate Local + VIP Alert
+          class="rp-btn-primary w-full py-2.5 rounded-xl text-xs font-bold cursor-pointer" data-i18n="alertCreateBtn">
+          Activate Price Alert
         </button>
       </form>
 
       <div class="space-y-2">
-        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400" data-i18n="activeAlertsHeading">
+        <h3 class="text-xs font-bold rp-text-secondary" data-i18n="activeAlertsHeading">
           Active Watchlist Triggers
         </h3>
         <div id="active-alerts-list" class="space-y-2 max-h-40 overflow-y-auto"></div>
       </div>
 
-      <div class="pt-2 border-t border-slate-800 space-y-2">
-        <!-- Direct $10/mo USDT NOWPayments Business VIP Checkout -->
-        <form id="vip-usdt-checkout-form" class="p-3 rounded-xl bg-slate-950/70 border border-amber-400/35 space-y-2">
+      <!-- NOWPayments Dual Checkout (USDT Direct + 300+ Crypto Coins) -->
+      <div class="pt-3 border-t rp-border-soft space-y-2.5">
+        <form id="vip-usdt-checkout-form" class="p-3.5 rounded-xl rp-subtle space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-amber-300" data-i18n="vipCheckoutHeading">
+            <span class="text-xs font-extrabold rp-text-primary" data-i18n="vipCheckoutHeading">
               💎 Business VIP &amp; Personal Bot — USDT &amp; 300+ Coins
             </span>
-            <span class="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 whitespace-nowrap shrink-0" data-i18n="pbotDualBadge">
+            <span class="rp-pill-buy px-2 py-0.5 text-[10px] font-bold whitespace-nowrap shrink-0" data-i18n="pbotDualBadge">
               USDT • 300+ Coins
             </span>
           </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed" data-i18n="vipPerksSummary">
-            24h Quant Direction Matrix, Live Macro Catalysts, 8h Funding Carry, 24/7 AI Coin/Stock Bot &amp; Private Alerts. Informational data service only.
+          <p class="text-[11px] rp-text-secondary leading-relaxed" data-i18n="vipPerksSummary">
+            Private bilingual VIP Telegram briefings, instant breakout alerts, and 24/7 personal market bot. Informational data service only.
           </p>
           <select id="vip-plan-tier" aria-label="VIP Plan Tier"
-            class="w-full h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-amber-200">
+            class="rp-input w-full h-10 px-3 rounded-xl text-xs font-bold">
             <option value="monthly_business_vip" data-i18n="pbotPlanOptVip">💎 Business VIP + Bot — $10/mo (10 Assets + VIP Channel)</option>
             <option value="monthly_personal_bot" data-i18n="pbotPlanOptPro">🤖 Personal Bot Pro + VIP — $19/mo (50 Assets + Stocks &amp; Breakout Alerts)</option>
           </select>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select id="vip-usdt-network" aria-label="USDT Network"
-              class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
+              class="rp-input h-10 px-3 rounded-xl text-xs font-semibold">
               <option value="usdtbsc">USDT (BEP-20 • BSC) ⚡</option>
               <option value="usdtton">USDT (TON • Telegram) ⚡</option>
               <option value="usdtsol">USDT (Solana)</option>
@@ -943,41 +601,42 @@
             <input id="vip-tg-user-id" type="text" inputmode="numeric" dir="ltr"
               aria-label="Telegram User ID for VIP alerts"
               data-i18n-placeholder="tgIdPlaceholder" placeholder="Telegram ID (optional)"
-              class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder:text-slate-500" />
+              class="rp-input h-10 px-3 rounded-xl text-xs tabular-nums" />
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <button id="btn-vip-card-checkout" type="button"
-              class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 transition-colors"
+              class="rp-btn-primary w-full py-2.5 px-3 rounded-xl text-xs font-bold cursor-pointer"
               data-i18n="cardVipBtn">
               ⚡ 300+ Crypto Coins
             </button>
             <button id="btn-vip-usdt-checkout" type="submit"
-              class="w-full py-2.5 px-3 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 transition-colors"
+              class="rp-btn-secondary w-full py-2.5 px-3 rounded-xl text-xs font-bold cursor-pointer"
               data-i18n="nowPaymentsVipBtn">
               ₿ Pay with USDT Direct
             </button>
           </div>
-          <p class="text-[10px] text-slate-400 text-center leading-relaxed" data-i18n="paymentTrustNote">
+          <p class="text-[10px] rp-text-secondary text-center leading-relaxed" data-i18n="paymentTrustNote">
             Instant USDT (BEP-20 / TON / SOL / TRC-20) &amp; 300+ cryptocurrencies via NOWPayments ($10/mo VIP • $19/mo Pro) — no auto-renewal. Bank Card (Visa/MC) coming soon.
           </p>
         </form>
 
         <a id="nowpayments-vip-link" href="#" target="_blank" rel="noopener noreferrer sponsored"
-          class="hidden block w-full text-center py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35 transition-colors" data-i18n="nowPaymentsStaticBtn">
+          class="hidden block w-full text-center py-2 px-3 rounded-xl text-xs font-bold rp-btn-secondary" data-i18n="nowPaymentsStaticBtn">
           Direct NOWPayments USDT Link ($10/mo)
         </a>
+
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
           <a id="vip-channel-link" data-tg-channel="vip" href="https://t.me/RatePathTerminalBot?start=vip_en" target="_blank" rel="noopener noreferrer"
-            class="flex items-center justify-center text-center min-h-[2.75rem] py-2 px-3 rounded-xl text-xs font-extrabold bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors" data-i18n="joinVipChannelBtn">
-            Join RatePath VIP Channel (EN)
+            class="rp-btn-primary flex items-center justify-center text-center min-h-[2.75rem] py-2 px-3 rounded-xl text-xs font-bold" data-i18n="joinVipChannelBtn">
+            Join VIP Channel
           </a>
           <a id="public-channel-link" data-tg-channel="public" href="https://t.me/RatePathLive" target="_blank" rel="noopener noreferrer"
-            class="flex items-center justify-center text-center min-h-[2.75rem] py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 transition-colors" data-i18n="joinPublicChannelBtn">
-            Public Macro Channel (EN)
+            class="rp-btn-secondary flex items-center justify-center text-center min-h-[2.75rem] py-2 px-3 rounded-xl text-xs font-bold" data-i18n="joinPublicChannelBtn">
+            Public Channel
           </a>
           <a id="telegram-bot-link" href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer"
-            class="flex items-center justify-center text-center min-h-[2.75rem] py-2 px-3 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition-colors" data-i18n="openTelegramBotBtn">
-            Launch @RatePathTerminalBot
+            class="rp-btn-secondary flex items-center justify-center text-center min-h-[2.75rem] py-2 px-3 rounded-xl text-xs font-bold" data-i18n="openTelegramBotBtn">
+            @RatePathTerminalBot
           </a>
         </div>
       </div>
@@ -985,140 +644,229 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 3: + ADD CURRENCY / METAL / COINMARKETCAP SEARCH MODAL          -->
+  <!-- MODAL 2B: ON-DEMAND PERSONAL AI TRACKER BOT MODAL (ZERO HOME CLUTTER) -->
   <!-- ===================================================================== -->
-  <div id="modal-asset-picker" role="dialog" aria-modal="true" aria-labelledby="picker-modal-heading"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
-    <div class="rp-modal-sheet w-full max-w-2xl rounded-t-2xl sm:rounded-2xl bg-slate-900 border border-amber-500/35 shadow-2xl p-4 sm:p-6 space-y-3.5 flex flex-col">
-      <div class="flex items-start justify-between gap-3 shrink-0">
+  <div id="modal-personal-bot" role="dialog" aria-modal="true" aria-labelledby="pbot-modal-heading"
+    class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
+    <div id="personal-bot-hub" class="rp-modal-sheet w-full max-w-2xl rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
+      <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 id="picker-modal-heading" class="text-base sm:text-lg font-extrabold text-white" data-i18n="pickerTitle">
-            Add Currency, Metal or CoinMarketCap Coin
-          </h2>
-          <p class="text-xs text-slate-400 mt-0.5" data-i18n="pickerSubtitle">
-            Instant search across 155+ world &amp; Arab currencies, Gold/Silver &amp; Top 300+ CoinMarketCap tokens
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 id="pbot-modal-heading" class="text-base sm:text-lg font-extrabold rp-text-primary" data-i18n="pbotTitle">
+              🤖 Personal AI Tracker Bot
+            </h2>
+            <span id="pbot-tier-badge" class="rp-pill-buy px-2 py-0.5 text-[10px] font-bold">
+              Free (0/3 assets)
+            </span>
+          </div>
+          <p class="text-xs rp-text-secondary mt-0.5" data-i18n="pbotSubtitle">
+            Track currencies, gold, crypto, global stocks &amp; breaking news with private Telegram alerts
           </p>
         </div>
-        <button id="btn-close-picker-modal" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300" data-i18n="closeBtn">
+        <button id="btn-close-pbot-modal" type="button"
+          class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="closeBtn">
           Close
         </button>
       </div>
 
-      <!-- Instant Search Box + Category Tabs -->
+      <!-- Account & Telegram Pairing Status -->
+      <div class="p-3 rounded-xl rp-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <p id="pbot-account-status" class="text-xs rp-text-secondary leading-relaxed"></p>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-pbot-signin" type="button"
+            class="rp-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer" data-i18n="pbotSignInBtn">
+            Sign In by Email
+          </button>
+          <a id="btn-pbot-link-telegram" href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer"
+            class="hidden rp-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold">
+            🔗 Link Telegram Bot ↗
+          </a>
+        </div>
+      </div>
+
+      <!-- Universal Search: Stocks, Companies, Currencies, Metals & Crypto -->
+      <div class="space-y-2">
+        <input id="pbot-search-input" type="search" autocomplete="off"
+          aria-label="Search stocks, companies, currencies or crypto for Personal Bot"
+          placeholder="Search AAPL, TSLA, NVDA, 2222.SR, RUB, PEPE..."
+          class="rp-input w-full h-11 px-3.5 rounded-xl outline-none text-xs sm:text-sm" />
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]" dir="ltr">
+          <button type="button" data-pbot-quick="AAPL" class="rp-btn-secondary px-2.5 py-1 rounded-lg font-bold cursor-pointer">AAPL</button>
+          <button type="button" data-pbot-quick="NVDA" class="rp-btn-secondary px-2.5 py-1 rounded-lg font-bold cursor-pointer">NVDA</button>
+          <button type="button" data-pbot-quick="TSLA" class="rp-btn-secondary px-2.5 py-1 rounded-lg font-bold cursor-pointer">TSLA</button>
+          <button type="button" data-pbot-quick="2222.SR" class="rp-btn-secondary px-2.5 py-1 rounded-lg font-bold cursor-pointer">Aramco</button>
+          <button type="button" data-pbot-quick="BTC" class="rp-btn-secondary px-2.5 py-1 rounded-lg font-bold cursor-pointer">BTC</button>
+          <button type="button" data-pbot-quick="RUB" class="rp-btn-secondary px-2.5 py-1 rounded-lg font-bold cursor-pointer">RUB</button>
+        </div>
+        <div id="pbot-search-results" class="hidden space-y-1.5 max-h-52 overflow-y-auto"></div>
+        <div id="pbot-intel-preview" class="hidden"></div>
+      </div>
+
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold rp-text-secondary" data-i18n="activeAlertsHeading">Saved Watchlist</span>
+        <button id="btn-pbot-save-now" type="button"
+          class="rp-btn-primary px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer" data-i18n="pbotSaveBtn">
+          Save Watchlist
+        </button>
+      </div>
+      <div id="pbot-watchlist-container" class="space-y-2 max-h-56 overflow-y-auto"></div>
+
+      <!-- Direct Subscription Form Inside Modal -->
+      <form id="pbot-pro-checkout-form" class="p-3.5 rounded-xl rp-subtle space-y-2.5">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <span class="text-xs font-extrabold rp-text-primary" data-i18n="pbotCheckoutHeading">
+            🤖 Activate Personal Bot Subscription (USDT)
+          </span>
+          <span class="rp-pill-buy px-2 py-0.5 text-[10px] font-bold" data-i18n="pbotUsdtBadge">USDT Direct</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <select id="pbot-plan-select" aria-label="Subscription Tier" class="rp-input h-10 px-3 rounded-xl text-xs font-bold">
+            <option value="monthly_personal_bot" data-i18n="pbotPlanOptPro">🤖 Personal Bot Pro + VIP — $19/mo (50 Assets)</option>
+            <option value="monthly_business_vip" data-i18n="pbotPlanOptVip">💎 Business VIP + Bot — $10/mo (10 Assets)</option>
+          </select>
+          <select id="pbot-usdt-network" aria-label="USDT Network" class="rp-input h-10 px-3 rounded-xl text-xs font-semibold">
+            <option value="usdtbsc">USDT (BEP-20 • BSC) ⚡</option>
+            <option value="usdtton">USDT (TON • Telegram) ⚡</option>
+            <option value="usdtsol">USDT (Solana)</option>
+            <option value="usdtarb">USDT (Arbitrum)</option>
+            <option value="usdttrc20">USDT (TRC-20 • TRON)</option>
+          </select>
+        </div>
+        <p class="text-[11px] rp-text-secondary leading-relaxed" data-i18n="pbotLegalNotice">
+          ⚖️ Transparent Notice: Data-monitoring &amp; alert software only — not financial advice.
+        </p>
+        <button id="btn-pbot-usdt-checkout" type="submit"
+          class="rp-btn-primary w-full py-2.5 px-3 rounded-xl text-xs font-bold cursor-pointer" data-i18n="pbotCheckoutBtn">
+          Activate Personal Bot Subscription (USDT)
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 3: + ADD CURRENCY / METAL / COINMARKETCAP 300+ SEARCH           -->
+  <!-- ===================================================================== -->
+  <div id="modal-asset-picker" role="dialog" aria-modal="true" aria-labelledby="picker-modal-heading"
+    class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
+    <div class="rp-modal-sheet w-full max-w-2xl rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 space-y-3.5 flex flex-col">
+      <div class="flex items-start justify-between gap-3 shrink-0">
+        <div>
+          <h2 id="picker-modal-heading" class="text-base sm:text-lg font-extrabold rp-text-primary" data-i18n="pickerTitle">
+            Add Currency, Metal or CoinMarketCap Coin
+          </h2>
+          <p class="text-xs rp-text-secondary mt-0.5" data-i18n="pickerSubtitle">
+            Search 155+ world &amp; Arab currencies, Gold/Silver &amp; Top 300+ CoinMarketCap tokens
+          </p>
+        </div>
+        <button id="btn-close-picker-modal" type="button"
+          class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="closeBtn">
+          Close
+        </button>
+      </div>
+
       <div class="space-y-2.5 shrink-0">
         <input id="asset-search-input" type="search" autocomplete="off"
           aria-label="Search currencies, gold, silver, and crypto assets"
           placeholder="Search JOD, KWD, SYP, Silver, XRP, TON, DOGE, PEPE..."
-          class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:ring-2 focus:ring-amber-400/25 outline-none text-sm text-white placeholder:text-slate-500" />
+          class="rp-input w-full h-11 px-3.5 rounded-xl outline-none text-sm" />
 
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="inline-flex flex-wrap gap-1.5" role="tablist">
-            <button type="button" data-picker-tab="all" class="picker-tab-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-400 text-slate-950" data-i18n="pickerTabAll">All</button>
-            <button type="button" data-picker-tab="fiat" class="picker-tab-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white" data-i18n="pickerTabFiat">155+ Currencies</button>
-            <button type="button" data-picker-tab="gold" class="picker-tab-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white" data-i18n="pickerTabMetals">Gold &amp; Silver</button>
-            <button type="button" data-picker-tab="crypto" class="picker-tab-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white" data-i18n="pickerTabCrypto">CoinMarketCap</button>
+            <button type="button" data-picker-tab="all" class="picker-tab-btn rp-btn-primary px-3 py-1 rounded-xl text-xs font-bold cursor-pointer" data-i18n="pickerTabAll">All</button>
+            <button type="button" data-picker-tab="fiat" class="picker-tab-btn rp-btn-secondary px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="pickerTabFiat">155+ Currencies</button>
+            <button type="button" data-picker-tab="gold" class="picker-tab-btn rp-btn-secondary px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="pickerTabMetals">Gold &amp; Silver</button>
+            <button type="button" data-picker-tab="crypto" class="picker-tab-btn rp-btn-secondary px-3 py-1 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="pickerTabCrypto">CoinMarketCap</button>
           </div>
 
           <button id="btn-cmc-remote-search" type="button"
-            class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/35 transition-colors"
+            class="hidden rp-btn-accent-soft px-2.5 py-1 rounded-xl text-[11px] font-bold cursor-pointer"
             data-i18n="pickerRemoteSearchBtn">
             Search all CoinMarketCap
           </button>
         </div>
       </div>
 
-      <!-- Results List -->
-      <div id="asset-picker-results" class="flex-1 overflow-y-auto space-y-1.5 pe-1 min-h-[220px]">
-        <!-- Dynamically rendered bilingual results -->
-      </div>
+      <div id="asset-picker-results" class="flex-1 overflow-y-auto space-y-1.5 pe-1 min-h-[220px]"></div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 4: DUAL PERSISTENCE — BROWSER AUTO-SAVE + SUPABASE EMAIL SYNC   -->
+  <!-- MODAL 4: SUPABASE EMAIL CLOUD SYNC MODAL                              -->
   <!-- ===================================================================== -->
   <div id="modal-auth-sync" role="dialog" aria-modal="true" aria-labelledby="auth-modal-heading"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
-    <div class="rp-modal-sheet w-full max-w-md rounded-t-2xl sm:rounded-2xl bg-slate-900 border border-emerald-500/35 shadow-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
+    class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
+    <div class="rp-modal-sheet w-full max-w-md rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h2 id="auth-modal-heading" class="text-base sm:text-lg font-extrabold text-white" data-i18n="authModalTitle">
+          <h2 id="auth-modal-heading" class="text-base sm:text-lg font-extrabold rp-text-primary" data-i18n="authModalTitle">
             Save &amp; Sync Workspace by Email
           </h2>
-          <p class="text-xs text-slate-400 mt-0.5" data-i18n="authModalSubtitle">
-            Your custom layout auto-saves on this browser immediately. Sign in with a 1-time code or Magic Link to sync across all devices.
+          <p class="text-xs rp-text-secondary mt-0.5" data-i18n="authModalSubtitle">
+            Your custom list auto-saves on this device. Sign in by email to sync across all devices.
           </p>
         </div>
         <button id="btn-close-auth-modal" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300" data-i18n="closeBtn">
+          class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="closeBtn">
           Close
         </button>
       </div>
 
-      <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs font-semibold text-emerald-300">
-        <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+      <div class="rp-pill-buy flex items-center gap-2 px-3 py-2 text-xs font-semibold">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: var(--pill-buy-text);"></span>
         <span data-i18n="authLocalSavedBadge">Auto-Save Active on This Device</span>
       </div>
 
-      <div id="auth-config-notice" class="hidden p-3 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200 leading-relaxed" data-i18n="authConfigNotice">
+      <div id="auth-config-notice" class="hidden rp-pill-warn p-3 text-xs leading-relaxed" data-i18n="authConfigNotice">
         Your layout is already saved automatically on this device. Cross-device email sync is coming soon.
       </div>
 
-      <!-- Step 1: Enter Email -->
       <form id="auth-email-form" class="space-y-3">
         <div>
-          <label for="auth-email-input" class="block text-[11px] font-bold uppercase text-slate-400 mb-1" data-i18n="authEmailLabel">
+          <label for="auth-email-input" class="block text-[11px] font-bold rp-text-secondary mb-1" data-i18n="authEmailLabel">
             Email Address
           </label>
           <input id="auth-email-input" type="email" required dir="ltr" placeholder="you@example.com"
-            class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 outline-none text-sm text-white" />
+            class="rp-input w-full h-11 px-3.5 rounded-xl outline-none text-sm" />
         </div>
         <button id="btn-auth-send-otp" type="submit"
-          class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-colors"
-          data-i18n="authSendCodeBtn">
+          class="rp-btn-primary w-full py-2.5 rounded-xl text-xs font-bold cursor-pointer" data-i18n="authSendCodeBtn">
           Send Magic Link / 6-Digit Code
         </button>
       </form>
 
-      <!-- Step 2: Verify 6-Digit OTP -->
       <form id="auth-otp-form" class="hidden space-y-3">
-        <p id="auth-otp-sent-hint" class="text-xs text-emerald-300 font-medium"></p>
+        <p id="auth-otp-sent-hint" class="text-xs font-semibold rp-text-accent"></p>
         <div>
-          <label for="auth-otp-input" class="block text-[11px] font-bold uppercase text-slate-400 mb-1" data-i18n="authOtpLabel">
+          <label for="auth-otp-input" class="block text-[11px] font-bold rp-text-secondary mb-1" data-i18n="authOtpLabel">
             6-Digit Verification Code
           </label>
           <input id="auth-otp-input" type="text" inputmode="numeric" maxlength="8" required dir="ltr" placeholder="123456"
-            class="w-full h-11 px-3.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 outline-none text-base font-mono tracking-widest text-amber-300 text-center" />
+            class="rp-input w-full h-11 px-3.5 rounded-xl outline-none text-base font-bold tracking-widest text-center tabular-nums" />
         </div>
         <div class="flex gap-2">
           <button id="btn-auth-back-email" type="button"
-            class="px-3 py-2.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300" data-i18n="authBackEmailBtn">
+            class="rp-btn-secondary px-3 py-2.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="authBackEmailBtn">
             Change Email
           </button>
           <button id="btn-auth-verify-otp" type="submit"
-            class="flex-1 py-2.5 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors"
-            data-i18n="authVerifyBtn">
-            Verify &amp; Sync Workspace
+            class="rp-btn-primary flex-1 py-2.5 rounded-xl text-xs font-bold cursor-pointer" data-i18n="authVerifyBtn">
+            Verify &amp; Sync
           </button>
         </div>
       </form>
 
-      <!-- Signed-In Cloud Sync Panel -->
-      <div id="auth-signed-in-box" class="hidden space-y-3 p-3.5 rounded-xl bg-slate-950/70 border border-emerald-500/35">
+      <div id="auth-signed-in-box" class="hidden space-y-3 p-3.5 rounded-xl rp-subtle">
         <div class="space-y-0.5">
-          <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400" data-i18n="authSignedInAs">
-            Cloud Sync Active
-          </span>
-          <p id="auth-user-email-display" class="text-sm font-mono font-bold text-white" dir="ltr"></p>
+          <span class="text-[11px] font-bold rp-text-accent" data-i18n="authSignedInAs">Cloud Sync Active</span>
+          <p id="auth-user-email-display" class="text-sm font-bold rp-text-primary" dir="ltr"></p>
         </div>
         <div class="flex gap-2">
           <button id="btn-cloud-sync-now" type="button"
-            class="flex-1 py-2 rounded-xl text-xs font-extrabold bg-emerald-400 hover:bg-emerald-300 text-slate-950 transition-colors" data-i18n="authSyncNowBtn">
+            class="rp-btn-primary flex-1 py-2 rounded-xl text-xs font-bold cursor-pointer" data-i18n="authSyncNowBtn">
             Sync Now
           </button>
           <button id="btn-auth-signout" type="button"
-            class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-rose-500/20 text-rose-300 border border-slate-700 transition-colors" data-i18n="authSignOutBtn">
+            class="rp-btn-secondary px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="authSignOutBtn">
             Sign Out
           </button>
         </div>
@@ -1127,55 +875,49 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 5: PER-ASSET DETAIL (1D/1W/1M/1Y ANALYSIS + CONVERTER + NEWS)   -->
+  <!-- MODAL 5: PER-ASSET DETAIL (1D/1W/1M/1Y CHART + CONVERTER + NEWS)      -->
   <!-- ===================================================================== -->
   <div id="modal-asset-detail" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
-    <div class="rp-modal-sheet w-full max-w-2xl md:max-w-3xl rounded-t-2xl sm:rounded-2xl bg-slate-900 border border-amber-400/40 shadow-2xl p-3.5 sm:p-6 flex flex-col gap-3.5 sm:gap-4">
-      <!-- Top Header -->
-      <div class="flex items-start justify-between gap-3 shrink-0 pb-3 border-b border-slate-800">
+    class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
+    <div class="rp-modal-sheet w-full max-w-2xl md:max-w-3xl rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-start justify-between gap-3 shrink-0 pb-3 border-b rp-border-soft">
         <div class="flex items-center gap-2.5 min-w-0">
           <span id="detail-modal-flag" class="hidden shrink-0" aria-hidden="true"></span>
           <div class="min-w-0">
-            <h2 id="detail-modal-title" class="text-base sm:text-lg font-extrabold text-white truncate">Asset Details</h2>
+            <h2 id="detail-modal-title" class="text-base sm:text-lg font-extrabold rp-text-primary truncate">Asset Details</h2>
             <div class="flex flex-wrap items-center gap-2 mt-0.5">
-              <span id="detail-modal-subtitle" class="text-[11px] text-slate-400"></span>
-              <span id="detail-modal-spot" class="text-xs font-mono font-extrabold text-amber-300" dir="ltr"></span>
+              <span id="detail-modal-subtitle" class="text-xs rp-text-secondary"></span>
+              <span id="detail-modal-spot" class="text-xs font-extrabold rp-text-accent tabular-nums" dir="ltr"></span>
             </div>
           </div>
         </div>
         <div class="flex items-center gap-1.5 shrink-0">
           <button id="btn-detail-set-main-base" type="button"
-            class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35 transition-colors"
-            data-i18n="detailSetBaseBtn">
+            class="rp-btn-accent-soft px-2.5 py-1.5 rounded-xl text-[11px] font-bold cursor-pointer" data-i18n="detailSetBaseBtn">
             Set Base
           </button>
           <button id="btn-close-detail-modal" type="button"
-            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300" data-i18n="closeBtn">
+            class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer" data-i18n="closeBtn">
             Close
           </button>
         </div>
       </div>
 
-      <!-- Scrollable Body: 1) Analysis -> 2) Converter -> 3) Asset News -->
       <div class="flex-1 overflow-y-auto space-y-5 pe-1">
-        <!-- Section 1: Detailed Multi-Timeframe Analysis (1D / 1W / 1M / 1Y) -->
         <section class="space-y-2.5">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300" data-i18n="detailAnalysisHeading">
-            📊 Performance &amp; Analysis (1D · 1W · 1M · 1Y)
+          <h3 class="text-xs font-extrabold rp-text-accent" data-i18n="detailAnalysisHeading">
+            📊 Performance &amp; Chart (1D · 1W · 1M · 1Y)
           </h3>
           <div id="detail-analysis-box" class="space-y-2.5"></div>
         </section>
 
-        <!-- Section 2: Instant Multi-Currency Converter -->
-        <section class="p-3.5 rounded-xl bg-slate-950/75 border border-slate-800 space-y-3">
+        <section class="p-3.5 rounded-xl rp-subtle space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-300" data-i18n="detailConverterHeading">
+            <h3 class="text-xs font-extrabold rp-text-primary" data-i18n="detailConverterHeading">
               💱 Instant Currency Converter
             </h3>
             <button id="btn-detail-conv-swap" type="button"
-              class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition-colors"
-              data-i18n="detailSwapBtn">
+              class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer" data-i18n="detailSwapBtn">
               ⇄ Swap
             </button>
           </div>
@@ -1184,92 +926,87 @@
             <div class="sm:col-span-5 relative">
               <input id="detail-conv-amount" type="text" inputmode="decimal" autocomplete="off" dir="ltr" value="1"
                 aria-label="Amount to convert in asset detail calculator"
-                class="w-full h-11 px-3.5 pe-14 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 outline-none text-base font-extrabold font-mono text-white tabular-nums" />
-              <span id="detail-conv-source-code" class="absolute end-3 top-1/2 -translate-y-1/2 text-xs font-mono font-extrabold text-amber-300" dir="ltr">USD</span>
+                class="rp-input w-full h-11 px-3.5 pe-14 rounded-xl outline-none text-base font-extrabold tabular-nums bg-[var(--bg-surface)]" />
+              <span id="detail-conv-source-code" class="absolute end-3 top-1/2 -translate-y-1/2 text-xs font-extrabold rp-text-accent" dir="ltr">USD</span>
             </div>
             <div class="sm:col-span-7">
               <select id="detail-conv-target" aria-label="Target Currency"
-                class="w-full h-11 px-3 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-400 outline-none text-xs font-bold text-white cursor-pointer"></select>
+                class="rp-input w-full h-11 px-3 rounded-xl outline-none text-xs font-bold cursor-pointer bg-[var(--bg-surface)]"></select>
             </div>
           </div>
 
-          <div id="detail-conv-result" class="p-3 rounded-xl bg-slate-900/90 border border-amber-400/30 flex flex-wrap items-center justify-between gap-2"></div>
-
+          <div id="detail-conv-result" class="p-3 rounded-xl rp-card flex flex-wrap items-center justify-between gap-2"></div>
           <div id="detail-conv-quick-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
         </section>
 
-        <!-- Section 3: Latest Asset-Specific News -->
         <section class="space-y-2.5">
-          <h3 class="text-xs font-extrabold uppercase tracking-wider text-sky-300" data-i18n="detailNewsHeading">
+          <h3 class="text-xs font-extrabold rp-text-primary" data-i18n="detailNewsHeading">
             📰 Latest News for This Asset
           </h3>
           <div id="detail-news-list" class="space-y-2"></div>
         </section>
 
-        <p class="text-[10px] text-slate-400 leading-relaxed pt-2 border-t border-slate-800" data-i18n="detailLegalNote">
-          ⚖️ Historical performance &amp; news are informational market data only — not financial advice or guaranteed future direction.
+        <p class="text-[11px] rp-text-secondary leading-relaxed pt-2 border-t rp-border-soft" data-i18n="detailLegalNote">
+          ⚖️ Historical performance &amp; news are informational market data only — not financial advice.
         </p>
       </div>
     </div>
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 6: HIGH-CONVERTING FREE-TO-USDT UPGRADE MODAL ($10 / $19 USDT)  -->
+  <!-- MODAL 6: UPGRADE MODAL ($10 VIP / $19 PRO VIA NOWPAYMENTS)            -->
   <!-- ===================================================================== -->
   <div id="modal-usdt-upgrade" role="dialog" aria-modal="true" aria-labelledby="upgrade-modal-title"
-    class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
-    <div class="rp-modal-sheet w-full max-w-xl rounded-t-2xl sm:rounded-2xl bg-slate-900 border border-amber-400/50 shadow-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
+    class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
+    <div class="rp-modal-sheet w-full max-w-xl rounded-t-2xl sm:rounded-2xl p-4 sm:p-6 space-y-4 overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div class="space-y-1">
-          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-400/15 text-amber-300 border border-amber-400/40" data-i18n="upgradeModalBadge">
-            UNLOCK PRO ALERTS • DIRECT USDT
+          <span class="rp-pill-buy inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-bold" data-i18n="upgradeModalBadge">
+            UNLOCK PRO ALERTS • USDT &amp; 300+ COINS
           </span>
-          <h2 id="upgrade-modal-title" class="text-base sm:text-lg font-extrabold text-white" data-i18n="upgradeModalTitle">
-            Upgrade Your Market Bot &amp; Breakout Alerts
+          <h2 id="upgrade-modal-title" class="text-base sm:text-lg font-extrabold rp-text-primary" data-i18n="upgradeModalTitle">
+            Upgrade Your Market Bot &amp; Price Alerts
           </h2>
-          <p id="upgrade-modal-reason" class="text-xs text-slate-300 leading-relaxed" data-i18n="upgradeModalSubtitle">
-            Free accounts track up to 3 assets. Upgrade with instant USDT (TRC-20 / BEP-20 / TON / SOL) for up to 50 assets, live stock &amp; company news, and real-time Telegram breakout alerts.
+          <p id="upgrade-modal-reason" class="text-xs rp-text-secondary leading-relaxed" data-i18n="upgradeModalSubtitle">
+            Free accounts track up to 3 assets. Upgrade with instant USDT or 300+ cryptocurrencies via NOWPayments for up to 50 assets and live Telegram alerts.
           </p>
         </div>
         <button id="btn-close-upgrade-modal" type="button"
-          class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0" data-i18n="closeBtn">
+          class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 cursor-pointer" data-i18n="closeBtn">
           Close
         </button>
       </div>
 
-      <!-- Plan Selector Cards ($10 VIP vs $19 Personal Bot Pro) -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <button type="button" data-upgrade-plan="monthly_business_vip"
-          class="upgrade-plan-card text-start p-3.5 rounded-xl bg-slate-950/80 border border-slate-700 hover:border-amber-400/50 transition-all space-y-1.5">
+          class="upgrade-plan-card text-start p-3.5 rounded-xl rp-subtle space-y-1.5 cursor-pointer">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-white" data-i18n="upgradePlan1Name">Business VIP + Bot</span>
-            <span class="text-sm font-extrabold font-mono text-amber-300" dir="ltr" data-i18n="upgradePlan1Price">$10 / mo</span>
+            <span class="text-xs font-extrabold rp-text-primary" data-i18n="upgradePlan1Name">Business VIP + Bot</span>
+            <span class="text-sm font-extrabold rp-text-accent tabular-nums" dir="ltr" data-i18n="upgradePlan1Price">$10 / mo</span>
           </div>
-          <p class="text-[11px] text-slate-400 leading-relaxed" data-i18n="upgradePlan1Desc">
-            10 tracked assets, Private VIP AR/EN channel, 24h Quant Signal Matrix &amp; 8h Funding Carry alerts.
+          <p class="text-[11px] rp-text-secondary leading-relaxed" data-i18n="upgradePlan1Desc">
+            10 tracked assets, Private VIP AR/EN channel &amp; priority Telegram alerts.
           </p>
         </button>
 
         <button type="button" data-upgrade-plan="monthly_personal_bot"
-          class="upgrade-plan-card text-start p-3.5 rounded-xl bg-amber-500/10 border-2 border-amber-400 ring-1 ring-amber-400/35 transition-all space-y-1.5">
+          class="upgrade-plan-card text-start p-3.5 rounded-xl rp-card border-2 space-y-1.5 cursor-pointer" style="border-color: var(--accent-primary);">
           <div class="flex items-center justify-between gap-2">
             <span class="inline-flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-extrabold text-white" data-i18n="upgradePlan2Name">Personal Bot Pro + VIP</span>
-              <span class="px-2 py-0.5 rounded text-[9px] font-extrabold bg-amber-400 text-slate-950 whitespace-nowrap" data-i18n="upgradePlan2Badge">MOST POPULAR</span>
+              <span class="text-xs font-extrabold rp-text-primary" data-i18n="upgradePlan2Name">Personal Bot Pro + VIP</span>
+              <span class="rp-pill-buy px-2 py-0.5 text-[9px] font-extrabold whitespace-nowrap" data-i18n="upgradePlan2Badge">MOST POPULAR</span>
             </span>
-            <span class="text-sm font-extrabold font-mono text-amber-300 shrink-0" dir="ltr" data-i18n="upgradePlan2Price">$19 / mo</span>
+            <span class="text-sm font-extrabold rp-text-accent shrink-0 tabular-nums" dir="ltr" data-i18n="upgradePlan2Price">$19 / mo</span>
           </div>
-          <p class="text-[11px] text-slate-300 leading-relaxed" data-i18n="upgradePlan2Desc">
-            50 tracked assets (FX, Gold, Crypto &amp; Global Stocks), Instant Breakout Alerts, Breaking Company News + Full VIP Channel.
+          <p class="text-[11px] rp-text-secondary leading-relaxed" data-i18n="upgradePlan2Desc">
+            50 tracked assets (FX, Gold, Crypto &amp; Global Stocks), instant breakout alerts &amp; full VIP channel.
           </p>
         </button>
       </div>
 
-      <!-- Instant USDT Network & Direct Checkout Form -->
-      <form id="upgrade-usdt-form" class="space-y-3 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+      <form id="upgrade-usdt-form" class="space-y-3 p-3.5 rounded-xl rp-subtle">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <select id="upgrade-usdt-network" aria-label="USDT Network"
-            class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
+          <select id="upgrade-usdt-network" aria-label="USDT Network" class="rp-input h-10 px-3 rounded-xl text-xs font-semibold">
             <option value="usdtbsc">USDT (BEP-20 • BSC) ⚡</option>
             <option value="usdtton">USDT (TON • Telegram) ⚡</option>
             <option value="usdtsol">USDT (Solana)</option>
@@ -1279,38 +1016,36 @@
           <input id="upgrade-tg-user-id" type="text" inputmode="numeric" dir="ltr"
             aria-label="Telegram User ID for USDT upgrade checkout"
             data-i18n-placeholder="tgIdPlaceholder" placeholder="Telegram ID (optional)"
-            class="h-10 px-3 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono text-white placeholder:text-slate-500" />
+            class="rp-input h-10 px-3 rounded-xl text-xs tabular-nums" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <button id="btn-upgrade-card-submit" type="button"
-            class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 shadow-lg shadow-emerald-500/15 transition-colors"
-            data-i18n="upgradeCardCta">
+            class="rp-btn-primary w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-i18n="upgradeCardCta">
             ⚡ 300+ Crypto Coins →
           </button>
           <button id="btn-upgrade-usdt-submit" type="submit"
-            class="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 shadow-lg shadow-amber-500/15 transition-colors"
-            data-i18n="upgradePayCta">
+            class="rp-btn-secondary w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold cursor-pointer" data-i18n="upgradePayCta">
             ₿ Instant USDT Payment →
           </button>
         </div>
-        <p class="text-[10px] text-slate-400 text-center leading-relaxed" data-i18n="paymentTrustNote">
+        <p class="text-[10px] rp-text-secondary text-center leading-relaxed" data-i18n="paymentTrustNote">
           Instant USDT (BEP-20 / TON / SOL / TRC-20) &amp; 300+ cryptocurrencies via NOWPayments ($10/mo VIP • $19/mo Pro) — no auto-renewal. Bank Card (Visa/MC) coming soon.
         </p>
       </form>
 
-      <p class="text-[10px] text-slate-400 leading-relaxed text-center" data-i18n="upgradeLegalNote">
-        ⚖️ Informational monitoring &amp; alert software only — no guaranteed price outcomes or investment advice.
+      <p class="text-[10px] rp-text-secondary leading-relaxed text-center" data-i18n="upgradeLegalNote">
+        ⚖️ Informational monitoring &amp; alert software only — not financial advice.
       </p>
     </div>
   </div>
 
   <!-- Toast Notification -->
   <div id="toast-notification" role="status" aria-live="polite"
-    class="opacity-0 pointer-events-none translate-y-3 transition-all duration-200 fixed bottom-20 md:bottom-6 end-3 sm:end-4 max-w-[calc(100vw-1.5rem)] sm:max-w-sm z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-amber-400/50 text-xs font-bold text-amber-200 shadow-2xl">
+    class="opacity-0 pointer-events-none translate-y-3 transition-all duration-200 fixed bottom-20 md:bottom-6 end-3 sm:end-4 max-w-[calc(100vw-1.5rem)] sm:max-w-sm z-50 px-4 py-2.5 rounded-xl text-xs font-bold">
     <span id="toast-message"></span>
   </div>
 
   <!-- Modular Vanilla JS Entry Point -->
-  <script type="module" src="./js/app.js?v=27"></script>
+  <script type="module" src="./js/app.js?v=28"></script>
 </body>
 </html>

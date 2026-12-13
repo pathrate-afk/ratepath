@@ -71,6 +71,8 @@ export function createQuantAndBotController({
   getState,
   showToast,
   openAuthModal,
+  openPersonalBotModal,
+  onOutlookUpdated,
   jumpToNewsTab,
   syncBodyScrollLock,
   setSectionAvailability,
@@ -140,6 +142,8 @@ export function createQuantAndBotController({
     const barEl = document.getElementById("top-breaking-news-bar");
     const strip = document.getElementById("top-breaking-headlines-strip");
     const listEl = document.getElementById("live-hourly-news-list");
+    const outlookNewsBlock = document.getElementById("outlook-news-block");
+    const outlookNewsList = document.getElementById("outlook-news-list");
     const fallbackNewsEl = document.getElementById("news-feed-list");
     const usdtPill = document.getElementById("top-usdt-flow-pill");
     const appState = getState();
@@ -152,8 +156,18 @@ export function createQuantAndBotController({
 
     const hasLiveItems = Boolean(data && Array.isArray(data.items) && data.items.length > 0);
     if (!hasLiveItems) {
+      if (outlookNewsList) {
+        if (localState.liveNewsLoading) {
+          outlookNewsBlock?.classList.remove("hidden");
+          outlookNewsList.innerHTML = `<p class="text-xs rp-text-secondary">${
+            isAr ? "جارٍ تحديث أبرز عناوين اليوم..." : "Loading today's top market headlines..."
+          }</p>`;
+        } else if (localState.liveNewsLoadedOnce) {
+          outlookNewsBlock?.classList.add("hidden");
+        }
+      }
       if (strip && localState.liveNewsLoading && flags.showBreakingBar !== false) {
-        strip.innerHTML = `<span class="text-xs text-slate-400">${
+        strip.innerHTML = `<span class="text-xs rp-text-secondary">${
           isAr ? "جارٍ جلب أحدث عناوين الاقتصاد والعملات والشركات..." : "Loading live hourly market headlines..."
         }</span>`;
       } else if (localState.liveNewsLoadedOnce && flags.autoHideEmptySections !== false) {
@@ -164,6 +178,27 @@ export function createQuantAndBotController({
         }
       }
       return;
+    }
+
+    // Populate compact, serene headlines inside Card 2 ("Today's Market Outlook")
+    if (outlookNewsList) {
+      outlookNewsBlock?.classList.remove("hidden");
+      outlookNewsList.innerHTML = data.items
+        .slice(0, 3)
+        .map((item) => {
+          const pubShort = String(item.published_at || "").slice(11, 16);
+          return `
+            <a href="${safeUrl(item.url)}" target="_blank" rel="noopener noreferrer"
+              class="block p-2.5 rounded-xl rp-subtle hover:border-[var(--accent-primary)] transition-colors space-y-1">
+              <div class="flex items-center justify-between gap-2 text-[11px]">
+                <span class="font-bold rp-text-accent truncate">${esc(item.source)} ↗</span>
+                ${pubShort ? `<span class="rp-text-secondary tabular-nums shrink-0" dir="ltr">${esc(pubShort)} UTC</span>` : ""}
+              </div>
+              <p class="text-xs font-semibold rp-text-primary leading-snug line-clamp-2">${esc(item.title)}</p>
+            </a>
+          `;
+        })
+        .join("");
     }
 
     if (flags.showBreakingBar !== false) {
@@ -306,7 +341,121 @@ export function createQuantAndBotController({
     }
   }
 
+  function renderMarketOutlook() {
+    const bulletsEl = document.getElementById("outlook-bullets-list");
+    const updatedTag = document.getElementById("outlook-updated-tag");
+    const appState = getState();
+    const isAr = appState.lang === "ar";
+    const data = localState.quantData;
+    const signals = Array.isArray(data?.signals) ? data.signals : [];
+    const byAsset = Object.fromEntries(signals.map((s) => [String(s.asset || "").toUpperCase(), s]));
+
+    if (typeof onOutlookUpdated === "function") {
+      onOutlookUpdated(data);
+    }
+    if (!bulletsEl) return;
+
+    const g21Raw = appState.feed?.gold?.prices?.GRAM_21K || appState.catalog?.byId?.GRAM_21K?.spotDisplay;
+    const g21Price = g21Raw ? `$${Number(g21Raw).toFixed(2)}` : "";
+    const sypItem = appState.catalog?.byId?.SYP;
+    const sypMid = Number(String(sypItem?.spotDisplay || appState.feed?.fiat?.rates?.SYP?.units_per_usd || "0").replace(/,/g, ""));
+    const sypOld = Number.isFinite(sypMid) && sypMid > 0 ? Math.round(sypMid * 100).toLocaleString("en-US") : "";
+    const sypMidStr = Number.isFinite(sypMid) && sypMid > 0 ? sypMid.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "";
+
+    const xauSig = byAsset.XAU?.bias || "neutral";
+    const dxyChg = Number(data?.macro_context?.dxy_24h_pct ?? 0);
+    const btcSig = byAsset.BTC?.bias || "neutral";
+
+    const dotColor = (tone) =>
+      tone === "bullish"
+        ? "var(--pill-buy-text)"
+        : tone === "bearish"
+        ? "var(--pill-sell-text)"
+        : "var(--pill-warn-text)";
+
+    const bullets = [
+      {
+        tone: xauSig,
+        label: isAr ? "الذهب:" : "Gold:",
+        text:
+          xauSig === "bullish"
+            ? isAr
+              ? `يميل للارتفاع الهادئ اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
+              : `Gently edging higher today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`
+            : xauSig === "bearish"
+            ? isAr
+              ? `تراجع طفيف وهادئ اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
+              : `Cooling slightly today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`
+            : isAr
+            ? `مستقر وهادئ في تداولات اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
+            : `Calm and steady today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`,
+      },
+      {
+        tone: dxyChg > 0.25 ? "bullish" : dxyChg < -0.25 ? "bearish" : "neutral",
+        label: isAr ? "الدولار:" : "US Dollar:",
+        text:
+          dxyChg > 0.25
+            ? isAr
+              ? "متماسك عالمياً أمام اليورو والعملات الرئيسية."
+              : "Holding firm globally against the Euro and major peers."
+            : dxyChg < -0.25
+            ? isAr
+              ? "يميل للهدوء الطفيف عالمياً أمام العملات الرئيسية."
+              : "Easing gently against major world currencies."
+            : isAr
+            ? "يتحرك بثبات ضمن نطاقه اليومي المعتاد عالمياً."
+            : "Trading steadily within its normal daily global range.",
+      },
+      {
+        tone: "neutral",
+        label: isAr ? "الليرة السورية:" : "Syrian Pound:",
+        text: sypMidStr
+          ? isAr
+            ? `تداول هادئ قرب ${sypMidStr} ل.س للدولار (تعادل نحو ${sypOld} قديمة).`
+            : `Steady market rate near ${sypMidStr} SYP per $1 (approx. ${sypOld} old SYP).`
+          : isAr
+          ? "السوق الرسمي هادئ ومستقر اليوم."
+          : "Official market rate is steady today.",
+      },
+      {
+        tone: btcSig,
+        label: isAr ? "العملات الرقمية:" : "Crypto:",
+        text:
+          btcSig === "bullish"
+            ? isAr
+              ? "حركة إيجابية متماسكة في بيتكوين والسوق الرقمي اليوم."
+              : "Steady upward tone across Bitcoin and major digital coins."
+            : btcSig === "bearish"
+            ? isAr
+              ? "تراجع وتهدئة طفيفة في بيتكوين والعملات الرقمية اليوم."
+              : "Mild pullback and calm consolidation across major crypto."
+            : isAr
+            ? "حركة متوازنة وهادئة في بيتكوين ومعظم العملات الرقمية."
+            : "Balanced, calm movement across Bitcoin and digital assets.",
+      },
+    ];
+
+    bulletsEl.innerHTML = bullets
+      .map(
+        (b) => `
+          <li class="flex items-start gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0" style="background-color: ${b.tone === "neutral" ? "var(--pill-warn-text)" : dotColor(b.tone)};"></span>
+            <span class="rp-text-primary"><strong>${esc(b.label)}</strong> <span class="rp-text-secondary">${esc(b.text)}</span></span>
+          </li>
+        `
+      )
+      .join("");
+
+    if (updatedTag) {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      updatedTag.textContent = isAr ? `تحديث ${hh}:${mm}` : `Updated ${hh}:${mm}`;
+    }
+  }
+
   function renderQuantRadar() {
+    renderMarketOutlook();
     const flags = getFlags();
     const body = document.getElementById("quant-radar-body");
     const trackBadge = document.getElementById("quant-track-record-badge");
@@ -632,7 +781,7 @@ export function createQuantAndBotController({
     const isAr = getState().lang === "ar";
     if (localState.searchLoading) {
       box.classList.remove("hidden");
-      box.innerHTML = `<div class="p-2.5 text-xs text-slate-400 text-center">${
+      box.innerHTML = `<div class="p-2.5 text-xs rp-text-secondary text-center">${
         isAr ? "جارٍ البحث المباشر عن الأسهم والعملات وأخبار الشركات..." : "Searching global stocks, currencies & crypto live..."
       }</div>`;
       return;
@@ -662,31 +811,29 @@ export function createQuantAndBotController({
         const chg = String(item.change_24h_pct || "0.00");
         const chgBadge =
           chg !== "0.00"
-            ? `<span class="text-[10px] font-mono font-bold ${chg.startsWith("-") ? "text-rose-500" : "text-emerald-400"}" dir="ltr">${chg.startsWith("-") ? "▼" : "▲"} ${esc(chg)}%</span>`
+            ? `<span class="text-[10px] font-bold tabular-nums" style="color: ${chg.startsWith("-") ? "var(--pill-sell-text)" : "var(--pill-buy-text)"}" dir="ltr">${chg.startsWith("-") ? "▼" : "▲"} ${esc(chg)}%</span>`
             : "";
         return `
-          <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-slate-950/85 border border-slate-800 hover:border-amber-400/40">
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl rp-subtle">
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="text-xs font-extrabold font-mono text-amber-300" dir="ltr">${esc(item.symbol)}</span>
-                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-800 text-slate-300">${esc(catTag)}</span>
-                <span class="text-xs font-semibold text-white truncate">${esc(isAr ? item.name_ar : item.name_en)}</span>
+                <span class="text-xs font-extrabold rp-text-accent" dir="ltr">${esc(item.symbol)}</span>
+                <span class="rp-pill-neutral px-1.5 py-0.5 text-[10px] font-bold">${esc(catTag)}</span>
+                <span class="text-xs font-semibold rp-text-primary truncate">${esc(isAr ? item.name_ar : item.name_en)}</span>
               </div>
-              <div class="flex items-center gap-2 text-[10px] font-mono text-slate-400 mt-0.5" dir="ltr">
+              <div class="flex items-center gap-2 text-[11px] rp-text-secondary tabular-nums mt-0.5" dir="ltr">
                 <span>${esc(item.price)}</span>
                 ${chgBadge}
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button type="button" data-pbot-news-idx="${idx}"
-                class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30">
+                class="rp-btn-secondary px-2 py-1 rounded-lg text-[10px] font-bold cursor-pointer">
                 ${isAr ? "📰 أخبار" : "📰 News"}
               </button>
               <button type="button" data-pbot-add-idx="${idx}" ${added ? "disabled" : ""}
-                class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold ${
-                  added
-                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/35"
-                    : "bg-amber-400 hover:bg-amber-300 text-slate-950"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer ${
+                  added ? "rp-pill-buy" : "rp-btn-primary"
                 }">
                 ${added ? (isAr ? "✓ مضاف" : "✓ Added") : isAr ? "+ متابعة" : "+ Track"}
               </button>
@@ -709,13 +856,13 @@ export function createQuantAndBotController({
     box.classList.remove("hidden");
     const intel = localState.selectedIntel;
     if (localState.intelLoading) {
-      box.innerHTML = `<div class="p-3 rounded-xl bg-slate-950 border border-sky-500/30 text-xs text-slate-300">${
+      box.innerHTML = `<div class="p-3 rounded-xl rp-subtle text-xs rp-text-secondary">${
         isAr ? `جارٍ جلب أحدث أخبار ${esc(intel.symbol)}...` : `Fetching latest headlines for ${esc(intel.symbol)}...`
       }</div>`;
       return;
     }
     const quoteLine = intel.quote?.price
-      ? `<span class="font-mono text-amber-300 ms-2" dir="ltr">${esc(intel.quote.price)} ${esc(intel.quote.currency || "USD")} (${esc(intel.quote.change_24h_pct)}%)</span>`
+      ? `<span class="rp-text-accent tabular-nums ms-2" dir="ltr">${esc(intel.quote.price)} ${esc(intel.quote.currency || "USD")} (${esc(intel.quote.change_24h_pct)}%)</span>`
       : "";
     const newsHtml =
       intel.headlines?.length > 0
@@ -723,24 +870,24 @@ export function createQuantAndBotController({
             .map(
               (h) => `
                 <a href="${safeUrl(h.url)}" target="_blank" rel="noopener noreferrer"
-                  class="block p-2 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-[11px] text-slate-200 leading-snug transition-colors">
+                  class="block p-2.5 rounded-lg rp-card text-[11px] rp-text-primary leading-snug transition-colors">
                   <span class="font-semibold">${esc(h.title)}</span>
-                  <span class="block text-[10px] text-sky-300 mt-0.5">${esc(h.source)} ↗</span>
+                  <span class="block text-[10px] rp-text-accent mt-0.5">${esc(h.source)} ↗</span>
                 </a>
               `
             )
             .join("")
-        : `<p class="text-[11px] text-slate-400">${
+        : `<p class="text-[11px] rp-text-secondary">${
             isAr ? "لا توجد أخبار جديدة الآن لهذا الرمز." : "No recent headlines found for this symbol."
           }</p>`;
 
     box.innerHTML = `
-      <div class="p-3 rounded-xl bg-slate-950/90 border border-sky-500/35 space-y-2">
+      <div class="p-3 rounded-xl rp-subtle space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <div class="text-xs font-extrabold text-white">
-            📰 ${esc(isAr ? intel.name_ar : intel.name_en)} (<span class="font-mono text-sky-300">${esc(intel.symbol)}</span>)${quoteLine}
+          <div class="text-xs font-extrabold rp-text-primary">
+            📰 ${esc(isAr ? intel.name_ar : intel.name_en)} (<span class="rp-text-accent">${esc(intel.symbol)}</span>)${quoteLine}
           </div>
-          <button type="button" id="btn-close-intel-preview" class="text-[11px] text-slate-400 hover:text-white px-1.5">✕</button>
+          <button type="button" id="btn-close-intel-preview" class="text-xs rp-text-secondary hover:rp-text-primary px-1.5 cursor-pointer">✕</button>
         </div>
         <div class="space-y-1.5">${newsHtml}</div>
       </div>
@@ -825,7 +972,7 @@ export function createQuantAndBotController({
     if (listEl) {
       if (!localState.watchlist.length) {
         listEl.innerHTML = `
-          <div class="p-3 rounded-xl bg-slate-950/60 border border-dashed border-slate-800 text-xs text-slate-400 text-center">
+          <div class="p-3.5 rounded-xl rp-subtle text-xs rp-text-secondary text-center">
             ${
               isAr
                 ? "ابحث أعلاه عن أي عملة (مثل RUB أو BTC) أو سهم شركة (مثل AAPL أو TSLA أو أرامكو) واضغط «+ متابعة» لبناء بوتك الشخصي."
@@ -845,24 +992,24 @@ export function createQuantAndBotController({
                 ? "🥇"
                 : "🪙";
             return `
-              <div class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
+              <div class="p-2.5 rounded-xl rp-subtle space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <div class="min-w-0 flex items-center gap-1.5">
                     <span>${catIcon}</span>
-                    <span class="text-xs font-extrabold font-mono text-amber-300" dir="ltr">${esc(item.symbol)}</span>
-                    <span class="text-xs font-semibold text-white truncate">${esc(isAr ? item.name_ar : item.name_en)}</span>
+                    <span class="text-xs font-extrabold rp-text-accent" dir="ltr">${esc(item.symbol)}</span>
+                    <span class="text-xs font-semibold rp-text-primary truncate">${esc(isAr ? item.name_ar : item.name_en)}</span>
                   </div>
                   <div class="flex items-center gap-1 shrink-0">
                     <button type="button" data-pbot-instant-alert="${esc(item.symbol)}"
-                      class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-400/15 hover:bg-amber-400/25 text-amber-300 border border-amber-400/35">
+                      class="rp-btn-accent-soft px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer">
                       ${isAr ? "⚡ تنبيه اختراق" : "⚡ Breakout Alert"}
                     </button>
                     <button type="button" data-pbot-watch-news="${idx}"
-                      class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300">
+                      class="rp-btn-secondary px-2 py-0.5 rounded-lg text-[10px] font-bold cursor-pointer">
                       ${isAr ? "📰 أخبار" : "📰 News"}
                     </button>
                     <button type="button" data-pbot-remove="${idx}"
-                      class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300">
+                      class="rp-pill-sell px-2 py-0.5 text-[10px] font-bold cursor-pointer">
                       ✕
                     </button>
                   </div>
@@ -871,11 +1018,11 @@ export function createQuantAndBotController({
                   <input type="text" inputmode="decimal" dir="ltr" data-pbot-above="${idx}"
                     value="${esc(item.alert_above || "")}"
                     placeholder="${isAr ? "▲ تنبيه صعود ≥" : "▲ Alert Above ≥"}"
-                    class="h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-emerald-300 placeholder:text-slate-500" />
+                    class="rp-input h-8 px-2.5 rounded-lg text-[11px] font-semibold tabular-nums bg-[var(--bg-surface)]" />
                   <input type="text" inputmode="decimal" dir="ltr" data-pbot-below="${idx}"
                     value="${esc(item.alert_below || "")}"
                     placeholder="${isAr ? "▼ تنبيه هبوط ≤" : "▼ Alert Below ≤"}"
-                    class="h-8 px-2.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-mono text-rose-300 placeholder:text-slate-500" />
+                    class="rp-input h-8 px-2.5 rounded-lg text-[11px] font-semibold tabular-nums bg-[var(--bg-surface)]" />
                 </div>
               </div>
             `;
@@ -954,14 +1101,9 @@ export function createQuantAndBotController({
     document.querySelectorAll(".upgrade-plan-card").forEach((card) => {
       const plan = card.getAttribute("data-upgrade-plan");
       const active = plan === localState.upgradeSelectedPlan;
-      card.classList.toggle("border-amber-400", active);
-      card.classList.toggle("border-2", active);
-      card.classList.toggle("bg-amber-500/10", active);
-      card.classList.toggle("ring-1", active);
-      card.classList.toggle("ring-amber-400/35", active);
-      card.classList.toggle("border-slate-700", !active);
-      card.classList.toggle("border", !active);
-      card.classList.toggle("bg-slate-950/80", !active);
+      card.classList.toggle("rp-upgrade-selected", active);
+      card.classList.toggle("rp-card", active);
+      card.classList.toggle("rp-subtle", !active);
     });
   }
 
@@ -1099,6 +1241,10 @@ export function createQuantAndBotController({
     });
 
     document.getElementById("btn-open-personal-bot")?.addEventListener("click", () => {
+      if (typeof openPersonalBotModal === "function") {
+        openPersonalBotModal();
+        return;
+      }
       const hub = document.getElementById("personal-bot-hub");
       if (hub) {
         hub.scrollIntoView({ behavior: "smooth", block: "start" });

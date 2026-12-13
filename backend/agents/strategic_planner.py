@@ -373,6 +373,14 @@ def compute_stage5_evolution_profile(
 
         for sym in weak_assets:
             asset_penalties[sym] = 10
+    else:
+        # Quiet 24h window: prevent permanent self-silencing spiral at MAX_ABSTENTION_BAND
+        if previous_abstention_band > DEFAULT_ABSTENTION_BAND:
+            next_band = max(DEFAULT_ABSTENTION_BAND, previous_abstention_band - 3)
+        for crowd_key in ("agent_1_social_pulse", "agent_2_search_trends", "agent_3_telegram_scanner"):
+            cur_w = int(next_weights.get(crowd_key, 20))
+            if cur_w < 20:
+                next_weights[crowd_key] = min(20, cur_w + 2)
 
     weak_str = ", ".join(weak_assets) if weak_assets else "none"
     strong_str = ", ".join(strong_assets) if strong_assets else "none"

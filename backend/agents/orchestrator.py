@@ -60,7 +60,6 @@ from backend.evaluator import (
     normalize_supabase_rest_base,
 )
 from backend.fetchers import create_http_client, fetch_gold_spot
-from backend.math_engine import loads_decimal_json
 from backend.seed_history import get_historical_macro_twins
 from backend.telegram_bot import broadcast_feed_to_telegram
 
@@ -628,7 +627,7 @@ async def run_lane2_swarm(
                 "id": f"swarm-{decision.content_hash[:12]}",
                 "published_at": decision.timestamp,
                 "source_name": "RatePath Swarm",
-                "source_url": f"https://ratepath.io/#swarm-{decision.content_hash[:12]}",
+                "source_url": f"https://ratepathlive.com/#swarm-{decision.content_hash[:12]}",
                 "is_special_topic": is_special,
                 "topic_asset": topic_asset,
                 "en": {
@@ -677,7 +676,7 @@ async def run_lane2_swarm(
                             "event_timestamp": decision.timestamp,
                             "macro_regime": decision.brief.stage,
                             "source_name": "RatePath Swarm",
-                            "source_url": f"https://ratepath.io/#swarm-{decision.content_hash[:12]}",
+                            "source_url": f"https://ratepathlive.com/#swarm-{decision.content_hash[:12]}",
                             "headline_en": decision.brief.event_en,
                             "headline_ar": decision.brief.event_ar,
                             "summary_en": decision.brief.money_flow_en,

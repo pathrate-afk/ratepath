@@ -25,7 +25,9 @@ const FETCH_HEADERS = {
 };
 
 const NOISE_RE =
-  /(401\(k\)|stay-at-home|my husband|my wife|should i retire|social security|wedding|divorce|horoscope|credit card tips|best savings account|gift guide|holiday shopping|inheritance|برجك|الأبراج|وصفات طبخ|كرة القدم|الدوري|مباراة|تقنية الفار|كأس العالم|السجون التونسية|سجن|معتقل|investingpro|خصم\s*\d+%|اشترك الآن في|عرض خاص)/i;
+  /(401\(k\)|stay-at-home|my husband|my wife|should i retire|social security|wedding|divorce|horoscope|credit card tips|best savings account|gift guide|holiday shopping|inheritance|برجك|الأبراج|وصفات طبخ|كرة القدم|الدوري|مباراة|تقنية الفار|كأس العالم|السجون التونسية|سجن|معتقل|investingpro|خصم\s*\d+%|اشترك الآن في|عرض خاص|مدير في .* يشتري أسهماً|مسؤول في .* يبيع أسهماً|يشتري أسهماً بقيمة|يبيع أسهماً بقيمة|director buys|insider (?:buys|sells) shares|form 4|sec filing.*shares)/i;
+
+const MAX_NEWS_AGE_MS = 72 * 3600 * 1000;
 
 const MARKET_RELEVANCE_AR_RE =
   /(دولار|يورو|ذهب|فضة|نفط|برنت|أوبك|بيتكوين|إيثيريوم|عملة|عملات|كريبتو|سهم|أسهم|بورصة|بنك|مركزي|فائدة|تضخم|اقتصاد|سوق|أسواق|شركة|شركات|تداول|أرباح|خسائر|إفلاس|usdt|usdc|btc|eth|xau|ليرة|ريال|درهم|جنيه|دينار|استثمار|سندات|عقود|تعدين|حيتان|محافظ|سيولة)/i;
@@ -38,16 +40,18 @@ const DOWN_RE = /(crash|plunge|drop|fall|slump|bankrupt|collapse|loss|hack|layof
 
 const FEEDS_EN = [
   { cat: "crypto", source: "CoinTelegraph", url: "https://cointelegraph.com/rss" },
-  { cat: "crypto", source: "CoinDesk", url: "https://www.coindesk.com/arc/outboundfeeds/rss/" },
+  { cat: "crypto", source: "Investing Crypto", url: "https://www.investing.com/rss/news_301.rss" },
+  { cat: "crypto", source: "Decrypt", url: "https://decrypt.co/feed" },
+  { cat: "macro", source: "Investing Economy", url: "https://www.investing.com/rss/news_14.rss" },
+  { cat: "macro", source: "Global Macro Wire", url: "https://news.google.com/rss/search?q=gold+price+OR+federal+reserve+OR+dollar+OR+oil+price+when:2d&hl=en-US&gl=US&ceid=US:en" },
   { cat: "corporate", source: "CNBC Finance", url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664" },
-  { cat: "macro", source: "CNBC Economy", url: "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258" },
-  { cat: "macro", source: "Investing.com", url: "https://www.investing.com/rss/news_14.rss" },
 ];
 
 const FEEDS_AR = [
-  { cat: "macro", source: "سكاي نيوز اقتصاد", url: "https://www.skynewsarabia.com/rss/v1/business.xml" },
-  { cat: "crypto", source: "كوين تليغراف عربي", url: "https://ar.cointelegraph.com/rss" },
-  { cat: "corporate", source: "Investing عربي", url: "https://sa.investing.com/rss/news.rss", strictMarket: true },
+  { cat: "macro", source: "أخبار الذهب والأسواق", url: "https://news.google.com/rss/search?q=%D8%A7%D9%84%D8%B0%D9%87%D8%A8+OR+%D8%A7%D9%84%D8%AF%D9%88%D9%84%D8%A7%D8%B1+OR+%D8%A7%D9%84%D9%81%D9%8A%D8%AF%D8%B1%D8%A7%D9%84%D9%8A+OR+%D8%A7%D9%84%D9%86%D9%81%D8%B7+when:2d&hl=ar&gl=AE&ceid=AE:ar", strictMarket: true },
+  { cat: "crypto", source: "أخبار الكريبتو", url: "https://news.google.com/rss/search?q=%D8%A8%D9%8A%D8%AA%D9%83%D9%88%D9%8A%D9%86+OR+%D8%A5%D9%8A%D8%AB%D9%8A%D8%B1%D9%8A%D9%88%D9%85+OR+%D8%A7%D9%84%D8%B9%D9%85%D9%84%D8%A7%D8%AA+%D8%A7%D9%84%D8%B1%D9%82%D9%85%D9%8A%D8%A9+when:2d&hl=ar&gl=AE&ceid=AE:ar" },
+  { cat: "macro", source: "Investing اقتصاد", url: "https://sa.investing.com/rss/news_14.rss", strictMarket: true },
+  { cat: "macro", source: "Investing ذهب وسلع", url: "https://sa.investing.com/rss/news_11.rss" },
   { cat: "crypto", source: "Investing كريبتو", url: "https://sa.investing.com/rss/news_301.rss" },
   { cat: "macro", source: "Investing عملات", url: "https://sa.investing.com/rss/news_1.rss" },
 ];
@@ -113,6 +117,7 @@ async function fetchRssFeed(feed) {
       if (feed.strictMarket && !MARKET_RELEVANCE_AR_RE.test(`${title} ${summary}`)) continue;
 
       const parsedMs = pubM?.[1] ? Date.parse(pubM[1].trim()) : NaN;
+      if (Number.isFinite(parsedMs) && Date.now() - parsedMs > MAX_NEWS_AGE_MS) continue;
       const publishedAt = Number.isFinite(parsedMs) ? new Date(parsedMs).toISOString() : new Date().toISOString();
       const { category, direction } = classifyItem(title, summary, feed.cat);
 

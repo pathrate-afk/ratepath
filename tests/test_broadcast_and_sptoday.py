@@ -327,9 +327,9 @@ def test_two_layer_jaccard_dedup_workflows_and_affiliates_disabled(tmp_path: Pat
     assert decision.publish_allowed is False
     assert decision.rejection_reason and decision.rejection_reason.startswith("duplicate_supabase_jaccard_silenced")
 
-    # Telegram channels remain promo-free while frontend uses verified geo-filtered referral links
+    # Telegram channels remain promo-free and homepage affiliates stay disabled for zero-clutter UX
     mon_cfg = (WORKSPACE_ROOT / "frontend" / "monetization.config.js").read_text(encoding="utf-8")
-    assert "AFFILIATES_ENABLED = true" in mon_cfg
+    assert "AFFILIATES_ENABLED = false" in mon_cfg
     assert "N8PZMKN" in mon_cfg and "c_zmvyur7qg4" in mon_cfg and "4SUC6EDK" in mon_cfg and "1176056" in mon_cfg
     assert "bybitglobal.com/en/invite/?ref=N8PZMKN" in mon_cfg
     assert "bitget.com/referral/register?clacCode=4SUC6EDK" in mon_cfg

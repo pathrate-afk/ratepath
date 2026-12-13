@@ -1,27 +1,82 @@
-/* RatePath (ريت باث) — Institutional Zero-CLS Bilingual Stylesheet & Kinetic UI */
+/* =========================================================================
+ * RatePath (ريت باث) — Scientifically Ergonomic Optical Stylesheet
+ * Morning Paper Theme (Default Light — Zero Glare)
+ * Velvet Evening Theme (Dark Mode — Zero OLED Halation)
+ * Golden Ratio 62:38 Layout | WCAG >= 4.5:1 Contrast | Zero CLS
+ * ========================================================================= */
 
-:root {
-  color-scheme: dark;
-  --rp-bg: #060b14;
-  --rp-surface: #0d1526;
-  --rp-surface-2: #121d33;
-  --rp-border: rgba(148, 163, 184, 0.14);
-  --rp-panel: #0f172a;
-  --rp-gold: #d4af37;
-  --rp-emerald: #10b981;
-  --rp-emerald-bright: #34d399;
-  --rp-rose: #f43f5e;
-  --rp-rose-soft: #fb7185;
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg-canvas: #f5f4ef;
+  --bg-surface: #ffffff;
+  --bg-subtle: #efece6;
+  --border-soft: #e3dfd7;
+  --text-primary: #1a222d;
+  --text-secondary: #52606d;
+  --accent-primary: #1f6f5b;
+  --accent-primary-hover: #175948;
+  --accent-on-primary: #ffffff;
+  --accent-tint: rgba(31, 111, 91, 0.1);
+  --accent-border: rgba(31, 111, 91, 0.28);
+  --pill-buy-bg: #e4f2ec;
+  --pill-buy-text: #186a4b;
+  --pill-sell-bg: #faede9;
+  --pill-sell-text: #a94738;
+  --pill-warn-bg: #fbf3e4;
+  --pill-warn-text: #8c5319;
+  --pill-neutral-bg: #efece6;
+  --pill-neutral-text: #465361;
+  --header-bg: rgba(245, 244, 239, 0.94);
+  --modal-backdrop: rgba(26, 34, 45, 0.56);
+  --shadow-card: 0 1px 2px rgba(26, 34, 45, 0.04), 0 8px 24px -14px rgba(26, 34, 45, 0.12);
+  --shadow-modal: 0 24px 60px -16px rgba(26, 34, 45, 0.32);
+  --row-hover: #f9f8f4;
+  --row-active: rgba(31, 111, 91, 0.07);
   --rp-vw: 100vw;
   --rp-vh: 1vh;
-  --rp-header-h: 112px;
+  --rp-header-h: 72px;
   --rp-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+html.dark,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --bg-canvas: #131b26;
+  --bg-surface: #1b2533;
+  --bg-subtle: #233042;
+  --border-soft: #2b394e;
+  --text-primary: #edebe6;
+  --text-secondary: #9ba8b8;
+  --accent-primary: #4fb39b;
+  --accent-primary-hover: #62c3ac;
+  --accent-on-primary: #0f1722;
+  --accent-tint: rgba(79, 179, 155, 0.15);
+  --accent-border: rgba(79, 179, 155, 0.34);
+  --pill-buy-bg: rgba(46, 160, 122, 0.16);
+  --pill-buy-text: #6ee7b7;
+  --pill-sell-bg: rgba(224, 108, 95, 0.16);
+  --pill-sell-text: #fca5a5;
+  --pill-warn-bg: rgba(235, 179, 82, 0.16);
+  --pill-warn-text: #fcd34d;
+  --pill-neutral-bg: #233042;
+  --pill-neutral-text: #b7c3d2;
+  --header-bg: rgba(19, 27, 38, 0.94);
+  --modal-backdrop: rgba(8, 13, 20, 0.76);
+  --shadow-card: 0 1px 3px rgba(6, 11, 18, 0.32), 0 12px 28px -14px rgba(6, 11, 18, 0.56);
+  --shadow-modal: 0 28px 64px -16px rgba(4, 8, 14, 0.78);
+  --row-hover: rgba(35, 48, 66, 0.72);
+  --row-active: rgba(79, 179, 155, 0.11);
+}
+
+/* =========================================================================
+ * Base Typography, Optical Flow & Zero-Overflow Guard
+ * ========================================================================= */
+
 html {
-  background-color: var(--rp-bg);
-  color: #e2e8f0;
-  font-family: "Inter", "IBM Plex Sans Arabic", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
@@ -32,110 +87,336 @@ html {
   line-height: 1.55;
 }
 
+html[dir="rtl"] {
+  font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  line-height: 1.68;
+}
+
 body {
-  background-color: var(--rp-bg);
-  background-image:
-    radial-gradient(ellipse 75% 40% at 15% 0%, rgba(16, 185, 129, 0.055), transparent 65%),
-    radial-gradient(ellipse 65% 38% at 85% 0%, rgba(56, 189, 248, 0.05), transparent 65%);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
   overflow-x: clip;
   max-width: 100%;
   min-height: 100vh;
   min-height: 100dvh;
+  transition: background-color 180ms ease, color 180ms ease;
 }
 
-html[dir="rtl"] {
-  font-family: "IBM Plex Sans Arabic", "Inter", system-ui, -apple-system, sans-serif;
-  line-height: 1.68;
+.tabular-nums,
+.rp-num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
 }
 
-/* Eye-friendly institutional panels with calm depth & hairline edge */
-.rp-surface-card {
-  background: linear-gradient(180deg, rgba(16, 26, 46, 0.92) 0%, rgba(11, 18, 33, 0.94) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.14);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.045),
-    0 12px 32px -12px rgba(2, 6, 23, 0.72);
-}
+/* =========================================================================
+ * Golden Ratio 62% : 38% Primary Layout (Right in AR, Left in EN)
+ * ========================================================================= */
 
-/* Featured Interactive Converter Glow Surface (soft emerald-cyan ambient card) */
-.rp-converter-glow {
-  position: relative;
-  background:
-    radial-gradient(ellipse 90% 60% at 20% 100%, rgba(16, 185, 129, 0.16), transparent 65%),
-    radial-gradient(ellipse 75% 55% at 85% 10%, rgba(56, 189, 248, 0.13), transparent 62%),
-    linear-gradient(155deg, rgba(18, 31, 54, 0.96) 0%, rgba(10, 19, 35, 0.98) 100%);
-  border: 1px solid rgba(52, 211, 153, 0.28);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.07),
-    0 16px 38px -16px rgba(16, 185, 129, 0.22);
-}
-
-/* Vibrant eye-friendly primary gradient button */
-.rp-cta-gradient {
-  background: linear-gradient(95deg, #10b981 0%, #06b6d4 55%, #3b82f6 100%);
-  color: #04131c;
-  transition: filter 180ms ease, transform 180ms ease, box-shadow 180ms ease;
-}
-
-.rp-cta-gradient:hover {
-  filter: brightness(1.08);
-  box-shadow: 0 8px 22px -6px rgba(16, 185, 129, 0.45);
-}
-
-.rp-cta-gradient:active {
-  transform: scale(0.985);
-}
-
-/* Dual-View Workspace: Live Institutional Board Table (default) vs Cards Grid */
-#grid-workspace[data-view="board"] {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-#grid-workspace[data-view="cards"] {
+.rp-golden-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
 }
 
-/* Board Row Interactive Kinetics */
+@media (min-width: 1024px) {
+  .rp-golden-grid {
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+    gap: 1.5rem;
+  }
+}
+
+/* =========================================================================
+ * Ergonomic Surfaces, Header, Cards, Pills & Interactive Controls
+ * ========================================================================= */
+
+header.rp-header {
+  min-height: 60px;
+  background-color: var(--header-bg);
+  border-bottom: 1px solid var(--border-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (min-width: 640px) {
+  header.rp-header {
+    min-height: 68px;
+  }
+}
+
+.rp-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  border-radius: 1.125rem;
+  box-shadow: var(--shadow-card);
+  color: var(--text-primary);
+}
+
+.rp-subtle {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  color: var(--text-primary);
+}
+
+.rp-text-primary {
+  color: var(--text-primary);
+}
+
+.rp-text-secondary {
+  color: var(--text-secondary);
+}
+
+.rp-text-accent {
+  color: var(--accent-primary);
+}
+
+.rp-border-soft {
+  border-color: var(--border-soft);
+}
+
+/* Center Daily Habit Reassurance Pill */
+.rp-habit-pill {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(26, 34, 45, 0.04);
+}
+
+/* Primary Calm Accent CTA */
+.rp-btn-primary {
+  background-color: var(--accent-primary);
+  color: var(--accent-on-primary);
+  border: 1px solid transparent;
+  transition: background-color 160ms ease, transform 140ms ease, box-shadow 160ms ease;
+}
+
+.rp-btn-primary:hover {
+  background-color: var(--accent-primary-hover);
+}
+
+.rp-btn-primary:active {
+  transform: scale(0.99);
+}
+
+/* Calm Secondary / Ghost Button */
+.rp-btn-secondary {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  border: 1px solid var(--border-soft);
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.rp-btn-secondary:hover {
+  border-color: var(--accent-border);
+  color: var(--accent-primary);
+}
+
+.rp-btn-accent-soft {
+  background-color: var(--accent-tint);
+  color: var(--accent-primary);
+  border: 1px solid var(--accent-border);
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.rp-btn-accent-soft:hover {
+  background-color: var(--accent-primary);
+  color: var(--accent-on-primary);
+}
+
+/* Category Filter Pills */
+.ws-filter-btn {
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-soft);
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.ws-filter-btn:hover {
+  color: var(--text-primary);
+  border-color: var(--accent-border);
+}
+
+.ws-filter-btn[data-active="true"],
+.ws-filter-btn[aria-pressed="true"] {
+  background-color: var(--accent-primary);
+  color: var(--accent-on-primary);
+  border-color: var(--accent-primary);
+}
+
+/* Language Segmented Switch */
+.rp-lang-group {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+}
+
+.rp-lang-btn {
+  color: var(--text-secondary);
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.rp-lang-btn[data-active="true"] {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(26, 34, 45, 0.08);
+}
+
+/* Buy & Sell Optical Pills (Strictly WCAG >= 4.5:1 in Both Themes) */
+.rp-pill-buy {
+  background-color: var(--pill-buy-bg);
+  color: var(--pill-buy-text);
+  border-radius: 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-pill-sell {
+  background-color: var(--pill-sell-bg);
+  color: var(--pill-sell-text);
+  border-radius: 0.625rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rp-pill-warn {
+  background-color: var(--pill-warn-bg);
+  color: var(--pill-warn-text);
+  border-radius: 0.625rem;
+}
+
+.rp-pill-neutral {
+  background-color: var(--pill-neutral-bg);
+  color: var(--pill-neutral-text);
+  border-radius: 0.625rem;
+}
+
+/* Calm Form Inputs & Selects */
+.rp-input,
+.rp-select-wrap {
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-soft);
+  color: var(--text-primary);
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.rp-input:focus,
+.rp-select-wrap:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-tint);
+  background-color: var(--bg-surface);
+}
+
+.rp-input::placeholder {
+  color: var(--text-secondary);
+  opacity: 0.85;
+}
+
+select {
+  color: var(--text-primary);
+  line-height: 1.25;
+  padding-top: 0;
+  padding-bottom: 0;
+  vertical-align: middle;
+  text-overflow: ellipsis;
+}
+
+select option {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+/* 4-Column Rates Table Board & Rows */
+.rp-table-wrap {
+  border: 1px solid var(--border-soft);
+  border-radius: 0.875rem;
+  background-color: var(--bg-surface);
+  overflow: hidden;
+}
+
+#rates-board-head {
+  background-color: var(--bg-subtle);
+  border-bottom: 1px solid var(--border-soft);
+  color: var(--text-secondary);
+}
+
 .rp-board-row {
   position: relative;
-  transition: background-color 180ms ease, border-color 180ms ease, transform 160ms ease;
+  border-bottom: 1px solid var(--border-soft);
+  transition: background-color 150ms ease;
+}
+
+.rp-board-row:last-child {
+  border-bottom: none;
 }
 
 .rp-board-row:hover {
-  background-color: rgba(30, 41, 59, 0.52);
+  background-color: var(--row-hover);
 }
 
 .rp-board-row[data-active-base="true"] {
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.09) 0%, rgba(15, 23, 42, 0.45) 100%);
+  background-color: var(--row-active);
 }
 
-/* Subtle slim custom scrollbars inside scrollable boards & news feed */
-.rp-thin-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(71, 85, 105, 0.55) transparent;
-}
-
-.rp-thin-scroll::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
-}
-
-.rp-thin-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.rp-thin-scroll::-webkit-scrollbar-thumb {
-  background: rgba(71, 85, 105, 0.55);
+/* Circular Asset Icon & Flag Emblem */
+.rp-flag-circle {
+  width: 36px;
+  height: 36px;
   border-radius: 9999px;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: 1px solid var(--border-soft);
+  background-color: var(--bg-subtle);
 }
 
-/* Kinetic Price Tick Flash Animations */
+.rp-flag-circle svg[data-flag="syria-revolution"] {
+  width: 146%;
+  height: 100%;
+  max-width: none;
+  display: block;
+}
+
+.rp-flag-circle svg.rp-flag-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rp-upgrade-selected {
+  border: 2px solid var(--accent-primary) !important;
+  background-color: var(--bg-surface) !important;
+  box-shadow: 0 0 0 3px var(--accent-tint);
+}
+
+.rp-coin-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  object-fit: cover;
+  background-color: var(--bg-subtle);
+}
+
+/* Swap Button Smooth Rotation */
+.rp-swap-btn {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  color: var(--accent-primary);
+  box-shadow: 0 2px 6px rgba(26, 34, 45, 0.08);
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 150ms ease, border-color 150ms ease;
+}
+
+.rp-swap-btn:hover {
+  border-color: var(--accent-primary);
+  background-color: var(--accent-tint);
+}
+
+.rp-swap-btn.rp-swapped {
+  transform: rotate(180deg);
+}
+
+/* Subtle Tick Highlights (Botanical Sage / Warm Terracotta) */
 @keyframes rpTickUp {
   0% {
-    background-color: rgba(16, 185, 129, 0.32);
-    color: #6ee7b7;
+    background-color: var(--pill-buy-bg);
   }
   100% {
     background-color: transparent;
@@ -144,8 +425,7 @@ html[dir="rtl"] {
 
 @keyframes rpTickDown {
   0% {
-    background-color: rgba(244, 63, 94, 0.32);
-    color: #fda4af;
+    background-color: var(--pill-sell-bg);
   }
   100% {
     background-color: transparent;
@@ -153,52 +433,38 @@ html[dir="rtl"] {
 }
 
 .rp-tick-up {
-  animation: rpTickUp 950ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: rpTickUp 900ms ease-out;
   border-radius: 6px;
 }
 
 .rp-tick-down {
-  animation: rpTickDown 950ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: rpTickDown 900ms ease-out;
   border-radius: 6px;
 }
 
-/* Live Beacon Pulse (GPU-composited opacity-only for zero main-thread paint cost) */
-@keyframes rpBeaconOpacity {
-  0%, 100% {
+/* Smooth Skeleton Loading Shimmer */
+@keyframes rpShimmer {
+  0% {
     opacity: 0.45;
   }
   50% {
-    opacity: 0.14;
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0.45;
   }
 }
 
-.rp-beacon-ring {
-  animation: rpBeaconOpacity 2.4s ease-in-out infinite;
-}
-
-.rp-spark-line {
-  transition: opacity 220ms ease;
-}
-
-/* Swap Button Spring Rotation */
-.rp-swap-btn {
-  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), background-color 180ms ease, border-color 180ms ease;
-}
-
-.rp-swap-btn.rp-swapped {
-  transform: rotate(180deg);
-}
-
-.rp-arrow-live {
-  display: inline-block;
+.rp-skeleton {
+  background-color: var(--bg-subtle);
+  border-radius: 0.5rem;
+  animation: rpShimmer 1.4s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rp-tick-up,
   .rp-tick-down,
-  .rp-beacon-ring,
-  .rp-spark-line,
-  .rp-arrow-live {
+  .rp-skeleton {
     animation: none !important;
   }
   .rp-swap-btn {
@@ -206,235 +472,21 @@ html[dir="rtl"] {
   }
 }
 
-/* ========================================================================= */
-/* Eye-Comfort Daylight Mode (`html[data-theme="light"]` — Instant Toggle)   */
-/* ========================================================================= */
-html[data-theme="light"] {
-  color-scheme: light;
-  --rp-bg: #f3f6fb;
-  --rp-surface: #ffffff;
-  --rp-surface-2: #f8fafc;
-  color: #0f172a;
+/* =========================================================================
+ * Modals & Dynamic JS Content — Unified Light & Dark Optical Compliance
+ * ========================================================================= */
+
+.rp-modal-backdrop {
+  background-color: var(--modal-backdrop);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
-html[data-theme="light"] body {
-  background-color: #f3f6fb !important;
-  background-image:
-    radial-gradient(ellipse 75% 35% at 20% 0%, rgba(16, 185, 129, 0.06), transparent 65%),
-    radial-gradient(ellipse 65% 35% at 85% 0%, rgba(14, 165, 233, 0.06), transparent 65%);
-  color: #0f172a !important;
-}
-
-html[data-theme="light"] header.rp-header,
-html[data-theme="light"] .rp-mobile-nav {
-  background-color: rgba(255, 255, 255, 0.96) !important;
-  border-color: #e2e8f0 !important;
-}
-
-html[data-theme="light"] .rp-ticker-bar-wrap {
-  background-color: #f8fafc !important;
-  border-color: #e2e8f0 !important;
-}
-
-html[data-theme="light"] .rp-surface-card,
-html[data-theme="light"] .rp-converter-glow {
-  background: #ffffff !important;
-  border-color: #e2e8f0 !important;
-  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.09) !important;
-}
-
-html[data-theme="light"] .rp-converter-glow {
-  background:
-    radial-gradient(ellipse 90% 55% at 20% 100%, rgba(16, 185, 129, 0.09), transparent 68%),
-    #ffffff !important;
-  border-color: rgba(16, 185, 129, 0.35) !important;
-}
-
-html[data-theme="light"] .text-white,
-html[data-theme="light"] .text-slate-50,
-html[data-theme="light"] .text-slate-100 {
-  color: #0f172a !important;
-}
-
-html[data-theme="light"] .text-slate-200,
-html[data-theme="light"] .text-slate-300 {
-  color: #334155 !important;
-}
-
-html[data-theme="light"] .text-slate-400 {
-  color: #64748b !important;
-}
-
-html[data-theme="light"] .text-emerald-300,
-html[data-theme="light"] .text-emerald-400 {
-  color: #059669 !important;
-}
-
-html[data-theme="light"] .text-rose-300,
-html[data-theme="light"] .text-rose-400,
-html[data-theme="light"] .text-rose-500 {
-  color: #e11d48 !important;
-}
-
-html[data-theme="light"] .text-amber-300,
-html[data-theme="light"] .text-amber-200 {
-  color: #b45309 !important;
-}
-
-html[data-theme="light"] .bg-slate-950,
-html[data-theme="light"] .bg-slate-950\/90,
-html[data-theme="light"] .bg-slate-950\/85,
-html[data-theme="light"] .bg-slate-950\/80,
-html[data-theme="light"] .bg-slate-950\/75,
-html[data-theme="light"] .bg-slate-950\/60,
-html[data-theme="light"] .bg-slate-950\/45,
-html[data-theme="light"] .bg-slate-900,
-html[data-theme="light"] .bg-slate-900\/95,
-html[data-theme="light"] .bg-slate-900\/90,
-html[data-theme="light"] .bg-slate-900\/80,
-html[data-theme="light"] .bg-slate-900\/75,
-html[data-theme="light"] .bg-slate-900\/70,
-html[data-theme="light"] .bg-slate-900\/60,
-html[data-theme="light"] .bg-slate-900\/55,
-html[data-theme="light"] .bg-slate-900\/50 {
-  background-color: #f8fafc !important;
-}
-
-html[data-theme="light"] #rates-board-head {
-  background-color: #f1f5f9 !important;
-  color: #475569 !important;
-}
-
-html[data-theme="light"] #grid-workspace {
-  background-color: #ffffff !important;
-}
-
-html[data-theme="light"] .rp-board-row[data-active-base="true"] {
-  background: linear-gradient(90deg, rgba(16, 185, 129, 0.1) 0%, rgba(248, 250, 252, 0.95) 100%) !important;
-}
-
-html[data-theme="light"] #top-breaking-headlines-strip button {
-  background-color: #f1f5f9 !important;
-  border-color: #cbd5e1 !important;
-  color: #0f172a !important;
-}
-
-html[data-theme="light"] #btn-view-board[aria-pressed="true"],
-html[data-theme="light"] #btn-view-cards[aria-pressed="true"] {
-  background-color: rgba(16, 185, 129, 0.16) !important;
-  color: #047857 !important;
-  border-color: rgba(16, 185, 129, 0.4) !important;
-}
-
-html[data-theme="light"] .bg-slate-800,
-html[data-theme="light"] .bg-slate-800\/90,
-html[data-theme="light"] .bg-slate-800\/80 {
-  background-color: #eef2f7 !important;
-}
-
-html[data-theme="light"] .border-slate-800,
-html[data-theme="light"] .border-slate-800\/90,
-html[data-theme="light"] .border-slate-800\/70,
-html[data-theme="light"] .border-slate-700 {
-  border-color: #e2e8f0 !important;
-}
-
-html[data-theme="light"] .rp-board-row:hover {
-  background-color: #f1f5f9 !important;
-}
-
-html[data-theme="light"] .rp-cta-gradient {
-  background: linear-gradient(95deg, #10b981 0%, #059669 100%) !important;
-  color: #ffffff !important;
-}
-
-html[data-theme="light"] #affiliate-cta-box > div {
-  background: linear-gradient(95deg, #ecfdf5 0%, #f0f9ff 100%) !important;
-  border-color: rgba(16, 185, 129, 0.35) !important;
-}
-
-/* Smooth anchor clearance beneath sticky header on all screen sizes */
-#converter-panel,
-#rates-panel,
-#personal-bot-hub,
-#quant-radar-panel,
-#funding-panel,
-#news-panel {
-  scroll-margin-top: calc(var(--rp-header-h, 112px) + 0.75rem);
-}
-
-/* Prevent Cumulative Layout Shift (CLS) during instant EN <-> AR switching & mobile tab boot */
-@media (max-width: 767px) {
-  html:not([data-mobile-tab="news"]) #news-panel {
-    display: none;
-  }
-}
-
-header.rp-header {
-  min-height: 56px;
-}
-
-@media (min-width: 640px) {
-  header.rp-header {
-    min-height: 64px;
-  }
-}
-
-.rp-ticker-strip {
-  min-height: 42px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.rp-ticker-strip::-webkit-scrollbar {
-  display: none;
-}
-
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
-
-/* Custom sleek terminal scrollbars on desktop */
-@media (min-width: 1024px) {
-  ::-webkit-scrollbar {
-    width: 7px;
-    height: 7px;
-  }
-  ::-webkit-scrollbar-track {
-    background: #070b14;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: #1e293b;
-    border-radius: 9999px;
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
-  }
-}
-
-/* Safe-area padding for mobile (< 768px) fixed bottom navigation bar */
-.pb-safe-bottom {
-  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
-}
-
-.rp-mobile-nav {
-  padding-bottom: calc(0.4rem + env(safe-area-inset-bottom, 0px));
-}
-
-.mobile-nav-btn {
-  min-height: 44px;
-  touch-action: manipulation;
-}
-
-@media (min-width: 768px) {
-  .pb-safe-bottom {
-    padding-bottom: 2rem;
-  }
-}
-
-/* Adaptive Modal Sheets: bottom-sheet on Mobile (< 640px), centered dialog on Tablet & Desktop */
 .rp-modal-sheet {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--shadow-modal);
   max-height: calc(var(--rp-vh, 1vh) * 92);
   max-height: 92dvh;
 }
@@ -452,7 +504,152 @@ header.rp-header {
   }
 }
 
-/* Touch device ergonomics: prevent iOS Safari zoom on input focus & double-tap zoom */
+/* Harmonize any dynamically generated Tailwind slate/color classes inside modals for BOTH themes */
+.rp-modal-sheet .bg-slate-950,
+.rp-modal-sheet .bg-slate-950\/80,
+.rp-modal-sheet .bg-slate-950\/75,
+.rp-modal-sheet .bg-slate-950\/70,
+.rp-modal-sheet .bg-slate-900,
+.rp-modal-sheet .bg-slate-900\/90,
+.rp-modal-sheet .bg-slate-900\/80,
+.rp-modal-sheet .bg-slate-800,
+.rp-modal-sheet .bg-slate-800\/90 {
+  background-color: var(--bg-subtle);
+}
+
+.rp-modal-sheet .border-slate-800,
+.rp-modal-sheet .border-slate-700 {
+  border-color: var(--border-soft);
+}
+
+.rp-modal-sheet .text-white,
+.rp-modal-sheet .text-slate-100,
+.rp-modal-sheet .text-slate-200 {
+  color: var(--text-primary);
+}
+
+.rp-modal-sheet .text-slate-300,
+.rp-modal-sheet .text-slate-400 {
+  color: var(--text-secondary);
+}
+
+.rp-modal-sheet .text-emerald-300,
+.rp-modal-sheet .text-emerald-400 {
+  color: var(--pill-buy-text);
+}
+
+.rp-modal-sheet .text-rose-300,
+.rp-modal-sheet .text-rose-400 {
+  color: var(--pill-sell-text);
+}
+
+.rp-modal-sheet .text-amber-200,
+.rp-modal-sheet .text-amber-300 {
+  color: var(--pill-warn-text);
+}
+
+.rp-modal-sheet .text-sky-300 {
+  color: var(--accent-primary);
+}
+
+/* Preserve dark text on light-colored gradient / solid accent buttons inside modals */
+.rp-modal-sheet .text-slate-950 {
+  color: #0f1722;
+}
+
+/* =========================================================================
+ * Customize / Edit Mode Drag-and-Drop & Subtle Scrollbars
+ * ========================================================================= */
+
+.rp-edit-row {
+  border: 1px dashed var(--accent-border) !important;
+  border-radius: 0.75rem;
+  margin-bottom: 0.4rem;
+  background-color: var(--bg-surface);
+}
+
+.rp-drag-handle {
+  touch-action: none;
+  cursor: grab;
+  background-color: var(--bg-subtle);
+  color: var(--accent-primary);
+  border: 1px solid var(--border-soft);
+}
+
+.rp-drag-handle:active {
+  cursor: grabbing;
+}
+
+.rp-dragging {
+  opacity: 0.45;
+  transform: scale(0.98);
+}
+
+.rp-drag-over {
+  border-color: var(--accent-primary) !important;
+  box-shadow: 0 0 0 2px var(--accent-tint);
+  background-color: var(--row-active) !important;
+}
+
+.rp-thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-soft) transparent;
+}
+
+.rp-thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.rp-thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.rp-thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-soft);
+  border-radius: 9999px;
+}
+
+/* =========================================================================
+ * Mobile Bottom Bar (< 768px) & Touch Ergonomics
+ * ========================================================================= */
+
+.pb-safe-bottom {
+  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .pb-safe-bottom {
+    padding-bottom: 2.25rem;
+  }
+}
+
+.rp-mobile-nav {
+  background-color: var(--bg-surface);
+  border-top: 1px solid var(--border-soft);
+  padding-bottom: calc(0.45rem + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -4px 18px -6px rgba(26, 34, 45, 0.12);
+}
+
+.mobile-nav-btn {
+  min-height: 44px;
+  color: var(--text-secondary);
+  touch-action: manipulation;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.mobile-nav-btn[data-active="true"] {
+  color: var(--accent-primary);
+}
+
+/* Smooth anchor clearance beneath sticky header */
+#converter-panel,
+#rates-panel,
+#market-outlook-card {
+  scroll-margin-top: calc(var(--rp-header-h, 72px) + 0.75rem);
+}
+
+/* Touch device ergonomics: prevent iOS Safari zoom on input focus */
 @media (pointer: coarse) {
   button,
   a,
@@ -470,64 +667,18 @@ header.rp-header {
   }
 }
 
-/* Auto-detected device profile fine-tuning */
-html[data-device="mobile"] .rp-ticker-strip {
-  min-height: 40px;
-}
-
 html[data-device="wide"] main,
 html[data-device="wide"] header > div,
 html[data-device="wide"] footer {
-  max-width: 1600px;
+  max-width: 1440px;
 }
 
-/* Customizable Personal Workspace Drag-and-Drop & Edit Mode States */
-.rp-edit-card {
-  border-style: dashed !important;
-  border-color: rgba(251, 191, 36, 0.45) !important;
-}
-
-.rp-drag-handle {
-  touch-action: none;
-  cursor: grab;
-}
-
-.rp-drag-handle:active {
-  cursor: grabbing;
-}
-
-.rp-dragging {
-  opacity: 0.45;
-  transform: scale(0.97);
-}
-
-.rp-drag-over {
-  border-color: #fbbf24 !important;
-  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45);
-  background-color: rgba(251, 191, 36, 0.1) !important;
-}
-
-.rp-coin-logo {
-  width: 24px;
-  height: 24px;
-  border-radius: 9999px;
-  object-fit: cover;
-  background-color: rgba(15, 23, 42, 0.9);
-}
-
-.rp-news-highlight {
-  border-color: #fbbf24 !important;
-  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.45);
-  background-color: rgba(251, 191, 36, 0.08) !important;
-}
-
-/* Normalize select controls so height & vertical centering match adjacent inputs across all browsers */
-select {
-  line-height: 1.25;
-  padding-top: 0;
-  padding-bottom: 0;
-  vertical-align: middle;
-  text-overflow: ellipsis;
+/* Toast Notification */
+#toast-notification {
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--accent-border);
+  box-shadow: var(--shadow-modal);
 }
 
 /* Programmatic SEO High-Intent Pair Pages Responsive Container & Split Grid */

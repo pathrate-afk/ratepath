@@ -36,7 +36,6 @@ from backend.math_engine import QUANT_2DP, QUANT_4DP, format_decimal, parse_stri
 from backend.telegram_bot import (
     _esc,
     _send_telegram_payload,
-    build_lang_mini_app_url,
     normalize_preserve_newlines,
 )
 
@@ -228,7 +227,7 @@ def build_rates_bulletin_payload(
     movers: list[RateMover],
     *,
     chat_id: str,
-    mini_app_url: str = "https://ratepath.io/",
+    mini_app_url: str = "https://ratepathlive.com/",
     lang: Literal["en", "ar"] = "ar",
 ) -> dict[str, Any]:
     """Build link-free anti-scramble 1-asset-per-line Rates Bulletin separated by `\\n\\n`."""

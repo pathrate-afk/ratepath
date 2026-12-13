@@ -16,11 +16,11 @@ COINGECKO_TRENDING_URL: str = "https://api.coingecko.com/api/v3/search/trending"
 
 # Whole-word matching only (prevents "fed" -> "FedEx", "gold" -> "Golden State", "oil" -> "turmoil")
 _MACRO_SEARCH_RE = re.compile(
-    r"\b(gold price|fed|federal reserve|inflation|tariffs?|oil price|recession|dollar|interest rates?)\b",
+    r"\b(gold price|silver price|xau|fed|federal reserve|inflation|cpi|tariffs?|oil price|crude oil|opec|recession|us dollar|dxy|interest rates?|nasdaq|s&p 500|stock market)\b",
     re.IGNORECASE,
 )
 _CRYPTO_SEARCH_RE = re.compile(
-    r"\b(bitcoin|btc|crypto|cryptocurrency|ethereum|solana|xrp|dogecoin|memecoin)\b",
+    r"\b(bitcoin|btc|crypto|cryptocurrency|ethereum|eth|solana|sol|xrp|dogecoin|usdt|tether|binance|coinbase|memecoin)\b",
     re.IGNORECASE,
 )
 

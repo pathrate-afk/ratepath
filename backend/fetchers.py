@@ -17,7 +17,7 @@ import hashlib
 import html
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal, localcontext
 from email.utils import parsedate_to_datetime
 from typing import Any
@@ -27,7 +27,6 @@ import httpx
 
 from backend.math_engine import (
     REQUIRED_FIAT_CODES,
-    SanityGuardError,
     loads_decimal_json,
     parse_strict_decimal,
 )
@@ -36,35 +35,39 @@ CRYPTO_SYMBOLS: tuple[str, ...] = ("BTC", "ETH", "SOL")
 HTTP_HEADERS: dict[str, str] = {
     "User-Agent": (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
-        "RatePathEngine/1.0 (+https://ratepath.io)"
+        "RatePathEngine/1.0 (+https://ratepathlive.com)"
     ),
     "Accept": "application/json, application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
 }
 
 RSS_FEEDS: tuple[tuple[str, str], ...] = (
     (
-        "CNBC Economy",
-        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
+        "Investing.com",
+        "https://www.investing.com/rss/news_14.rss",
     ),
     (
-        "CNBC Finance",
-        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
+        "Investing Commodities",
+        "https://www.investing.com/rss/news_11.rss",
     ),
     (
         "CoinTelegraph",
         "https://cointelegraph.com/rss",
     ),
     (
-        "CoinDesk",
-        "https://www.coindesk.com/arc/outboundfeeds/rss/",
+        "Investing Crypto",
+        "https://www.investing.com/rss/news_301.rss",
     ),
     (
-        "MarketWatch Pulse",
-        "https://feeds.content.dowjones.io/public/rss/mw_marketpulse",
+        "Decrypt",
+        "https://decrypt.co/feed",
     ),
     (
-        "Investing.com",
-        "https://www.investing.com/rss/news_14.rss",
+        "CNBC Finance",
+        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664",
+    ),
+    (
+        "CNBC Economy",
+        "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
     ),
     (
         "Federal Reserve",
@@ -72,11 +75,12 @@ RSS_FEEDS: tuple[tuple[str, str], ...] = (
     ),
 )
 
-# Strictly filter out personal-finance advice columns & non-market lifestyle noise
+# Strictly filter out personal-finance advice columns & non-market lifestyle/Form-4 insider noise
 _NOISE_HEADLINE_RE = re.compile(
     r"(401\(k\)|stay-at-home|my husband|my wife|should i retire|social security|wedding|divorce|"
     r"dating|horoscope|credit card tips|best savings account|gift guide|holiday shopping|"
-    r"student loan forgiveness|my father left|my mother left|inheritance|buying a house at \d+)",
+    r"student loan forgiveness|my father left|my mother left|inheritance|buying a house at \d+|"
+    r"director buys|insider (?:buys|sells) shares|form 4|sec filing.*shares)",
     re.IGNORECASE,
 )
 
@@ -651,13 +655,19 @@ async def fetch_macro_news(
     if not merged:
         raise FetcherError(f"All financial RSS feeds failed -> {' | '.join(errors)}")
 
-    # Rank each source's articles by high-impact investor relevance before interleaving
+    # Drop stale (>72h) RSS entries whenever fresh items exist (prevents zombie feeds from surfacing)
+    cutoff_iso = (datetime.now(timezone.utc) - timedelta(hours=72)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    fresh = [it for it in merged if it.published_at >= cutoff_iso]
+    pool = fresh if len(fresh) >= max_items else merged
+
+    # Rank each source's articles newest-first with high-impact catalyst boost
     by_source: dict[str, list[RawNewsItem]] = {}
-    for item in merged:
+    for item in pool:
         by_source.setdefault(item.source_name, []).append(item)
     for src_items in by_source.values():
         src_items.sort(
             key=lambda it: (
+                it.published_at[:10],
                 len(_HIGH_IMPACT_RE.findall(f"{it.title} {it.summary[:160]}")),
                 it.published_at,
             ),
@@ -676,6 +686,7 @@ async def fetch_macro_news(
             break
         round_idx += 1
 
+    diversified.sort(key=lambda it: it.published_at, reverse=True)
     return diversified[:max_items]
 
 

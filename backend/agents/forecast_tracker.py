@@ -39,7 +39,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from pathlib import Path
 from typing import Any, Literal
@@ -62,7 +62,6 @@ from backend.agents.strategic_planner import (
 )
 from backend.config import (
     CATALOG_FEED_TARGET_PATH,
-    LIVE_FEED_TARGET_PATH,
     SUPABASE_SERVER_USER_AGENT,
     WORKSPACE_ROOT,
     Settings,

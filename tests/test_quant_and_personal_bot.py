@@ -161,7 +161,7 @@ def test_geo_compliant_trading_bots_affiliates() -> None:
           countryCode: 'AE',
           category: 'bots',
           affiliatesConfig: MONETIZATION_CONFIG.affiliates,
-          affiliatesEnabled: AFFILIATES_ENABLED,
+          affiliatesEnabled: true,
           maxCount: 4,
         }).map(p => p.id);
 
@@ -169,7 +169,7 @@ def test_geo_compliant_trading_bots_affiliates() -> None:
           countryCode: 'US',
           category: 'bots',
           affiliatesConfig: MONETIZATION_CONFIG.affiliates,
-          affiliatesEnabled: AFFILIATES_ENABLED,
+          affiliatesEnabled: true,
           maxCount: 4,
         }).map(p => p.id);
 
@@ -177,13 +177,14 @@ def test_geo_compliant_trading_bots_affiliates() -> None:
           countryCode: 'SY',
           category: 'bots',
           affiliatesConfig: MONETIZATION_CONFIG.affiliates,
-          affiliatesEnabled: AFFILIATES_ENABLED,
+          affiliatesEnabled: true,
           maxCount: 4,
         }).map(p => p.id);
 
-        console.log(JSON.stringify({ aeBots, usBots, syBots }));
+        console.log(JSON.stringify({ affiliatesFlag: AFFILIATES_ENABLED, aeBots, usBots, syBots }));
         """
     )
+    assert res["affiliatesFlag"] is False
     assert "bybit" in res["aeBots"]
     assert "bitget" in res["aeBots"]
     assert "tradingview" in res["aeBots"]
@@ -256,6 +257,7 @@ def test_legal_and_ethical_compliance_copy() -> None:
     assert "100-Year Historical Twins" not in i18n_js
     assert "التوائم التاريخية (100 عام)" not in i18n_js
     assert "لا نعلم الغيب" in i18n_js or "لا أحد يعلم الغيب" in i18n_js
-    assert "Affiliate Disclosure" in index_html
+    assert "Informational market data" in index_html
+    assert "Affiliate Disclosure" in i18n_js
     assert "إفصاح الشراكة" in i18n_js
     assert "onerror=" not in (WORKSPACE / "frontend" / "js" / "quant_and_bot.js").read_text(encoding="utf-8")

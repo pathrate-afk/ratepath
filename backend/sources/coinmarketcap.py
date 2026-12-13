@@ -40,7 +40,7 @@ from backend.math_engine import (
     loads_decimal_json,
     parse_strict_decimal,
 )
-from backend.sources.sptoday import fetch_syp_sptoday_3tier, parse_sptoday_web_html
+from backend.sources.sptoday import fetch_syp_sptoday_3tier
 
 CMC_PUBLIC_LISTING_URL: str = (
     "https://api.coinmarketcap.com/data-api/v3/cryptocurrency/listing"

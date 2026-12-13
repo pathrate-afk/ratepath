@@ -48,15 +48,15 @@ function renderSvgChart(series, isUp) {
 
   const linePath = coords.map(([x, y], i) => `${i === 0 ? "M" : "L"}${x},${y}`).join(" ");
   const areaPath = `${linePath} L${coords[coords.length - 1][0]},${h - 2} L${coords[0][0]},${h - 2} Z`;
-  const strokeColor = isUp ? "#34d399" : "#f43f5e";
-  const fillStart = isUp ? "rgba(16,185,129,0.28)" : "rgba(244,63,94,0.26)";
+  const strokeColor = isUp ? "var(--pill-buy-text)" : "var(--pill-sell-text)";
+  const fillStart = isUp ? "var(--pill-buy-bg)" : "var(--pill-sell-bg)";
 
   return `
     <svg viewBox="0 0 ${w} ${h}" class="w-full h-36 sm:h-40 block" preserveAspectRatio="none" role="img" aria-label="Price chart">
       <defs>
         <linearGradient id="rpAssetChartGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${fillStart}" />
-          <stop offset="100%" stop-color="rgba(15,23,42,0)" />
+          <stop offset="0%" stop-color="${fillStart}" stop-opacity="0.85" />
+          <stop offset="100%" stop-color="${fillStart}" stop-opacity="0" />
         </linearGradient>
       </defs>
       <path d="${areaPath}" fill="url(#rpAssetChartGrad)" />
@@ -161,7 +161,7 @@ export function createAssetDetailController({
     detailState.open = false;
     modal.classList.add("hidden");
     modal.classList.remove("flex");
-    const otherOpen = ["modal-quote-card", "modal-vip-alerts", "modal-asset-picker", "modal-auth-sync", "modal-usdt-upgrade"].some(
+    const otherOpen = ["modal-quote-card", "modal-vip-alerts", "modal-personal-bot", "modal-asset-picker", "modal-auth-sync", "modal-usdt-upgrade"].some(
       (id) => {
         const el = document.getElementById(id);
         return el && !el.classList.contains("hidden");
@@ -229,8 +229,8 @@ export function createAssetDetailController({
 
     if (resultEl) {
       resultEl.innerHTML = `
-        <span class="text-xs text-slate-400 font-mono" dir="ltr">${esc(detailState.convAmount || "0")} ${esc(effectiveFrom.code)} =</span>
-        <strong class="text-lg sm:text-xl font-extrabold font-mono text-amber-300 tabular-nums" dir="ltr">${esc(targetVal)} ${esc(effectiveTo.code)}</strong>
+        <span class="text-xs rp-text-secondary tabular-nums" dir="ltr">${esc(detailState.convAmount || "0")} ${esc(effectiveFrom.code)} =</span>
+        <strong class="text-lg sm:text-xl font-extrabold rp-text-accent tabular-nums" dir="ltr">${esc(targetVal)} ${esc(effectiveTo.code)}</strong>
       `;
     }
 
@@ -242,12 +242,12 @@ export function createAssetDetailController({
           const name = getLocalizedAssetName(qa);
           return `
             <button type="button" data-detail-pick-target="${esc(qid)}"
-              class="p-2 rounded-lg bg-slate-950/85 hover:bg-slate-800 border border-slate-800 hover:border-amber-400/40 text-start transition-colors">
+              class="rp-card p-2.5 rounded-xl text-start transition-colors cursor-pointer hover:border-[var(--accent-primary)]">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-[11px] font-extrabold font-mono text-amber-300" dir="ltr">${esc(qa.code)}</span>
-                <span class="text-[10px] text-slate-400 truncate">${esc(name)}</span>
+                <span class="text-[11px] font-extrabold rp-text-accent" dir="ltr">${esc(qa.code)}</span>
+                <span class="text-[10px] rp-text-secondary truncate">${esc(name)}</span>
               </div>
-              <div class="text-xs font-extrabold font-mono text-white tabular-nums mt-0.5 truncate" dir="ltr">${esc(val)}</div>
+              <div class="text-xs font-extrabold rp-text-primary tabular-nums mt-0.5 truncate" dir="ltr">${esc(val)}</div>
             </button>
           `;
         })
@@ -306,13 +306,13 @@ export function createAssetDetailController({
     const analysisBox = document.getElementById("detail-analysis-box");
     if (analysisBox) {
       if (detailState.loading) {
-        analysisBox.innerHTML = `<div class="p-6 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 text-center">${
+        analysisBox.innerHTML = `<div class="p-6 rounded-xl rp-subtle text-xs rp-text-secondary text-center">${
           isAr
             ? "جارٍ تحميل التحليل التاريخي (يوم · أسبوع · شهر · سنوي) والرسوم البيانية وأحدث الأخبار..."
             : "Loading 1D / 1W / 1M / 1Y historical analysis, chart & targeted news..."
         }</div>`;
       } else if (!detailState.data) {
-        analysisBox.innerHTML = `<div class="p-4 rounded-xl bg-slate-950/70 border border-slate-800 text-xs text-slate-400 text-center">${
+        analysisBox.innerHTML = `<div class="p-4 rounded-xl rp-subtle text-xs rp-text-secondary text-center">${
           isAr ? "تعذر تحميل التحليل التفصيلي حالياً." : "Detailed history temporarily unavailable."
         }</div>`;
       } else {
@@ -329,26 +329,29 @@ export function createAssetDetailController({
           .map(({ key, ar, en }) => {
             const win = tfs[key];
             const active = detailState.activeTf === key;
-            const activeCls = active
-              ? "border-amber-400 bg-amber-400/10 ring-1 ring-amber-400/40"
-              : "border-slate-800 bg-slate-950/80 hover:border-slate-700";
+            const activeCls = active ? "rp-card rp-upgrade-selected" : "rp-subtle";
             if (!win) {
               return `
-                <button type="button" data-detail-tf="${key}" class="p-2.5 rounded-xl border ${activeCls} text-start transition-all">
-                  <span class="block text-[10px] font-bold text-slate-400">${isAr ? ar : en}</span>
-                  <span class="block text-xs font-mono text-slate-500 mt-0.5">—</span>
+                <button type="button" data-detail-tf="${key}" class="p-2.5 rounded-xl ${activeCls} text-start transition-all cursor-pointer">
+                  <span class="block text-[10px] font-bold rp-text-secondary">${isAr ? ar : en}</span>
+                  <span class="block text-xs rp-text-secondary tabular-nums mt-0.5">—</span>
                 </button>
               `;
             }
             const pct = Number(win.change_pct || 0);
-            const colorCls = pct > 0.05 ? "text-emerald-400" : pct < -0.05 ? "text-rose-500" : "text-slate-300";
-            const arrow = pct > 0.05 ? "▲" : pct < -0.05 ? "▼" : "➖";
+            const pillStyle =
+              pct > 0.05
+                ? "color: var(--pill-buy-text);"
+                : pct < -0.05
+                ? "color: var(--pill-sell-text);"
+                : "color: var(--text-secondary);";
+            const arrow = pct > 0.05 ? "▲" : pct < -0.05 ? "▼" : "•";
             const sign = pct > 0 ? "+" : "";
             return `
-              <button type="button" data-detail-tf="${key}" class="p-2.5 rounded-xl border ${activeCls} text-start transition-all cursor-pointer">
-                <span class="block text-[10px] font-bold ${active ? "text-amber-300" : "text-slate-400"}">${isAr ? ar : en}</span>
-                <span class="block text-sm font-extrabold font-mono ${colorCls} mt-0.5" dir="ltr">${arrow} ${sign}${esc(pct)}%</span>
-                <span class="block text-[9px] font-mono text-slate-400 mt-0.5 truncate" dir="ltr">L:${esc(win.low)} · H:${esc(win.high)}</span>
+              <button type="button" data-detail-tf="${key}" class="p-2.5 rounded-xl ${activeCls} text-start transition-all cursor-pointer">
+                <span class="block text-[10px] font-bold ${active ? "rp-text-accent" : "rp-text-secondary"}">${isAr ? ar : en}</span>
+                <span class="block text-sm font-extrabold tabular-nums mt-0.5" style="${pillStyle}" dir="ltr">${arrow} ${sign}${esc(pct)}%</span>
+                <span class="block text-[10px] rp-text-secondary tabular-nums mt-0.5 truncate" dir="ltr">L:${esc(win.low)} · H:${esc(win.high)}</span>
               </button>
             `;
           })
@@ -358,11 +361,11 @@ export function createAssetDetailController({
         const syncedCurrent = asset.spotDisplay || activeWin?.current;
         const chartHtml = activeWin
           ? `
-            <div class="p-3 rounded-xl bg-slate-950/90 border border-slate-800 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400" dir="ltr">
-                <span>${isAr ? "أدنى" : "Low"}: <strong class="text-slate-200">${esc(activeWin.low)}</strong></span>
-                <span>${isAr ? "الحالي" : "Now"}: <strong class="text-amber-300">${esc(syncedCurrent)}</strong></span>
-                <span>${isAr ? "أعلى" : "High"}: <strong class="text-slate-200">${esc(activeWin.high)}</strong></span>
+            <div class="p-3.5 rounded-xl rp-subtle space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] rp-text-secondary tabular-nums" dir="ltr">
+                <span>${isAr ? "أدنى" : "Low"}: <strong class="rp-text-primary">${esc(activeWin.low)}</strong></span>
+                <span>${isAr ? "الحالي" : "Now"}: <strong class="rp-text-accent">${esc(syncedCurrent)}</strong></span>
+                <span>${isAr ? "أعلى" : "High"}: <strong class="rp-text-primary">${esc(activeWin.high)}</strong></span>
               </div>
               ${renderSvgChart(activeWin.series, Number(activeWin.change_pct || 0) >= 0)}
             </div>
@@ -373,13 +376,13 @@ export function createAssetDetailController({
         const techPills = [];
         if (tech.rsi14 != null) {
           techPills.push(
-            `<span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono text-slate-200" dir="ltr">RSI(14): <strong>${esc(tech.rsi14)}</strong></span>`
+            `<span class="rp-pill-neutral px-2.5 py-0.5 text-[10px] font-bold tabular-nums" dir="ltr">RSI(14): ${esc(tech.rsi14)}</span>`
           );
         }
         if (tech.ema20 != null && tech.ema50 != null) {
           const up = tech.ema20 > tech.ema50;
           techPills.push(
-            `<span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[10px] font-mono ${up ? "text-emerald-400" : "text-rose-500"}" dir="ltr">${up ? "▲" : "▼"} EMA20 ${esc(tech.ema20)} / EMA50 ${esc(tech.ema50)}</span>`
+            `<span class="${up ? "rp-pill-buy" : "rp-pill-sell"} px-2.5 py-0.5 text-[10px] font-bold tabular-nums" dir="ltr">${up ? "▲" : "▼"} EMA20 ${esc(tech.ema20)} / EMA50 ${esc(tech.ema50)}</span>`
           );
         }
 
@@ -388,7 +391,7 @@ export function createAssetDetailController({
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${tfCardsHtml}</div>
           ${chartHtml}
           ${techPills.length ? `<div class="flex flex-wrap items-center gap-1.5">${techPills.join("")}</div>` : ""}
-          <p class="text-xs text-slate-200 leading-relaxed p-3 rounded-xl bg-slate-950/70 border border-slate-800">${esc(summaryText || "")}</p>
+          <p class="text-xs rp-text-primary leading-relaxed p-3 rounded-xl rp-subtle">${esc(summaryText || "")}</p>
         `;
       }
     }
@@ -400,13 +403,13 @@ export function createAssetDetailController({
     const newsBox = document.getElementById("detail-news-list");
     if (newsBox) {
       if (detailState.loading) {
-        newsBox.innerHTML = `<div class="text-xs text-slate-400 py-2">${
+        newsBox.innerHTML = `<div class="text-xs rp-text-secondary py-2">${
           isAr ? "جارٍ جلب آخر أخبار هذه العملة..." : "Fetching latest headlines for this asset..."
         }</div>`;
       } else {
         const items = detailState.data?.headlines || [];
         if (!items.length) {
-          newsBox.innerHTML = `<div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-slate-400">${
+          newsBox.innerHTML = `<div class="p-3 rounded-xl rp-subtle text-xs rp-text-secondary">${
             isAr ? "لا توجد أخبار عاجلة منفصلة لهذه العملة حالياً." : "No recent asset-specific headlines available right now."
           }</div>`;
         } else {
@@ -415,12 +418,12 @@ export function createAssetDetailController({
               const dt = String(h.published_at || "").slice(0, 16).replace("T", " ");
               return `
                 <a href="${safeUrl(h.url)}" target="_blank" rel="noopener noreferrer"
-                  class="block p-3 rounded-xl bg-slate-950/80 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-400/40 transition-colors space-y-1">
+                  class="block p-3 rounded-xl rp-subtle hover:border-[var(--accent-primary)] transition-colors space-y-1">
                   <div class="flex items-center justify-between gap-2 text-[10px]">
-                    <span class="font-bold text-amber-300">${esc(h.source)} ↗</span>
-                    <span class="font-mono text-slate-400" dir="ltr">${esc(dt)} UTC</span>
+                    <span class="font-bold rp-text-accent">${esc(h.source)} ↗</span>
+                    <span class="rp-text-secondary tabular-nums" dir="ltr">${esc(dt)} UTC</span>
                   </div>
-                  <p class="text-xs font-semibold text-slate-100 leading-snug">${esc(h.title)}</p>
+                  <p class="text-xs font-semibold rp-text-primary leading-snug">${esc(h.title)}</p>
                 </a>
               `;
             })

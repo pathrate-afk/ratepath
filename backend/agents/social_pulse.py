@@ -28,7 +28,7 @@ EXTREME_FEAR_MAX: int = 25
 async def _read_fear_greed(client: httpx.AsyncClient) -> tuple[int, str, int | None]:
     resp = await client.get(
         FEAR_GREED_URL,
-        headers={"User-Agent": "RatePathSwarmBot/1.1 (+https://ratepath.io)"},
+        headers={"User-Agent": "RatePathSwarmBot/1.1 (+https://ratepathlive.com)"},
         timeout=httpx.Timeout(8),
     )
     resp.raise_for_status()
@@ -44,7 +44,7 @@ async def _read_fear_greed(client: httpx.AsyncClient) -> tuple[int, str, int | N
 async def _read_single_reddit_rss(client: httpx.AsyncClient, url: str) -> list[tuple[str, str]]:
     resp = await client.get(
         url,
-        headers={"User-Agent": "RatePathSwarmBot/1.1 (+https://ratepath.io)"},
+        headers={"User-Agent": "RatePathSwarmBot/1.1 (+https://ratepathlive.com)"},
         timeout=httpx.Timeout(8),
     )
     resp.raise_for_status()

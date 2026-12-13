@@ -21,11 +21,16 @@ MACRO_LIFE_RSS_FEEDS: tuple[tuple[str, str], ...] = (
         "CNBC Economy",
         "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258",
     ),
+    ("Investing Economy", "https://www.investing.com/rss/news_14.rss"),
     ("Investing Commodities", "https://www.investing.com/rss/news_11.rss"),
 )
 
 # Whole-word regexes prevent false positives such as "oil" in "turmoil",
 # "war" in "award/toward/software", "rent" in "current", "gas" in "Las Vegas".
+_LOCAL_PERMIT_NOISE_RE = re.compile(
+    r"\b(waste\s*water|wastewater|draft permit|informal mining|local council|zoning|discharging)\b",
+    re.IGNORECASE,
+)
 _ENERGY_SHIPPING_RE = re.compile(
     r"\b(oil|crude|brent|wti|opec\+?|energy|shipping|red sea|strait of hormuz|freight|natural gas|tariffs?|sanctions?)\b",
     re.IGNORECASE,
@@ -44,7 +49,7 @@ async def _fetch_feed(
 ) -> list[tuple[str, str, str]]:
     resp = await client.get(
         url,
-        headers={"User-Agent": "RatePathMacroFilter/1.0 (+https://ratepath.io)"},
+        headers={"User-Agent": "RatePathMacroFilter/1.0 (+https://ratepathlive.com)"},
         timeout=httpx.Timeout(8),
     )
     resp.raise_for_status()
@@ -89,6 +94,8 @@ async def collect_macro_life_filter(client: httpx.AsyncClient | None = None) -> 
         life_hits: list[tuple[str, str, str]] = []
         for row in rows:
             title = row[1]
+            if _LOCAL_PERMIT_NOISE_RE.search(title):
+                continue
             if _ENERGY_SHIPPING_RE.search(title):
                 energy_hits.append(row)
             if _LIFE_INFLATION_RE.search(title):
