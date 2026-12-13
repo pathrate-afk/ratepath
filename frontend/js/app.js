@@ -306,8 +306,19 @@ function registerServiceWorker() {
       .catch(() => {});
     return;
   }
+  const hadController = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!hadController) return;
+    try {
+      if (sessionStorage.getItem("rp_sw_reloaded_v30")) return;
+      sessionStorage.setItem("rp_sw_reloaded_v30", "1");
+    } catch {
+      // Ignore storage failures
+    }
+    window.location.reload();
+  });
   navigator.serviceWorker
-    .register("./sw.js", { updateViaCache: "none" })
+    .register("./sw.js?v=20261213_v3", { updateViaCache: "none" })
     .then((reg) => reg.update?.())
     .catch(() => {});
 }

@@ -10,17 +10,17 @@
   Content-Security-Policy: default-src 'self'; script-src 'self' https://telegram.org https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https://s2.coinmarketcap.com https://assets.coingecko.com https://coin-images.coingecko.com https://cdn.dexscreener.com https://dd.dexscreener.com; connect-src 'self' https://raw.githubusercontent.com https://*.supabase.co https://cloudflareinsights.com; frame-src 'none'; frame-ancestors 'self' https://web.telegram.org https://*.telegram.org; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests;
 
 /index.html
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /404.html
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
   X-Robots-Tag: noindex
 
 /ar
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /en
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /usd-to-syp
   Cache-Control: public, max-age=0, must-revalidate
@@ -69,21 +69,21 @@
   X-Content-Type-Options: nosniff
 
 /sw.js
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, no-store, must-revalidate
   Service-Worker-Allowed: /
 
 /manifest.json
-  Cache-Control: public, max-age=3600
+  Cache-Control: no-cache, must-revalidate
   Content-Type: application/manifest+json; charset=utf-8
 
 /monetization.config.js
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /js/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /styles/*
-  Cache-Control: public, max-age=0, must-revalidate
+  Cache-Control: no-cache, must-revalidate
 
 /public/live_feed.json
   Access-Control-Allow-Origin: *
