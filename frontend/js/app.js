@@ -1186,7 +1186,7 @@ function isStrongerThanUsdFiat(item) {
 
 function formatSmartRateNumber(num) {
   if (!Number.isFinite(num) || num <= 0) return "—";
-  const dec = num >= 100 ? 2 : num >= 10 ? 2 : num >= 1 ? 2 : num >= 0.01 ? 4 : 6;
+  const dec = num >= 10 ? 2 : num >= 1 ? 3 : num >= 0.01 ? 4 : 6;
   return num.toLocaleString("en-US", {
     minimumFractionDigits: dec,
     maximumFractionDigits: dec,
@@ -1310,7 +1310,7 @@ function getAssetEverydaySubtitle(item) {
     const code = String(item.code || "").toUpperCase();
     const arMap = {
       EUR: "سعر 1 يورو بالدولار",
-      GBP: "سعر 1 جنيه إسترليني بالدولار",
+      GBP: "سعر 1 إسترليني بالدولار",
       KWD: "سعر 1 دينار كويتي بالدولار",
       JOD: "سعر 1 دينار أردني بالدولار",
       BHD: "سعر 1 دينار بحريني بالدولار",
