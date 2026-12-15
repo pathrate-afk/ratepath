@@ -1,5 +1,5 @@
 /* RatePath (ريت باث) Offline-First Service Worker (Bypassed on localhost & /api/) */
-const CACHE_VERSION = "ratepath-pwa-v30";
+const CACHE_VERSION = "ratepath-pwa-v31";
 const FEED_CACHE_NAME = "ratepath-live-feed-v3";
 
 const IS_LOCALHOST =
@@ -92,7 +92,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(request)
         .then((networkResp) => {
-          if (networkResp && networkResp.ok) {
+          if (networkResp?.ok) {
             const clone = networkResp.clone();
             caches.open(FEED_CACHE_NAME).then((cache) => cache.put(request, clone));
           }
@@ -120,7 +120,7 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(
       fetch(netReq)
         .then((resp) => {
-          if (resp && resp.ok) {
+          if (resp?.ok) {
             const clone = resp.clone();
             caches.open(CACHE_VERSION).then((c) => c.put(request, clone));
           }

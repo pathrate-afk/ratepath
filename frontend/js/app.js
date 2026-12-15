@@ -318,7 +318,7 @@ function registerServiceWorker() {
     window.location.reload();
   });
   navigator.serviceWorker
-    .register("./sw.js?v=20261213_v3", { updateViaCache: "none" })
+    .register("./sw.js?v=20261216_v4", { updateViaCache: "none" })
     .then((reg) => reg.update?.())
     .catch(() => {});
 }
@@ -833,7 +833,7 @@ function getActiveWorkspaceAssets() {
 
 function formatOptionLabel(asset, name) {
   if (asset.id === "SYP") {
-    return state.lang === "ar" ? `🟢 ل.س — ${name}` : `🟢 SYP — ${name}`;
+    return state.lang === "ar" ? `ل.س — ${name}` : `SYP — ${name}`;
   }
   return `${asset.code} — ${name}`;
 }
