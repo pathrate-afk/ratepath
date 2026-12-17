@@ -15,7 +15,7 @@
   "devDependencies": {
     "@playwright/test": "^1.65.1",
     "autocannon": "^9.0.0",
-    "lighthouse": "^13.6.0",
+    "lighthouse": "^13.8.0",
     "tailwindcss": "^3.4.19"
   }
 }
