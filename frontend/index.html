@@ -82,8 +82,11 @@
     <div class="w-full max-w-[1600px] mx-auto px-2.5 sm:px-5 lg:px-8 h-14 sm:h-[68px] flex items-center justify-between gap-1.5 sm:gap-4">
       <!-- 1. Brand Mark & Subtle Everyday Subtitle -->
       <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
-        <img src="./icons/logo-mark-80.webp" alt="RatePath | ريت باث" width="38" height="38"
-          class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
+        <picture class="shrink-0">
+          <source srcset="./icons/logo-mark-80.webp 80w, ./icons/logo-mark.webp 256w" sizes="38px" type="image/webp" />
+          <img src="./icons/logo-mark.png" alt="RatePath | ريت باث" width="38" height="38"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
+        </picture>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <span class="text-sm sm:text-base font-extrabold tracking-tight rp-text-primary whitespace-nowrap" data-i18n="brandName">RatePath</span>
@@ -389,24 +392,24 @@
   <!-- ===================================================================== -->
   <footer class="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-8 py-7 mt-8 border-t rp-border-soft text-xs rp-text-secondary space-y-4">
     <nav aria-label="Popular Live Exchange Rate &amp; Metal Converters" class="flex flex-wrap items-center justify-center sm:justify-start gap-2 pb-3 border-b rp-border-soft">
-      <a href="/usd-to-syp" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / ليرة سورية" data-seo-link-en="USD/SYP">USD/SYP</a>
-      <a href="/usd-to-try" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / ليرة تركية" data-seo-link-en="USD/TRY">USD/TRY</a>
-      <a href="/usd-to-egp" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / جنيه مصري" data-seo-link-en="USD/EGP">USD/EGP</a>
-      <a href="/gold-price-today" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="سعر الذهب اليوم (24/21)" data-seo-link-en="Gold XAU (24K/21K)">Gold XAU (24K/21K)</a>
-      <a href="/silver-price-today" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="سعر الفضة اليوم" data-seo-link-en="Silver XAG">Silver XAG</a>
-      <a href="/btc-to-usdt" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="بيتكوين BTC/USDT" data-seo-link-en="BTC/USDT">BTC/USDT</a>
-      <a href="/eth-to-usdt" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="إيثيريوم ETH/USDT" data-seo-link-en="ETH/USDT">ETH/USDT</a>
-      <a href="/usdt-to-try" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="تيثر / ليرة تركية" data-seo-link-en="USDT/TRY">USDT/TRY</a>
-      <a href="/usdt-to-syp" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="تيثر / ليرة سورية" data-seo-link-en="USDT/SYP">USDT/SYP</a>
-      <a href="/eur-to-usd" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="يورو / دولار EUR/USD" data-seo-link-en="EUR/USD">EUR/USD</a>
+      <a href="/usd-to-syp/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / ليرة سورية" data-seo-link-en="USD/SYP">USD/SYP</a>
+      <a href="/usd-to-try/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / ليرة تركية" data-seo-link-en="USD/TRY">USD/TRY</a>
+      <a href="/usd-to-egp/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="دولار / جنيه مصري" data-seo-link-en="USD/EGP">USD/EGP</a>
+      <a href="/gold-price-today/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="سعر الذهب اليوم (24/21)" data-seo-link-en="Gold XAU (24K/21K)">Gold XAU (24K/21K)</a>
+      <a href="/silver-price-today/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="سعر الفضة اليوم" data-seo-link-en="Silver XAG">Silver XAG</a>
+      <a href="/btc-to-usdt/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="بيتكوين BTC/USDT" data-seo-link-en="BTC/USDT">BTC/USDT</a>
+      <a href="/eth-to-usdt/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="إيثيريوم ETH/USDT" data-seo-link-en="ETH/USDT">ETH/USDT</a>
+      <a href="/usdt-to-try/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="تيثر / ليرة تركية" data-seo-link-en="USDT/TRY">USDT/TRY</a>
+      <a href="/usdt-to-syp/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="تيثر / ليرة سورية" data-seo-link-en="USDT/SYP">USDT/SYP</a>
+      <a href="/eur-to-usd/" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-semibold" data-seo-link-ar="يورو / دولار EUR/USD" data-seo-link-en="EUR/USD">EUR/USD</a>
     </nav>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
       <nav aria-label="Pricing and Legal Policies" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-semibold">
-        <a href="/pricing" class="rp-text-primary hover:underline" data-seo-link-ar="الأسعار والباقات" data-seo-link-en="Pricing">Pricing</a>
-        <a href="/terms" class="rp-text-secondary hover:underline" data-seo-link-ar="الشروط والأحكام" data-seo-link-en="Terms of Service">Terms of Service</a>
-        <a href="/privacy" class="rp-text-secondary hover:underline" data-seo-link-ar="سياسة الخصوصية" data-seo-link-en="Privacy Policy">Privacy Policy</a>
-        <a href="/refund" class="rp-text-secondary hover:underline" data-seo-link-ar="سياسة الاسترداد" data-seo-link-en="Refund Policy">Refund Policy</a>
+        <a href="/pricing/" class="rp-text-primary hover:underline" data-seo-link-ar="الأسعار والباقات" data-seo-link-en="Pricing">Pricing</a>
+        <a href="/terms/" class="rp-text-secondary hover:underline" data-seo-link-ar="الشروط والأحكام" data-seo-link-en="Terms of Service">Terms of Service</a>
+        <a href="/privacy/" class="rp-text-secondary hover:underline" data-seo-link-ar="سياسة الخصوصية" data-seo-link-en="Privacy Policy">Privacy Policy</a>
+        <a href="/refund/" class="rp-text-secondary hover:underline" data-seo-link-ar="سياسة الاسترداد" data-seo-link-en="Refund Policy">Refund Policy</a>
       </nav>
 
       <div class="flex flex-wrap items-center gap-3 font-semibold" dir="ltr">

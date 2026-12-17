@@ -86,7 +86,7 @@ def test_programmatic_seo_pages_sitemap_robots_and_http_200() -> None:
         m_title = re.search(r"<title>(.*?)</title>", html_text)
         assert m_title and m_title.group(1) not in titles_seen
         titles_seen.add(m_title.group(1))
-        assert f'<link rel="canonical" href="https://ratepathlive.com/{slug}" />' in html_text
+        assert f'<link rel="canonical" href="https://ratepathlive.com/{slug}/" />' in html_text
         assert 'property="og:title"' in html_text
         assert 'name="description"' in html_text
         assert "@RatePathTerminalBot" in html_text
@@ -109,8 +109,8 @@ def test_programmatic_seo_pages_sitemap_robots_and_http_200() -> None:
         assert "FAQPage" in graph_types
 
         # Present in sitemap.xml and robots.txt
-        assert f"<loc>https://ratepathlive.com/{slug}</loc>" in sitemap_xml
-        assert f"Allow: /{slug}" in robots_txt
+        assert f"<loc>https://ratepathlive.com/{slug}/</loc>" in sitemap_xml
+        assert f"Allow: /{slug}/" in robots_txt
 
     # Verify `/js/seo-pair-page.js` resolves ALL ES module imports cleanly in real Node.js (prevents broken named exports)
     node_bin = shutil.which("node")

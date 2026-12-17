@@ -29,6 +29,7 @@ const APP_SHELL_ASSETS = [
   "./js/seo-pair-page.js",
   "./js/app.js",
   "./icons/logo-mark-80.webp",
+  "./icons/logo-mark.webp",
   "./icons/logo-mark.png",
   "./icons/favicon-32x32.png",
   "./icons/apple-touch-icon.png",

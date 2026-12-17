@@ -520,7 +520,7 @@ def _render_seo_page_html(
     catalog: dict[str, Any],
     generated_date: str,
 ) -> str:
-    canonical_url = f"{SITE_ORIGIN}/{spec.slug}"
+    canonical_url = f"{SITE_ORIGIN}/{spec.slug}/"
     rate = _pair_rate(spec.base, spec.quote, feed, catalog)
     inv_rate = (Decimal("1") / rate) if rate else None
     rate_str = _fmt_dec(rate)
@@ -609,7 +609,7 @@ def _render_seo_page_html(
             else "border-slate-800 bg-slate-900/70 text-slate-200 hover:border-amber-400/40"
         )
         related_links.append(
-            f'<a href="/{other.slug}" class="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition {active_cls}" '
+            f'<a href="/{other.slug}/" class="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition {active_cls}" '
             f'data-ar="{html.escape(other.h1_ar)}" data-en="{html.escape(other.h1_en)}">{html.escape(other.h1_ar)}</a>'
         )
 
@@ -665,7 +665,10 @@ def _render_seo_page_html(
   <header class="sticky top-0 z-40 bg-[#070B14]/95 backdrop-blur-md border-b border-slate-800/90">
     <div class="rp-seo-wrap px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
       <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-        <img src="/icons/logo-mark-80.webp" alt="RatePath | ريت باث" width="36" height="36" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ring-1 ring-amber-400/45 object-cover shrink-0" />
+        <picture class="shrink-0">
+          <source srcset="/icons/logo-mark.webp" type="image/webp" />
+          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ring-1 ring-amber-400/45 object-cover shrink-0" />
+        </picture>
         <div class="min-w-0">
           <div class="flex items-center gap-1.5 sm:gap-2">
             <span class="text-sm sm:text-base font-extrabold text-white whitespace-nowrap">RatePath</span>
@@ -833,7 +836,7 @@ def generate_sitemap_xml(generated_date: str) -> str:
   </url>""",
     ]
     for spec in SEO_PAGES:
-        url = f"{SITE_ORIGIN}/{spec.slug}"
+        url = f"{SITE_ORIGIN}/{spec.slug}/"
         entries.append(
             f"""  <url>
     <loc>{url}</loc>
@@ -847,7 +850,7 @@ def generate_sitemap_xml(generated_date: str) -> str:
         )
 
     for extra_slug, prio in (("pricing", "0.8"), ("terms", "0.4"), ("privacy", "0.4"), ("refund", "0.4")):
-        url = f"{SITE_ORIGIN}/{extra_slug}"
+        url = f"{SITE_ORIGIN}/{extra_slug}/"
         entries.append(
             f"""  <url>
     <loc>{url}</loc>
@@ -870,7 +873,7 @@ def generate_sitemap_xml(generated_date: str) -> str:
 
 
 def generate_robots_txt() -> str:
-    allow_lines = [f"Allow: /{spec.slug}" for spec in SEO_PAGES]
+    allow_lines = [f"Allow: /{spec.slug}/" for spec in SEO_PAGES]
     return "\n".join(
         [
             "User-agent: *",
@@ -878,10 +881,10 @@ def generate_robots_txt() -> str:
             "Allow: /ar",
             "Allow: /en",
             *allow_lines,
-            "Allow: /pricing",
-            "Allow: /terms",
-            "Allow: /privacy",
-            "Allow: /refund",
+            "Allow: /pricing/",
+            "Allow: /terms/",
+            "Allow: /privacy/",
+            "Allow: /refund/",
             "Allow: /public/live_feed.json",
             "Disallow: /api/",
             "Disallow: /server.py",
@@ -903,7 +906,7 @@ def generate_all_seo_assets(*, frontend_dir: Path = FRONTEND_DIR) -> dict[str, A
         out_dir.mkdir(parents=True, exist_ok=True)
         html_text = _render_seo_page_html(spec, feed, catalog, today_str)
         (out_dir / "index.html").write_text(html_text, encoding="utf-8")
-        generated_routes.append(f"/{spec.slug}")
+        generated_routes.append(f"/{spec.slug}/")
 
     (frontend_dir / "sitemap.xml").write_text(generate_sitemap_xml(today_str), encoding="utf-8")
     (frontend_dir / "robots.txt").write_text(generate_robots_txt(), encoding="utf-8")
