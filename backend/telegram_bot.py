@@ -37,6 +37,9 @@ from backend.config import (
 )
 from backend.math_engine import parse_strict_decimal
 from backend.seed_history import get_historical_macro_twins
+import logging
+
+log = logging.getLogger(__name__)
 
 # Strictly disabled until real verified affiliate accounts are configured
 AFFILIATES_ENABLED: bool = False
@@ -221,8 +224,8 @@ class NewsDeduplicator:
                 local_map[redis_key] = now_iso
                 self._write_local_map(local_map)
                 return claimed
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.telegram_bot.claim_url_once failed: %s", exc)
             finally:
                 if owns_client:
                     await http_client.aclose()

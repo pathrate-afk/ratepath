@@ -86,6 +86,9 @@ from backend.telegram_bot import (
     normalize_preserve_newlines,
     send_admin_watchdog_alert,
 )
+import logging
+
+log = logging.getLogger(__name__)
 
 ACTIVE_FORECASTS_REDIS_KEY: str = "ratepath:forecasts:active_v1"
 VIP_COOLDOWN_REDIS_PREFIX: str = "ratepath:vip_forecast:cd:"
@@ -241,32 +244,32 @@ def extract_extended_price_map(
         if gold_oz:
             try:
                 prices["XAU"] = parse_strict_decimal(str(gold_oz), field_name="fc.XAU")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
         fiat_rates = live_feed.get("fiat", {}).get("rates", {})
         for fx_sym in ("EUR", "GBP"):
             usd_per_u = (fiat_rates.get(fx_sym) or {}).get("usd_per_unit")
             if usd_per_u:
                 try:
                     prices[fx_sym] = parse_strict_decimal(str(usd_per_u), field_name=f"fc.{fx_sym}")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
         try:
             snap = extract_price_snapshot(live_feed)
             if snap.get("USD_INDEX_PROXY"):
                 prices["USD_PROXY"] = parse_strict_decimal(
                     snap["USD_INDEX_PROXY"], field_name="fc.USD_PROXY"
                 )
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
         crypto_assets = live_feed.get("crypto", {}).get("assets", {})
         for sym in ("BTC", "ETH", "SOL"):
             sp = (crypto_assets.get(sym) or {}).get("spot_price")
             if sp:
                 try:
                     prices[sym] = parse_strict_decimal(str(sp), field_name=f"fc.{sym}")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
 
     if isinstance(catalog_feed, dict):
         metals = catalog_feed.get("metals", {})
@@ -275,14 +278,14 @@ def extract_extended_price_map(
             if xau_cat:
                 try:
                     prices["XAU"] = parse_strict_decimal(str(xau_cat), field_name="fc.cat.XAU")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
         xag_cat = (metals.get("XAG_OZ") or {}).get("price_usd")
         if xag_cat:
             try:
                 prices["XAG"] = parse_strict_decimal(str(xag_cat), field_name="fc.cat.XAG")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
         for coin in catalog_feed.get("crypto") or []:
             if not isinstance(coin, dict):
                 continue
@@ -292,8 +295,8 @@ def extract_extended_price_map(
                     prices[csym] = parse_strict_decimal(
                         str(coin["price_usd"]), field_name=f"fc.cat.{csym}"
                     )
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
 
     if isinstance(quant_prices, dict):
         for qsym, qval in quant_prices.items():
@@ -303,13 +306,13 @@ def extract_extended_price_map(
             if sym == "USD":
                 try:
                     prices["USD"] = parse_strict_decimal(str(qval), field_name="fc.quant.USD")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
             elif sym in FORECAST_ASSET_SPECS and sym not in prices:
                 try:
                     prices[sym] = parse_strict_decimal(str(qval), field_name=f"fc.quant.{sym}")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.extract_extended_price_map failed: %s", exc)
 
     return prices
 
@@ -347,8 +350,8 @@ async def load_latest_catalog_feed(
             remote = loads_decimal_json(resp.text)
             if isinstance(remote, dict) and remote.get("crypto"):
                 return remote
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.agents.forecast_tracker.load_latest_catalog_feed failed: %s", exc)
     finally:
         if owns_client:
             await http_client.aclose()
@@ -451,8 +454,8 @@ class ForecastLedgerStore:
                 parsed = json.loads(str(raw))
                 if isinstance(parsed, list):
                     return [r for r in parsed if isinstance(r, dict)]
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.agents.forecast_tracker.load_forecasts failed: %s", exc)
         return self._read_local_ledger()
 
     async def save_forecasts(
@@ -902,8 +905,8 @@ def build_vip_forecast_payload(
             i_str = _fmt_price(spec, parse_strict_decimal(str(inval_raw), field_name="fmt.inval"))
             levels_line_ar = f"\n• منطقة المتابعة (هدف / إبطال): <code>{_esc(t_str)}</code> / <code>{_esc(i_str)}</code>"
             levels_line_en = f"\n• Reference Zone (Target / Invalidation): <code>{_esc(t_str)}</code> / <code>{_esc(i_str)}</code>"
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.forecast_tracker.build_vip_forecast_payload failed: %s", exc)
 
     counterpart = candidate.get("counterpart_outlook")
     counterpart_block_ar = ""
@@ -1246,8 +1249,8 @@ async def _record_diagnostic_lesson_to_supabase(
     }
     try:
         await store.upsert_records([row])
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.agents.forecast_tracker._record_diagnostic_lesson_to_supabase failed: %s", exc)
 
 
 async def evaluate_active_forecasts(

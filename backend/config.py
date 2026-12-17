@@ -11,6 +11,9 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
+import logging
+
+log = logging.getLogger(__name__)
 
 WORKSPACE_ROOT: Path = Path(__file__).resolve().parent.parent
 DEFAULT_ENV_PATH: Path = WORKSPACE_ROOT / ".env"
@@ -63,8 +66,8 @@ def enforce_utf8_runtime() -> None:
         if callable(reconfigure):
             try:
                 reconfigure(encoding="utf-8", errors="strict")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.config.enforce_utf8_runtime failed: %s", exc)
 
 
 def parse_dotenv_file(env_path: Path = DEFAULT_ENV_PATH) -> dict[str, str]:

@@ -30,6 +30,9 @@ from backend.math_engine import loads_decimal_json
 from backend.publisher import execute_live_cycle
 from backend.seed_history import seed_market_memory
 from backend.telegram_bot import send_admin_watchdog_alert
+import logging
+
+log = logging.getLogger(__name__)
 
 DEFAULT_WORKER_PORT: int = 7860
 MARKET_CYCLE_INTERVAL_SECONDS: int = 300   # 5 minutes
@@ -232,14 +235,14 @@ async def _handle_client_stream(
         )
         writer.write(resp_bytes)
         await writer.drain()
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.cloud_worker._handle_client_stream failed: %s", exc)
     finally:
         try:
             writer.close()
             await writer.wait_closed()
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.cloud_worker._handle_client_stream failed: %s", exc)
 
 
 # ---------------------------------------------------------------------------
@@ -352,8 +355,8 @@ async def run_cloud_worker(
     # Ensure historical macro twins are seeded on container startup
     try:
         await seed_market_memory(settings=cfg)
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.cloud_worker.run_cloud_worker failed: %s", exc)
 
     server = await asyncio.start_server(
         lambda r, w: _handle_client_stream(r, w, worker_state, feed_path),

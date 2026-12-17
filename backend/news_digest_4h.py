@@ -35,6 +35,9 @@ from backend.config import (
 )
 from backend.math_engine import loads_decimal_json, parse_strict_decimal
 from backend.telegram_bot import _esc, _send_telegram_payload, normalize_preserve_newlines
+import logging
+
+log = logging.getLogger(__name__)
 
 LOCAL_DIGEST4H_STATE_PATH: Path = WORKSPACE_ROOT / "backend" / "digest_4h_state.tmp.json"
 DEFILLAMA_STABLECOINS_URL: str = "https://stablecoins.llama.fi/stablecoins?includePrices=true"
@@ -147,8 +150,8 @@ async def fetch_stablecoin_supply_deltas(client: httpx.AsyncClient) -> dict[str,
                 "total_b": format(total_b, "f"),
                 "direction": direction,
             }
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.news_digest_4h.fetch_stablecoin_supply_deltas failed: %s", exc)
     return out
 
 
@@ -331,8 +334,8 @@ async def synthesize_4h_digest(
             )
             assert isinstance(result, Digest4hSynthesis)
             return result
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.news_digest_4h.synthesize_4h_digest failed: %s", exc)
 
     return _build_deterministic_synthesis(stablecoins, movers, wires)
 

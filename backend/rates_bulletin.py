@@ -38,6 +38,9 @@ from backend.telegram_bot import (
     _send_telegram_payload,
     normalize_preserve_newlines,
 )
+import logging
+
+log = logging.getLogger(__name__)
 
 LAST_BROADCAST_RATES_KEY: str = "ratepath:last_broadcast_rates"
 LAST_BULLETIN_TS_KEY: str = "ratepath:last_bulletin_ts"
@@ -128,16 +131,16 @@ def extract_tracked_rates(
         if raw is not None:
             try:
                 rates[g_key] = parse_strict_decimal(raw, field_name=f"bulletin.{g_key}")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.rates_bulletin.extract_tracked_rates failed: %s", exc)
 
     if catalog_payload:
         xag_raw = catalog_payload.get("metals", {}).get("XAG_OZ", {}).get("price_usd")
         if xag_raw is not None:
             try:
                 rates["XAG_OZ"] = parse_strict_decimal(xag_raw, field_name="bulletin.XAG_OZ")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.rates_bulletin.extract_tracked_rates failed: %s", exc)
 
     fiat_rates = feed_payload.get("fiat", {}).get("rates", {})
     for f_key in ("EUR", "GBP", "TRY", "EGP", "SAR", "AED"):
@@ -146,8 +149,8 @@ def extract_tracked_rates(
         if raw is not None:
             try:
                 rates[f_key] = parse_strict_decimal(raw, field_name=f"bulletin.{f_key}")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.rates_bulletin.extract_tracked_rates failed: %s", exc)
 
     # SYP: enforce strict new-SYP sanity range (50 < rate < 500) so bank numbers can NEVER leak
     syp_raw = None
@@ -164,8 +167,8 @@ def extract_tracked_rates(
             syp_dec = parse_strict_decimal(syp_raw, field_name="bulletin.SYP")
             if SYP_NEW_MIN_RATE < syp_dec < SYP_NEW_MAX_RATE:
                 rates["SYP"] = syp_dec
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.rates_bulletin.extract_tracked_rates failed: %s", exc)
 
     crypto_assets = feed_payload.get("crypto", {}).get("assets", {})
     for c_key in ("BTC", "ETH", "SOL"):
@@ -174,8 +177,8 @@ def extract_tracked_rates(
         if raw is not None:
             try:
                 rates[c_key] = parse_strict_decimal(raw, field_name=f"bulletin.{c_key}")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.rates_bulletin.extract_tracked_rates failed: %s", exc)
 
     return rates
 
@@ -341,8 +344,8 @@ class RatesBulletinStateStore:
                     ts_val = json.loads(r_ts.text).get("result")
                     if ts_val is not None and str(ts_val).strip():
                         last_ts = int(str(ts_val).strip())
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.rates_bulletin.load_state failed: %s", exc)
             finally:
                 if owns_client:
                     await http_client.aclose()
@@ -397,8 +400,8 @@ class RatesBulletinStateStore:
                         ensure_ascii=False,
                     ).encode("utf-8"),
                 )
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.rates_bulletin.save_state failed: %s", exc)
         finally:
             if owns_client:
                 await http_client.aclose()

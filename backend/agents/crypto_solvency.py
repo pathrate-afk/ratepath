@@ -19,6 +19,9 @@ from backend.math_engine import (
     loads_decimal_json,
     parse_strict_decimal,
 )
+import logging
+
+log = logging.getLogger(__name__)
 
 DEFILLAMA_HISTORICAL_TVL_URL: str = "https://api.llama.fi/v2/historicalChainTvl"
 DEFILLAMA_STABLECOINS_URL: str = "https://stablecoins.llama.fi/stablecoins?includePrices=true"
@@ -59,8 +62,8 @@ async def _check_stablecoin_pegs_and_flow(client: httpx.AsyncClient) -> tuple[di
             if row.get("price") is not None:
                 try:
                     prices[sym] = parse_strict_decimal(row["price"], field_name=f"peg.{sym}")
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.crypto_solvency._check_stablecoin_pegs_and_flow failed: %s", exc)
             if sym in ("USDT", "USDC"):
                 try:
                     curr_mcap = row.get("circulating", {}).get("peggedUSD")
@@ -68,8 +71,8 @@ async def _check_stablecoin_pegs_and_flow(client: httpx.AsyncClient) -> tuple[di
                     if curr_mcap is not None and prev_mcap is not None:
                         net_flow_usd += parse_strict_decimal(curr_mcap, field_name=f"mcap.{sym}.curr") - parse_strict_decimal(prev_mcap, field_name=f"mcap.{sym}.prev")
                         flow_found = True
-                except Exception:
-                    pass
+                except Exception as exc:
+                    log.warning("backend.agents.crypto_solvency._check_stablecoin_pegs_and_flow failed: %s", exc)
     net_flow_m: Decimal | None = None
     if flow_found:
         with localcontext() as ctx:

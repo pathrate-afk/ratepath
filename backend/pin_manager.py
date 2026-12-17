@@ -24,6 +24,9 @@ from backend.config import (
     enforce_utf8_runtime,
     sanitize_syria_flag_emoji,
 )
+import logging
+
+log = logging.getLogger(__name__)
 
 PINNED_MSG_KEY_PREFIX: str = "ratepath:pinned_msg_id:"
 LOCAL_PIN_STORE_PATH: Path = WORKSPACE_ROOT / "backend" / "pinned_messages.tmp.json"
@@ -141,8 +144,8 @@ class PinnedMessageStore:
                     rec = self._parse_record(json.loads(resp.text).get("result"))
                     if rec is not None:
                         return rec
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.pin_manager.get_pinned_record failed: %s", exc)
             finally:
                 if owns_client:
                     await http_client.aclose()
@@ -188,8 +191,8 @@ class PinnedMessageStore:
                     ensure_ascii=False,
                 ).encode("utf-8"),
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.pin_manager.save_pinned_record failed: %s", exc)
         finally:
             if owns_client:
                 await http_client.aclose()

@@ -32,6 +32,9 @@ import httpx
 
 from backend.agents.contracts import AgentReport, CANONICAL_BIAS_ASSETS, utc_now_iso
 from backend.config import WORKSPACE_ROOT, Settings
+import logging
+
+log = logging.getLogger(__name__)
 
 QUANT_2DP = Decimal("0.01")
 QUANT_4DP = Decimal("0.0001")
@@ -257,8 +260,8 @@ def compute_stage4_per_asset_audit(graded_rows: list[dict[str, Any]]) -> dict[st
             try:
                 total_acc += Decimal(str(acc_raw))
                 valid_rows += 1
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.agents.strategic_planner.compute_stage4_per_asset_audit failed: %s", exc)
 
         biases = row.get("assets_bias_24h")
         realized = row.get("realized_changes_pct")
@@ -450,8 +453,8 @@ def _sanitize_evolution_profile(parsed: Any) -> dict[str, Any]:
     try:
         band = int(parsed.get("abstention_band", DEFAULT_ABSTENTION_BAND))
         defaults["abstention_band"] = max(MIN_ABSTENTION_BAND, min(MAX_ABSTENTION_BAND, band))
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.agents.strategic_planner._sanitize_evolution_profile failed: %s", exc)
     if isinstance(parsed.get("asset_penalties"), dict):
         penalties: dict[str, int] = {}
         for k, v in parsed["asset_penalties"].items():
@@ -576,8 +579,8 @@ async def load_evolution_profile(
                     loaded = json.loads(str(raw_val))
                     if isinstance(loaded, dict):
                         return _sanitize_evolution_profile(loaded)
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.strategic_planner.load_evolution_profile failed: %s", exc)
         finally:
             if owns_client:
                 await http_client.aclose()

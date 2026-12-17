@@ -41,6 +41,9 @@ from backend.math_engine import (
     parse_strict_decimal,
 )
 from backend.sources.sptoday import fetch_syp_sptoday_3tier
+import logging
+
+log = logging.getLogger(__name__)
 
 CMC_PUBLIC_LISTING_URL: str = (
     "https://api.coinmarketcap.com/data-api/v3/cryptocurrency/listing"
@@ -587,8 +590,8 @@ async def fetch_silver_spot(
                         bid = parse_strict_decimal(p["bid"], field_name="xag.bid")
                         ask = parse_strict_decimal(p["ask"], field_name="xag.ask")
                         return (bid + ask) / Decimal("2"), "swissquote_xag"
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.sources.coinmarketcap.fetch_silver_spot failed: %s", exc)
 
     # Tier 2: Goldprice.org dbXRates xagPrice
     try:
@@ -598,8 +601,8 @@ async def fetch_silver_spot(
         items = data.get("items", []) if isinstance(data, dict) else []
         if items and isinstance(items[0], dict) and items[0].get("xagPrice") is not None:
             return parse_strict_decimal(items[0]["xagPrice"], field_name="xag.goldprice"), "goldprice_org"
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.sources.coinmarketcap.fetch_silver_spot failed: %s", exc)
 
     # Tier 3: Derived gold/silver ratio safeguard so catalog never halts
     base_xau = fallback_gold_oz if fallback_gold_oz and fallback_gold_oz > Decimal("0") else Decimal("3500")

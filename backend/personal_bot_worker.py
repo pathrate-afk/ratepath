@@ -371,15 +371,15 @@ def check_alert_trigger(
             target_hi = parse_strict_decimal(str(alert_above_raw), field_name="alert.above")
             if current_price >= target_hi:
                 return "above"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("backend.personal_bot_worker.check_alert_trigger failed: %s", exc)
     if alert_below_raw:
         try:
             target_lo = parse_strict_decimal(str(alert_below_raw), field_name="alert.below")
             if current_price <= target_lo:
                 return "below"
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("backend.personal_bot_worker.check_alert_trigger failed: %s", exc)
     return None
 
 
@@ -461,8 +461,8 @@ async def send_telegram_with_retry(
                     body = json.loads(resp.text)
                     ra = int((body.get("parameters") or {}).get("retry_after") or retry_after)
                     retry_after = max(1, min(ra, 10))
-                except Exception:
-                    pass
+                except Exception as exc:
+                    logger.warning("backend.personal_bot_worker.send_telegram_with_retry failed: %s", exc)
                 await asyncio.sleep(retry_after)
                 continue
             if resp.status_code in (500, 502, 503, 504) and attempt < max_attempts - 1:
@@ -572,8 +572,8 @@ async def _load_all_active_profiles(
                                     "daily_digest_enabled": False,
                                     "_source": "telegram_bot_users",
                                 }
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("backend.personal_bot_worker._load_all_active_profiles failed: %s", exc)
 
     # 3. Upstash Redis bot user index (instant state created via Telegram inline buttons)
     if settings.has_live_upstash:
@@ -628,8 +628,8 @@ async def _persist_profile_update(
                 headers={**supa_headers, "Prefer": "return=minimal"},
                 content=json.dumps(patch_body, ensure_ascii=False).encode("utf-8"),
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("backend.personal_bot_worker._persist_profile_update failed: %s", exc)
     elif source == "telegram_bot_users" and settings.has_live_supabase and chat_id:
         try:
             tg_patch = {
@@ -643,8 +643,8 @@ async def _persist_profile_update(
                     headers={**supa_headers, "Prefer": "return=minimal"},
                     content=json.dumps(tg_patch, ensure_ascii=False).encode("utf-8"),
                 )
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("backend.personal_bot_worker._persist_profile_update failed: %s", exc)
 
     # Mirror updated state back to Upstash Redis whenever configured
     if settings.has_live_upstash and chat_id:

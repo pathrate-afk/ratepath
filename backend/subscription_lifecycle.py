@@ -169,8 +169,8 @@ async def _downgrade_user_storage(
                                 ensure_ascii=False,
                             ).encode("utf-8"),
                         )
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("backend.subscription_lifecycle._downgrade_user_storage failed: %s", exc)
 
         # 2. Downgrade standalone `telegram_bot_users`
         if tg_user_id:
@@ -195,8 +195,8 @@ async def _downgrade_user_storage(
                                 ensure_ascii=False,
                             ).encode("utf-8"),
                         )
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("backend.subscription_lifecycle._downgrade_user_storage failed: %s", exc)
 
     # 3. Downgrade Upstash Redis hot profile (`ratepath:tg_user:{tg_user_id}`)
     if settings.has_live_upstash and tg_user_id:
@@ -217,8 +217,8 @@ async def _downgrade_user_storage(
                         settings,
                         ["SET", f"{TG_USER_REDIS_PREFIX}{tg_user_id}", json.dumps(obj, ensure_ascii=False)],
                     )
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("backend.subscription_lifecycle._downgrade_user_storage failed: %s", exc)
 
     return kept_assets_count
 
@@ -345,8 +345,8 @@ async def run_subscription_lifecycle_check(
                                     {"expiry_reminded_at": now_iso}, ensure_ascii=False
                                 ).encode("utf-8"),
                             )
-                        except Exception:
-                            pass
+                        except Exception as exc:
+                            logger.warning("backend.subscription_lifecycle.run_subscription_lifecycle_check failed: %s", exc)
 
         return {"status": "ok", "reminded": reminded, "downgraded": downgraded}
     except Exception as exc:

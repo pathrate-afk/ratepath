@@ -30,6 +30,9 @@ from backend.math_engine import (
     loads_decimal_json,
     parse_strict_decimal,
 )
+import logging
+
+log = logging.getLogger(__name__)
 
 CRYPTO_SYMBOLS: tuple[str, ...] = ("BTC", "ETH", "SOL")
 HTTP_HEADERS: dict[str, str] = {
@@ -158,24 +161,24 @@ def _normalize_rss_timestamp(entry: Any) -> str:
                 if dt.tzinfo is None:
                     dt = dt.replace(tzinfo=timezone.utc)
                 return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.fetchers._normalize_rss_timestamp failed: %s", exc)
             try:
                 iso_candidate = raw_val.strip().replace("Z", "+00:00")
                 dt = datetime.fromisoformat(iso_candidate)
                 if dt.tzinfo is None:
                     dt = dt.replace(tzinfo=timezone.utc)
                 return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.fetchers._normalize_rss_timestamp failed: %s", exc)
 
     parsed_struct = entry.get("published_parsed") or entry.get("updated_parsed")
     if parsed_struct is not None:
         try:
             dt = datetime(*parsed_struct[:6], tzinfo=timezone.utc)
             return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.fetchers._normalize_rss_timestamp failed: %s", exc)
 
     return utc_now_iso()
 

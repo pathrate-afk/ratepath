@@ -62,6 +62,9 @@ from backend.evaluator import (
 )
 from backend.subscription_lifecycle import run_subscription_lifecycle_check
 from backend.telegram_bot import send_admin_watchdog_alert
+import logging
+
+log = logging.getLogger(__name__)
 
 
 def _elapsed_ms(start: datetime, end: datetime) -> int:
@@ -412,8 +415,8 @@ async def run_daily_calibration_lab(
             )
             if recent_30d:
                 audit_rows = _merge_unique_rows(graded_rows, recent_30d)
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.daily_drill.run_daily_calibration_lab failed: %s", exc)
 
     stage4_audit = compute_stage4_per_asset_audit(audit_rows)
     stage5_evo = compute_stage5_evolution_profile(

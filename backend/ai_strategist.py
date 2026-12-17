@@ -27,6 +27,9 @@ from backend.config import (
     sanitize_syria_flag_emoji,
 )
 from backend.fetchers import RawNewsItem
+import logging
+
+log = logging.getLogger(__name__)
 
 BiasDirection = Literal["bullish", "bearish", "neutral"]
 SeverityLevel = Literal["low", "moderate", "high"]
@@ -929,9 +932,9 @@ async def analyze_macro_news_batch(
                         )
                     )
                     continue
-                except Exception:
+                except Exception as exc:
                     # Seamless graceful degradation to deterministic bilingual engine
-                    pass
+                    log.warning("backend.ai_strategist.analyze_macro_news_batch failed: %s", exc)
 
             draft = _deterministic_strategist_pass1(item, market_context)
             verdict = _deterministic_auditor_pass2(item, draft)

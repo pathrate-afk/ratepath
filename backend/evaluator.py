@@ -31,6 +31,9 @@ from backend.math_engine import (
     loads_decimal_json,
     parse_strict_decimal,
 )
+import logging
+
+log = logging.getLogger(__name__)
 
 NEUTRAL_DEADBAND_PCT: Decimal = Decimal("0.1500")
 EMBEDDING_DIM: int = 768
@@ -100,8 +103,8 @@ async def load_latest_live_feed(
             remote_data = loads_decimal_json(resp.text)
             if isinstance(remote_data, dict) and remote_data.get("gold") and remote_data.get("fiat"):
                 return remote_data
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.evaluator.load_latest_live_feed failed: %s", exc)
     finally:
         if owns_client:
             await http_client.aclose()

@@ -62,6 +62,9 @@ from backend.evaluator import (
 from backend.fetchers import create_http_client, fetch_gold_spot
 from backend.seed_history import get_historical_macro_twins
 from backend.telegram_bot import broadcast_feed_to_telegram
+import logging
+
+log = logging.getLogger(__name__)
 
 CONVICTION_PUBLISH_THRESHOLD: int = 75
 SWARM_HASH_TTL_SECONDS_STR: str = "172800"  # 48 hours (Layer-1 Redis dedup)
@@ -233,8 +236,8 @@ async def fetch_recent_market_memory_rows(
                 rows = json.loads(resp.text)
                 if isinstance(rows, list):
                     return [r for r in rows if isinstance(r, dict)]
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.orchestrator.fetch_recent_market_memory_rows failed: %s", exc)
         finally:
             if owns_client:
                 await http_client.aclose()
@@ -248,8 +251,8 @@ async def fetch_recent_market_memory_rows(
                     if isinstance(r, dict) and r.get("record_type") != "historical_macro_twin"
                 ]
                 return non_anchors[-limit:]
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.orchestrator.fetch_recent_market_memory_rows failed: %s", exc)
     return []
 
 
@@ -391,8 +394,8 @@ async def load_dynamic_trust_weights(
                     for k, v in loaded.items():
                         if k in merged:
                             merged[k] = max(10, min(100, int(v)))
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.agents.orchestrator.load_dynamic_trust_weights failed: %s", exc)
     finally:
         if owns_client:
             await http_client.aclose()
@@ -689,8 +692,8 @@ async def run_lane2_swarm(
                         }
                     ]
                 )
-            except Exception:
-                pass
+            except Exception as exc:
+                log.warning("backend.agents.orchestrator.run_lane2_swarm failed: %s", exc)
 
         # High-Conviction VIP Forecasts (VIP channels only) + Hidden Shadow Training + Reply-on-Hit
         try:
@@ -707,8 +710,8 @@ async def run_lane2_swarm(
                 client=client,
                 dry_run=dry_run,
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.orchestrator.run_lane2_swarm failed: %s", exc)
 
         return decision
 

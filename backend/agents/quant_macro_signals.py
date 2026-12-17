@@ -33,6 +33,9 @@ from backend.agents.strategic_planner import (
 )
 from backend.config import Settings
 from backend.math_engine import parse_strict_decimal
+import logging
+
+log = logging.getLogger(__name__)
 
 ABSTENTION_BAND: int = 35
 QUANT_2DP = Decimal("0.01")
@@ -679,8 +682,8 @@ async def _fetch_kucoin_4h_closes(client: httpx.AsyncClient, symbol: str) -> lis
                 closes.append(parse_strict_decimal(str(row[2]), field_name=f"kucoin.{symbol}.close"))
         if len(closes) >= 20:
             return closes
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.agents.quant_macro_signals._fetch_kucoin_4h_closes failed: %s", exc)
     # Fallback to Yahoo Finance daily crypto candles if KuCoin is geo/IP throttled
     yahoo_closes, _ = await _fetch_yahoo_daily_closes(client, f"{symbol}-USD")
     return yahoo_closes

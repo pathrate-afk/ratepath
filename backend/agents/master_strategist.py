@@ -24,6 +24,9 @@ from backend.ai_strategist import MultiProviderRotator, _run_llm_with_fallback
 from backend.config import SUPABASE_SERVER_USER_AGENT, NO_RAW_SYRIA_EMOJI_PROMPT_RULE, Settings, sanitize_syria_flag_emoji
 from backend.evaluator import build_deterministic_embedding, normalize_supabase_rest_base
 from backend.seed_history import get_historical_macro_twins
+import logging
+
+log = logging.getLogger(__name__)
 
 _VALID_HISTORICAL_TWIN_KEYS: frozenset[str] = frozenset(
     str(t["event_key"]) for t in get_historical_macro_twins()
@@ -230,8 +233,8 @@ async def query_century_memory_twins(
                         r for r in rows
                         if isinstance(r, dict) and str(r.get("event_key", "")) in _VALID_HISTORICAL_TWIN_KEYS
                     ]
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.master_strategist.query_century_memory_twins failed: %s", exc)
         finally:
             if owns_client:
                 await http_client.aclose()
@@ -500,8 +503,8 @@ async def synthesize_master_strategy(
                     "provider_used": "live_llm_rotator",
                 }
             )
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.agents.master_strategist.synthesize_master_strategy failed: %s", exc)
         finally:
             if owns_client:
                 await http_client.aclose()

@@ -33,6 +33,9 @@ from backend.agents.price_guardian import (
 from backend.config import WORKSPACE_ROOT, Settings, enforce_utf8_runtime
 from backend.fetchers import utc_now_iso
 from backend.math_engine import QUANT_4DP, format_decimal, parse_strict_decimal
+import logging
+
+log = logging.getLogger(__name__)
 
 SPTODAY_HOME_URL: str = "https://sp-today.com/en"
 SPTODAY_USD_URL: str = "https://sp-today.com/en/currency/us_dollar"
@@ -280,8 +283,8 @@ async def write_sptoday_last_good_cache(
     try:
         local_cache_path.parent.mkdir(parents=True, exist_ok=True)
         local_cache_path.write_text(payload_str + "\n", encoding="utf-8", newline="\n")
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.sources.sptoday.write_sptoday_last_good_cache failed: %s", exc)
 
     cfg = settings or Settings.load()
     if not cfg.has_live_upstash:
@@ -302,8 +305,8 @@ async def write_sptoday_last_good_cache(
                 ensure_ascii=False,
             ).encode("utf-8"),
         )
-    except Exception:
-        pass
+    except Exception as exc:
+        log.warning("backend.sources.sptoday.write_sptoday_last_good_cache failed: %s", exc)
     finally:
         if owns_client:
             await http_client.aclose()
@@ -338,8 +341,8 @@ async def read_sptoday_last_good_cache(
                 val = json.loads(resp.text).get("result")
                 if isinstance(val, str) and val.strip():
                     raw_json_str = val
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("backend.sources.sptoday.read_sptoday_last_good_cache failed: %s", exc)
         finally:
             if owns_client:
                 await http_client.aclose()

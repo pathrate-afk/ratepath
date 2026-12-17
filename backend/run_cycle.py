@@ -37,6 +37,9 @@ from backend.publisher import execute_live_cycle
 from backend.rates_bulletin import maybe_broadcast_rates_bulletin
 from backend.sources.coinmarketcap import generate_and_publish_catalog_feed
 from backend.telegram_bot import send_admin_watchdog_alert
+import logging
+
+log = logging.getLogger(__name__)
 
 LAST_EVAL_REDIS_KEY: str = "ratepath:last_eval_ts"
 HOURLY_EVAL_INTERVAL_SECONDS: int = 3600
@@ -125,9 +128,9 @@ class HourlyEvaluationGate:
                 if raw_result is None or str(raw_result).strip() == "":
                     return None, "upstash"
                 return int(str(raw_result).strip()), "upstash"
-            except Exception:
+            except Exception as exc:
                 # Safe fallback to local JSON state if Upstash is temporarily unreachable
-                pass
+                log.warning("backend.run_cycle.get_last_eval_ts failed: %s", exc)
             finally:
                 if owns_client:
                     await http_client.aclose()
