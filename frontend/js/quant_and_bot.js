@@ -493,10 +493,17 @@ export function createQuantAndBotController({
     if (trackBadge) {
       const tr = data.track_record_30d || {};
       const graded = Number(tr.graded_count_30d || 0);
-      if (graded > 0 && tr.avg_accuracy_pct != null) {
+      const mainAcc = tr.directional_precision_pct ?? tr.avg_accuracy_pct;
+      if (graded > 0 && mainAcc != null) {
+        const expText =
+          tr.expectancy_pct != null
+            ? isAr
+              ? ` • العائد المتوقع ${tr.expectancy_pct >= 0 ? "+" : ""}${tr.expectancy_pct}%`
+              : ` • Exp ${tr.expectancy_pct >= 0 ? "+" : ""}${tr.expectancy_pct}%`
+            : "";
         trackBadge.textContent = isAr
-          ? `سجل الدقة (30 يوم): ${tr.avg_accuracy_pct}% (${graded} تقييم فعلي)`
-          : `30d Live Accuracy: ${tr.avg_accuracy_pct}% (${graded} graded)`;
+          ? `دقة الاتجاه (30 يوم): ${mainAcc}%${expText} (${graded} تقييم فعلي)`
+          : `30d Directional Precision: ${mainAcc}%${expText} (${graded} graded)`;
         trackBadge.className =
           "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35";
       } else {

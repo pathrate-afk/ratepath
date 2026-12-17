@@ -643,3 +643,169 @@ def test_dual_horizon_scalp_and_long_term_investment_with_approximate_eta(tmp_pa
     )
     assert len(vip_gbp) == 1
     assert Decimal(vip_gbp[0]["target_level"]) < Decimal("1.3106") < Decimal(vip_gbp[0]["invalidation_level"])
+
+
+def test_honest_level_based_grading_invalidation_first_target_first_and_expired_flat(
+    tmp_path: Path,
+) -> None:
+    """Verify honest target/invalidation grading:
+    (a) price drops past invalidation then rallies to target -> stays miss;
+    (b) price reaches published target first -> hit (no early hit_pct shortcut);
+    (c) neither touched within expiry -> expired_flat recorded to market_memory with accuracy_score 0.00;
+    plus evaluator excludes neutral calls (no partial credit) and strategist-signals computes expectancy_pct.
+    """
+    import shutil
+    import subprocess
+    from backend.agents.forecast_tracker import evaluate_active_forecasts
+    from backend.config import WORKSPACE_ROOT
+    from backend.evaluator import MarketMemoryStore, grade_prediction_24h
+
+    cfg = _make_settings(live_tg=False, live_redis=False)
+    t0 = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+
+    def _base_record(rec_id: str) -> dict[str, Any]:
+        return {
+            "id": rec_id,
+            "asset": "XAU",
+            "category": "metal",
+            "mode": "shadow",
+            "is_shadow": True,
+            "horizon": "short_term_scalp",
+            "status": "active",
+            "direction": "bullish",
+            "entry_price": "3600.00",
+            "target_level": "3680.00",        # +2.22% published target (above legacy 0.90% hit_pct!)
+            "invalidation_level": "3570.00",  # -0.83% published invalidation
+            "expiry_hours": 24,
+            "created_at": t0.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "confirmed_reply_sent": False,
+            "vip_message_ids": {},
+            "factor_votes": {"ema_trend": 1, "rsi_momentum": 1},
+        }
+
+    async def _run() -> None:
+        # (a) Price drops past published invalidation (3570) first, then later rallies past target (3680) -> MUST be miss!
+        ledger_a = ForecastLedgerStore(
+            settings=cfg,
+            local_ledger_path=tmp_path / "ledger_a.json",
+            local_cooldown_path=tmp_path / "cool_a.json",
+        )
+        mem_a = MarketMemoryStore(settings=cfg, local_path=tmp_path / "mem_a.json")
+        await ledger_a.save_forecasts([_base_record("case-a-inval-first")])
+
+        res_a1 = await evaluate_active_forecasts(
+            {"XAU": Decimal("3568.00")},
+            settings=cfg,
+            ledger=ledger_a,
+            now_utc=t0 + timedelta(hours=2),
+            local_evo_path=tmp_path / "evo_a.json",
+            memory_store=mem_a,
+        )
+        assert res_a1["misses"] == 1 and res_a1["hits"] == 0
+
+        # Later rally above published target 3680 MUST NOT flip closed miss into hit
+        res_a2 = await evaluate_active_forecasts(
+            {"XAU": Decimal("3700.00")},
+            settings=cfg,
+            ledger=ledger_a,
+            now_utc=t0 + timedelta(hours=6),
+            local_evo_path=tmp_path / "evo_a.json",
+            memory_store=mem_a,
+        )
+        assert res_a2["hits"] == 0 and res_a2["misses"] == 0
+        saved_a = await ledger_a.load_forecasts()
+        assert saved_a[0]["status"] == "miss"
+
+        # (b) Price rises +1.2% (3643, above legacy 0.90% hit_pct but below published target 3680) -> still active;
+        # then reaches published target 3680 -> hit!
+        ledger_b = ForecastLedgerStore(
+            settings=cfg,
+            local_ledger_path=tmp_path / "ledger_b.json",
+            local_cooldown_path=tmp_path / "cool_b.json",
+        )
+        mem_b = MarketMemoryStore(settings=cfg, local_path=tmp_path / "mem_b.json")
+        await ledger_b.save_forecasts([_base_record("case-b-target-first")])
+
+        res_b1 = await evaluate_active_forecasts(
+            {"XAU": Decimal("3643.00")},
+            settings=cfg,
+            ledger=ledger_b,
+            now_utc=t0 + timedelta(hours=3),
+            local_evo_path=tmp_path / "evo_b.json",
+            memory_store=mem_b,
+        )
+        assert res_b1["hits"] == 0 and res_b1["misses"] == 0
+
+        res_b2 = await evaluate_active_forecasts(
+            {"XAU": Decimal("3681.50")},
+            settings=cfg,
+            ledger=ledger_b,
+            now_utc=t0 + timedelta(hours=5),
+            local_evo_path=tmp_path / "evo_b.json",
+            memory_store=mem_b,
+        )
+        assert res_b2["hits"] == 1 and res_b2["misses"] == 0
+        saved_b = await ledger_b.load_forecasts()
+        assert saved_b[0]["status"] == "hit"
+
+        # (c) Neither target nor invalidation touched before 24h expiry -> expired_flat recorded to market_memory with 0.00
+        ledger_c = ForecastLedgerStore(
+            settings=cfg,
+            local_ledger_path=tmp_path / "ledger_c.json",
+            local_cooldown_path=tmp_path / "cool_c.json",
+        )
+        mem_c = MarketMemoryStore(settings=cfg, local_path=tmp_path / "mem_c.json")
+        await ledger_c.save_forecasts([_base_record("case-c-expired-flat")])
+
+        res_c = await evaluate_active_forecasts(
+            {"XAU": Decimal("3610.00")},
+            settings=cfg,
+            ledger=ledger_c,
+            now_utc=t0 + timedelta(hours=25),
+            local_evo_path=tmp_path / "evo_c.json",
+            memory_store=mem_c,
+        )
+        assert res_c["expired"] == 1 and res_c["hits"] == 0 and res_c["misses"] == 0
+        saved_c = await ledger_c.load_forecasts()
+        assert saved_c[0]["status"] == "expired_flat"
+
+        mem_rows = json.loads((tmp_path / "mem_c.json").read_text(encoding="utf-8"))
+        flat_row = next(r for r in mem_rows if r["event_key"] == "fc-learn-case-c-expired-flat")
+        assert flat_row["record_type"] == "evaluated_lesson"
+        assert flat_row["evaluation_status"] == "graded"
+        assert flat_row["accuracy_score"] == "0.00"
+
+    asyncio.run(_run())
+
+    # Evaluator: neutral calls excluded from score, and flat move on directional call receives 0 (no partial credit)
+    ev = grade_prediction_24h(
+        {"XAU": "bullish", "BTC": "neutral", "ETH": "bearish"},
+        {"XAU_OZ": "3600.00", "BTC": "90000.00", "ETH": "3000.00"},
+        {"XAU_OZ": "3650.00", "BTC": "90010.00", "ETH": "3001.00"},
+    )
+    assert ev["accuracy_score"] == "50.00"  # 1 hit (XAU) + 1 miss (ETH flat); neutral BTC excluded!
+
+    # Strategist-signals JS: directional_precision_pct is main accuracy & expectancy_pct formula is exact
+    node_bin = shutil.which("node")
+    assert node_bin is not None
+    sig_uri = (WORKSPACE_ROOT / "functions" / "api" / "strategist-signals.js").as_uri()
+    js = f"""
+import assert from "node:assert/strict";
+import {{ computeTrackRecordStats }} from "{sig_uri}";
+const stats = computeTrackRecordStats([
+  {{ accuracy_score: "100.00", assets_bias_24h: {{ XAU: "bullish", EUR: "neutral" }}, realized_changes_pct: {{ XAU: "2.00", EUR: "0.02" }} }},
+  {{ accuracy_score: "100.00", assets_bias_24h: {{ BTC: "bearish" }}, realized_changes_pct: {{ BTC: "-4.00" }} }},
+  {{ accuracy_score: "0.00", assets_bias_24h: {{ ETH: "bullish" }}, realized_changes_pct: {{ ETH: "-1.50" }} }},
+  {{ accuracy_score: "0.00", assets_bias_24h: {{ SOL: "bullish" }}, realized_changes_pct: {{ SOL: "0.05" }} }},
+]);
+// 2 hits (moves 2.0, 4.0 -> avg 3.0, rate 0.5) & 2 misses (|moves| 1.5, 0.05 -> avg 0.775, rate 0.5)
+// expectancy = 3.0 * 0.5 - 0.775 * 0.5 = 1.5 - 0.3875 = 1.1125 -> 1.11
+assert.equal(stats.directional_precision_pct, 50);
+assert.equal(stats.avg_accuracy_pct, 50);
+assert.equal(stats.accuracy_pct, 50);
+assert.equal(stats.expectancy_pct, 1.11);
+console.log("STRATEGIST_EXPECTANCY_OK");
+"""
+    proc = subprocess.run([node_bin, "--input-type=module", "-e", js], capture_output=True, text=True)
+    assert proc.returncode == 0, proc.stderr
+    assert "STRATEGIST_EXPECTANCY_OK" in proc.stdout

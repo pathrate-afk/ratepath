@@ -424,11 +424,91 @@ async function fetchYahooCloses(ticker) {
   }
 }
 
+export function computeTrackRecordStats(list) {
+  const rows = Array.isArray(list) ? list : [];
+  const validScores = rows
+    .map((r) => Number(r.accuracy_score))
+    .filter((n) => Number.isFinite(n) && n >= 0 && n <= 100);
+  const rawAvg =
+    validScores.length > 0
+      ? Number((validScores.reduce((a, b) => a + b, 0) / validScores.length).toFixed(1))
+      : null;
+
+  // Stage 4 & 5 Live Audit: per-asset directional precision, expectancy & adaptive abstention calibration
+  const perAsset = {};
+  let dirCalls = 0;
+  let dirHits = 0;
+  const hitMoves = [];
+  const missMoves = [];
+  for (const r of rows) {
+    const biases = r?.assets_bias_24h;
+    const realized = r?.realized_changes_pct;
+    if (!biases || !realized || typeof biases !== "object" || typeof realized !== "object") continue;
+    for (const [rawSym, pred] of Object.entries(biases)) {
+      const sym = String(rawSym).toUpperCase();
+      const pDir = String(pred).toLowerCase();
+      if (pDir !== "bullish" && pDir !== "bearish") continue;
+      const pct = Number(realized[rawSym] ?? realized[sym]);
+      if (!Number.isFinite(pct)) continue;
+      if (!perAsset[sym]) perAsset[sym] = { calls: 0, hits: 0 };
+      perAsset[sym].calls += 1;
+      dirCalls += 1;
+      const isHit = (pDir === "bullish" && pct > 0.15) || (pDir === "bearish" && pct < -0.15);
+      if (isHit) {
+        perAsset[sym].hits += 1;
+        dirHits += 1;
+        hitMoves.push(Math.abs(pct));
+      } else {
+        missMoves.push(Math.abs(pct));
+      }
+    }
+  }
+  const dirPrecision = dirCalls > 0 ? Number(((dirHits / dirCalls) * 100).toFixed(1)) : null;
+  const hitRate = dirCalls > 0 ? dirHits / dirCalls : 0;
+  const missRate = dirCalls > 0 ? (dirCalls - dirHits) / dirCalls : 0;
+  const avgHitMove = hitMoves.length > 0 ? hitMoves.reduce((a, b) => a + b, 0) / hitMoves.length : 0;
+  const avgMissMove = missMoves.length > 0 ? missMoves.reduce((a, b) => a + b, 0) / missMoves.length : 0;
+  const expectancyPct =
+    dirCalls > 0 ? Number((avgHitMove * hitRate - avgMissMove * missRate).toFixed(2)) : null;
+
+  const weakAssets = [];
+  const assetPenalties = {};
+  for (const [sym, st] of Object.entries(perAsset)) {
+    if (st.calls >= 3 && (st.hits / st.calls) * 100 < 50) {
+      weakAssets.push(sym);
+      assetPenalties[sym] = 10;
+    }
+  }
+  let adaptiveBand = ABSTENTION_BAND;
+  if (validScores.length >= 5 && dirPrecision !== null) {
+    if (dirPrecision < 52) adaptiveBand = 43;
+    else if (dirPrecision < 58) adaptiveBand = 39;
+    else if (dirPrecision >= 74) adaptiveBand = 32;
+  }
+
+  return {
+    graded_count_30d: validScores.length,
+    directional_calls_30d: dirCalls,
+    accuracy_pct: dirPrecision,
+    avg_accuracy_pct: dirPrecision,
+    directional_precision_pct: dirPrecision,
+    raw_avg_score_pct: rawAvg,
+    expectancy_pct: expectancyPct,
+    adaptive_abstention_band: adaptiveBand,
+    weak_assets: weakAssets,
+    asset_penalties: assetPenalties,
+  };
+}
+
 async function fetchReal30DayTrackRecord(env) {
   const defaultRes = {
     graded_count_30d: 0,
+    directional_calls_30d: 0,
+    accuracy_pct: null,
     avg_accuracy_pct: null,
     directional_precision_pct: null,
+    raw_avg_score_pct: null,
+    expectancy_pct: null,
     pending_count: 0,
     adaptive_abstention_band: ABSTENTION_BAND,
     weak_assets: [],
@@ -461,61 +541,11 @@ async function fetchReal30DayTrackRecord(env) {
     const gradedRows = gradedResp.ok ? await gradedResp.json() : [];
     const pendingRows = pendingResp.ok ? await pendingResp.json() : [];
     const list = Array.isArray(gradedRows) ? gradedRows : [];
-    const validScores = list
-      .map((r) => Number(r.accuracy_score))
-      .filter((n) => Number.isFinite(n) && n >= 0 && n <= 100);
-    const avg =
-      validScores.length > 0
-        ? Number((validScores.reduce((a, b) => a + b, 0) / validScores.length).toFixed(1))
-        : null;
-
-    // Stage 4 & 5 Live Audit: per-asset directional precision + adaptive abstention calibration
-    const perAsset = {};
-    let dirCalls = 0;
-    let dirHits = 0;
-    for (const r of list) {
-      const biases = r?.assets_bias_24h;
-      const realized = r?.realized_changes_pct;
-      if (!biases || !realized || typeof biases !== "object" || typeof realized !== "object") continue;
-      for (const [rawSym, pred] of Object.entries(biases)) {
-        const sym = String(rawSym).toUpperCase();
-        const pDir = String(pred).toLowerCase();
-        if (pDir !== "bullish" && pDir !== "bearish") continue;
-        const pct = Number(realized[rawSym] ?? realized[sym]);
-        if (!Number.isFinite(pct)) continue;
-        if (!perAsset[sym]) perAsset[sym] = { calls: 0, hits: 0 };
-        perAsset[sym].calls += 1;
-        dirCalls += 1;
-        if ((pDir === "bullish" && pct > 0.15) || (pDir === "bearish" && pct < -0.15)) {
-          perAsset[sym].hits += 1;
-          dirHits += 1;
-        }
-      }
-    }
-    const dirPrecision = dirCalls > 0 ? Number(((dirHits / dirCalls) * 100).toFixed(1)) : avg;
-    const weakAssets = [];
-    const assetPenalties = {};
-    for (const [sym, st] of Object.entries(perAsset)) {
-      if (st.calls >= 3 && (st.hits / st.calls) * 100 < 50) {
-        weakAssets.push(sym);
-        assetPenalties[sym] = 10;
-      }
-    }
-    let adaptiveBand = ABSTENTION_BAND;
-    if (validScores.length >= 5 && dirPrecision !== null) {
-      if (dirPrecision < 52) adaptiveBand = 43;
-      else if (dirPrecision < 58) adaptiveBand = 39;
-      else if (dirPrecision >= 74) adaptiveBand = 32;
-    }
+    const stats = computeTrackRecordStats(list);
 
     return {
-      graded_count_30d: validScores.length,
-      avg_accuracy_pct: avg,
-      directional_precision_pct: dirPrecision,
+      ...stats,
       pending_count: Array.isArray(pendingRows) ? pendingRows.length : 0,
-      adaptive_abstention_band: adaptiveBand,
-      weak_assets: weakAssets,
-      asset_penalties: assetPenalties,
       recent: list.slice(0, 3).map((r) => ({
         evaluated_at: r.evaluated_at,
         accuracy_score: r.accuracy_score,

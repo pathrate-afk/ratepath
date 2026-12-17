@@ -182,6 +182,12 @@ def grade_prediction_24h(
             field_name=f"eval.{asset}",
         )
         realized_changes_pct[asset] = format(pct_move, "f")
+
+        pred_dir = str(predicted_bias).strip().lower()
+        if pred_dir not in ("bullish", "bearish"):
+            # Neutral / non-directional calls are excluded from headline accuracy (zero partial credit).
+            continue
+
         graded_count += Decimal("1")
 
         if pct_move > deadband_pct:
@@ -191,18 +197,12 @@ def grade_prediction_24h(
         else:
             realized_dir = "neutral"
 
-        if predicted_bias == realized_dir:
+        if pred_dir == realized_dir:
             total_points += Decimal("100")
-            hits.append(f"{asset} ({predicted_bias}: {realized_changes_pct[asset]}%)")
-        elif realized_dir == "neutral" or predicted_bias == "neutral":
-            # Partial credit when market consolidated inside deadband or neutral call saw mild drift
-            total_points += Decimal("50")
-            misses.append(
-                f"{asset} (predicted {predicted_bias} vs realized {realized_dir} {realized_changes_pct[asset]}%)"
-            )
+            hits.append(f"{asset} ({pred_dir}: {realized_changes_pct[asset]}%)")
         else:
             misses.append(
-                f"{asset} (predicted {predicted_bias} vs realized {realized_dir} {realized_changes_pct[asset]}%)"
+                f"{asset} (predicted {pred_dir} vs realized {realized_dir} {realized_changes_pct[asset]}%)"
             )
 
     if graded_count == Decimal("0"):

@@ -1212,12 +1212,12 @@ async def _record_diagnostic_lesson_to_supabase(
     record: dict[str, Any],
     diag: dict[str, Any],
     *,
-    outcome: Literal["hit", "miss"],
+    outcome: Literal["hit", "miss", "expired_flat"],
     move_pct: Decimal,
     settings: Settings,
     memory_store: MarketMemoryStore | None = None,
 ) -> None:
-    """Persist hit/miss training lesson into Supabase `public.market_memory` so Agent 6 learns immediately."""
+    """Persist hit/miss/expired_flat outcome into Supabase `public.market_memory` so statistics stay honest."""
     store = memory_store or MarketMemoryStore(settings=settings)
     sym = str(record["asset"]).upper()
     fid = str(record["id"])
@@ -1225,15 +1225,26 @@ async def _record_diagnostic_lesson_to_supabase(
     lesson_en = str(diag["lesson_en"])
     lesson_ar = str(diag["lesson_ar"])
     vec = build_deterministic_embedding(f"forecast_training {sym} {outcome} {lesson_en}")
+    record_type = "calibration_lesson" if outcome == "miss" else "evaluated_lesson"
+    macro_regime = (
+        "calibration_lesson"
+        if outcome == "miss"
+        else ("forecast_expired_flat" if outcome == "expired_flat" else "forecast_reinforcement")
+    )
+    headline_ar_status = (
+        "نجاح"
+        if outcome == "hit"
+        else ("انتهاء بدون هدف" if outcome == "expired_flat" else "تشخيص خطأ")
+    )
     row: dict[str, Any] = {
         "event_key": f"fc-learn-{fid}",
-        "record_type": "calibration_lesson" if outcome == "miss" else "evaluated_lesson",
+        "record_type": record_type,
         "event_timestamp": str(record.get("created_at") or utc_now_iso()),
-        "macro_regime": "calibration_lesson" if outcome == "miss" else "forecast_reinforcement",
+        "macro_regime": macro_regime,
         "source_name": "RatePath Forecast Trainer",
         "source_url": f"https://ratepathlive.com/?asset={sym}",
         "headline_en": f"Forecast Training ({sym} {record.get('mode', 'shadow')}): {outcome.upper()}",
-        "headline_ar": f"تدريب التوقعات ({sym}): {'نجاح' if outcome == 'hit' else 'تشخيص خطأ'}",
+        "headline_ar": f"تدريب التوقعات ({sym}): {headline_ar_status}",
         "summary_en": lesson_en,
         "summary_ar": lesson_ar,
         "priced_in_warning": {"active": outcome == "miss", "severity": "moderate" if outcome == "miss" else "low", "en": lesson_en, "ar": lesson_ar},
@@ -1263,6 +1274,7 @@ async def evaluate_active_forecasts(
     now_utc: datetime | None = None,
     dry_run: bool = False,
     local_evo_path: Path = LOCAL_EVOLUTION_STATE_PATH,
+    memory_store: MarketMemoryStore | None = None,
 ) -> dict[str, Any]:
     """Check all active VIP & Shadow forecasts, reply on VIP hits, diagnose misses & reinforce weights."""
     enforce_utf8_runtime()
@@ -1336,37 +1348,42 @@ async def evaluate_active_forecasts(
 
             horizon = str(rec.get("horizon") or "short_term_scalp")
             is_long = horizon == "long_term_invest"
-            rec_maturity_h = int(
-                rec.get("maturity_hours")
-                or (LONG_TERM_DEFAULT_MATURITY_HOURS if is_long else FORECAST_MATURITY_HOURS)
-            )
             rec_expiry_h = int(
                 rec.get("expiry_hours")
                 or (LONG_TERM_DEFAULT_EXPIRY_HOURS if is_long else FORECAST_EXPIRY_HOURS)
             )
-            if is_long:
-                with localcontext() as ctx:
-                    ctx.prec = 28
-                    hit_bar = (spec.hit_pct * Decimal("2.4")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
-                    mature_hit_bar = (spec.mature_hit_pct * Decimal("2.2")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
-                    miss_bar = (spec.miss_pct * Decimal("2.0")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
-            else:
-                hit_bar = spec.hit_pct
-                mature_hit_bar = spec.mature_hit_pct
-                miss_bar = spec.miss_pct
 
             if curr_price is None or not entry_price_str:
                 if elapsed_hours >= rec_expiry_h:
                     rec["status"] = "expired_flat"
                     rec["evaluated_at"] = utc_now_iso()
                     expired += 1
+                    stats["expired_flat"] = int(stats.get("expired_flat", 0)) + 1
                     ledger_dirty = True
+                    evo_dirty = True
+                    if not dry_run:
+                        flat_diag = diagnose_and_reinforce_forecast(
+                            rec,
+                            outcome="expired_flat",
+                            move_pct=Decimal("0.00"),
+                            current_macro=current_macro,
+                            factor_weights=factor_weights,
+                        )
+                        await _record_diagnostic_lesson_to_supabase(
+                            rec,
+                            flat_diag,
+                            outcome="expired_flat",
+                            move_pct=Decimal("0.00"),
+                            settings=cfg,
+                            memory_store=memory_store,
+                        )
                 continue
 
             checked += 1
             try:
                 entry_dec = parse_strict_decimal(entry_price_str, field_name=f"eval.{sym}.entry")
-            except Exception:
+            except Exception as exc:
+                log.warning("backend.agents.forecast_tracker.evaluate_active_forecasts failed: %s", exc)
                 continue
 
             with localcontext() as ctx:
@@ -1376,19 +1393,47 @@ async def evaluate_active_forecasts(
                 )
 
             direction = str(rec.get("direction", "bullish")).lower()
-            signed_fav_pct = move_pct if direction == "bullish" else -move_pct
+            dir_lit: Literal["bullish", "bearish"] = "bearish" if direction == "bearish" else "bullish"
+            horizon_lit: ForecastHorizon = "long_term_invest" if is_long else "short_term_scalp"
+
+            # Grade strictly against the PUBLISHED target_level & invalidation_level stored on the record.
+            target_dec: Decimal | None = None
+            inval_dec: Decimal | None = None
+            raw_target = rec.get("target_level")
+            raw_inval = rec.get("invalidation_level")
+            if raw_target is not None and str(raw_target).strip():
+                try:
+                    target_dec = parse_strict_decimal(str(raw_target), field_name=f"eval.{sym}.target")
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.evaluate_active_forecasts failed: %s", exc)
+            if raw_inval is not None and str(raw_inval).strip():
+                try:
+                    inval_dec = parse_strict_decimal(str(raw_inval), field_name=f"eval.{sym}.invalidation")
+                except Exception as exc:
+                    log.warning("backend.agents.forecast_tracker.evaluate_active_forecasts failed: %s", exc)
+
+            if target_dec is None or inval_dec is None:
+                fb_tgt, fb_inv = _anchor_horizon_levels(
+                    entry_dec, dir_lit, horizon_lit, rec.get("volatility_pct"), spec
+                )
+                if target_dec is None:
+                    target_dec = Decimal(fb_tgt)
+                if inval_dec is None:
+                    inval_dec = Decimal(fb_inv)
 
             outcome: Literal["hit", "miss", "expired_flat"] | None = None
-            if signed_fav_pct >= hit_bar:
-                outcome = "hit"
-            elif signed_fav_pct <= -(miss_bar * Decimal("1.4")):
-                # Decisive early invalidation against predicted direction
-                outcome = "miss"
-            elif elapsed_hours >= rec_maturity_h:
-                if signed_fav_pct >= mature_hit_bar:
-                    outcome = "hit"
-                elif signed_fav_pct <= -miss_bar:
+            if dir_lit == "bullish":
+                if curr_price <= inval_dec:
                     outcome = "miss"
+                elif curr_price >= target_dec:
+                    outcome = "hit"
+                elif elapsed_hours >= rec_expiry_h:
+                    outcome = "expired_flat"
+            else:
+                if curr_price >= inval_dec:
+                    outcome = "miss"
+                elif curr_price <= target_dec:
+                    outcome = "hit"
                 elif elapsed_hours >= rec_expiry_h:
                     outcome = "expired_flat"
 
@@ -1466,7 +1511,7 @@ async def evaluate_active_forecasts(
 
                 if not dry_run:
                     await _record_diagnostic_lesson_to_supabase(
-                        rec, diag, outcome="hit", move_pct=move_pct, settings=cfg
+                        rec, diag, outcome="hit", move_pct=move_pct, settings=cfg, memory_store=memory_store
                     )
             elif outcome == "miss":
                 misses += 1
@@ -1477,10 +1522,16 @@ async def evaluate_active_forecasts(
                 evo_dirty = True
                 if not dry_run:
                     await _record_diagnostic_lesson_to_supabase(
-                        rec, diag, outcome="miss", move_pct=move_pct, settings=cfg
+                        rec, diag, outcome="miss", move_pct=move_pct, settings=cfg, memory_store=memory_store
                     )
             else:
                 expired += 1
+                stats["expired_flat"] = int(stats.get("expired_flat", 0)) + 1
+                evo_dirty = True
+                if not dry_run:
+                    await _record_diagnostic_lesson_to_supabase(
+                        rec, diag, outcome="expired_flat", move_pct=move_pct, settings=cfg, memory_store=memory_store
+                    )
 
         if ledger_dirty and not dry_run:
             await store.save_forecasts(records, client=http_client)
@@ -1720,6 +1771,7 @@ async def check_and_confirm_active_forecasts(
     now_utc: datetime | None = None,
     dry_run: bool = False,
     local_evo_path: Path = LOCAL_EVOLUTION_STATE_PATH,
+    memory_store: MarketMemoryStore | None = None,
 ) -> dict[str, Any]:
     """Fast 5-minute check called by `run_cycle.py` to reply immediately when VIP forecasts hit."""
     live_prices = extract_extended_price_map(live_feed, catalog_feed)
@@ -1732,4 +1784,5 @@ async def check_and_confirm_active_forecasts(
         now_utc=now_utc,
         dry_run=dry_run,
         local_evo_path=local_evo_path,
+        memory_store=memory_store,
     )
