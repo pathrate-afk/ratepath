@@ -2688,9 +2688,9 @@ export async function processTelegramUpdate(update, env, fetchImpl = fetch) {
     return { handled: true, mode: "personal_bot_linked", linked: pairRes.linked };
   }
 
-  // 2. Deep-link direct upgrade (`/start vip_ar`, `/start vip_en`, `/upgrade`)
+  // 2. Deep-link direct upgrade (`/start vip_ar`, `/start vip_en`, `/upgrade`, `/vip`)
   const vipStartMatch = rawText.match(/^\/start(?:@\w+)?\s+vip_(ar|en)$/i);
-  if (vipStartMatch || /^\/upgrade(?:@\w+)?\b/i.test(rawText)) {
+  if (vipStartMatch || /^\/(?:upgrade|vip)(?:@\w+)?\b/i.test(rawText)) {
     const profile = await loadBotUserProfile(
       userId,
       env,
