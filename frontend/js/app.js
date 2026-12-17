@@ -41,8 +41,10 @@ import {
   verifyEmailOtp,
 } from "./auth_sync.js";
 import {
+  PARTNER_GEO_RULES,
   detectVisitorCountry,
   selectGeoCompliantPartners,
+  selectNativeAffiliateCards,
 } from "./affiliates.js";
 import { createAssetDetailController } from "./asset-detail.js";
 import { createQuantAndBotController } from "./quant_and_bot.js";
@@ -953,16 +955,8 @@ function applyLanguageAwareTelegramLinks(lang = state.lang) {
 
 function applyMonetizationConfigDom() {
   const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
-  const adCfg = MONETIZATION_CONFIG?.advertising || {};
 
   applyLanguageAwareTelegramLinks(state.lang);
-
-  const setHref = (id, url) => {
-    const el = document.getElementById(id);
-    if (el && url) el.setAttribute("href", safeHref(url));
-  };
-
-  setHref("aads-partner-link", adCfg.aAdsPartnerUrl);
 
   // Hide NOWPayments CTA until a real (non-placeholder) checkout URL is configured
   const npLink = document.getElementById("nowpayments-vip-link");
@@ -976,20 +970,55 @@ function applyMonetizationConfigDom() {
     }
   }
 
-  const unitId = String(adCfg.aAdsUnitId || "").trim();
-  const liveAdBox = document.getElementById("aads-live-unit");
-  const placeholderBar = document.getElementById("aads-placeholder-bar");
-  const adSlot = document.getElementById("aads-banner-slot");
-  if (liveAdBox && /^\d+$/.test(unitId)) {
-    const sizeStr = String(adCfg.aAdsSize || "728x90");
-    liveAdBox.innerHTML = `<iframe data-aa="${escapeHtml(unitId)}" src="https://ad.a-ads.com/${escapeHtml(unitId)}?size=${escapeHtml(sizeStr)}" style="width:728px;height:90px;border:0;padding:0;overflow:hidden;background-color:transparent;" title="A-Ads Sponsor"></iframe>`;
-    liveAdBox.classList.remove("hidden");
-    liveAdBox.classList.add("flex");
-    placeholderBar?.classList.add("hidden");
-  } else {
-    // No live ad unit yet -> hide the empty "sponsored" placeholder for a clean public launch
-    adSlot?.classList.add("hidden");
+  renderNativeAffiliateSlot();
+}
+
+function renderNativeAffiliateSlot() {
+  const slot = document.getElementById("native-affiliate-slot");
+  if (!slot) return;
+
+  const affEnabled = Boolean(AFFILIATES_ENABLED && MONETIZATION_CONFIG?.AFFILIATES_ENABLED !== false);
+  const partners = selectNativeAffiliateCards({
+    countryCode: state.visitorCountry,
+    affiliatesConfig: MONETIZATION_CONFIG?.affiliates || {},
+    affiliatesEnabled: affEnabled,
+    slot: "remittance",
+    maxCount: 2,
+  });
+
+  if (partners.length === 0) {
+    slot.innerHTML = "";
+    slot.classList.add("hidden");
+    return;
   }
+
+  const isAr = state.lang === "ar";
+  const label = isAr ? "إعلان" : "Sponsored";
+  const cardsHtml = partners
+    .map((partner) => {
+      const rule = PARTNER_GEO_RULES[partner.id] || partner;
+      const badge = isAr ? rule.badgeAr : rule.badgeEn;
+      const cta = isAr ? rule.ctaAr : rule.ctaEn;
+      return `
+        <a href="${safeHref(partner.url)}" rel="sponsored noopener" target="_blank"
+          class="flex items-center justify-between gap-3 p-3 rounded-xl rp-subtle hover:opacity-90 transition-opacity">
+          <div class="min-w-0">
+            <span class="block text-xs font-extrabold rp-text-primary truncate">${escapeHtml(rule.name)}</span>
+            <span class="block text-[11px] rp-text-secondary truncate">${escapeHtml(badge)}</span>
+          </div>
+          <span class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0">${escapeHtml(cta)} ↗</span>
+        </a>
+      `;
+    })
+    .join("");
+
+  slot.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full rp-subtle rp-text-secondary">${escapeHtml(label)}</span>
+    </div>
+    <div class="space-y-2">${cardsHtml}</div>
+  `;
+  slot.classList.remove("hidden");
 }
 
 function renderContextualAffiliateCta() {
@@ -1760,6 +1789,30 @@ function renderConversionMatrix() {
             </span>
           </div>
         </div>
+        ${
+          item.id === "USDT" && !isEdit
+            ? (() => {
+                const affEnabled = Boolean(AFFILIATES_ENABLED && MONETIZATION_CONFIG?.AFFILIATES_ENABLED !== false);
+                const exPartners = selectNativeAffiliateCards({
+                  countryCode: state.visitorCountry,
+                  affiliatesConfig: MONETIZATION_CONFIG?.affiliates || {},
+                  affiliatesEnabled: affEnabled,
+                  slot: "usdt",
+                  maxCount: 2,
+                });
+                if (exPartners.length === 0) return "";
+                const sponsorTag = isAr ? "إعلان" : "Sponsored";
+                const linksHtml = exPartners
+                  .map((p) => {
+                    const rule = PARTNER_GEO_RULES[p.id] || p;
+                    const cta = isAr ? rule.ctaAr : rule.ctaEn;
+                    return `<a href="${safeHref(p.url)}" rel="sponsored noopener" target="_blank" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap">${escapeHtml(cta)} ↗</a>`;
+                  })
+                  .join("");
+                return `<div class="rp-board-row flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 text-[11px] rp-subtle"><span class="font-bold rp-text-secondary">${escapeHtml(sponsorTag)}</span><div class="flex flex-wrap items-center gap-1.5">${linksHtml}</div></div>`;
+              })()
+            : ""
+        }
       `;
     })
     .join("");
@@ -2659,6 +2712,7 @@ function recomputeAndRenderAll() {
   renderConversionMatrix();
   renderSelectedPairChart(false);
   renderContextualAffiliateCta();
+  renderNativeAffiliateSlot();
   renderFundingSpreads();
   renderVerifiedNews();
   renderVipAlertsList();
@@ -3374,6 +3428,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   const geoPromise = detectVisitorCountry().then((cc) => {
     state.visitorCountry = cc;
     renderContextualAffiliateCta();
+    renderNativeAffiliateSlot();
+    renderConversionMatrix();
     quantBotController.renderBotsAffiliateShelf();
   });
   await fetchLiveFeed();

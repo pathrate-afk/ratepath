@@ -301,6 +301,51 @@ export function selectGeoCompliantPartners({
   return eligible.slice(0, maxCount);
 }
 
+const REMITTANCE_CORRIDOR_COUNTRIES = new Set(["SY", "TR", "EG"]);
+const REMITTANCE_PARTNER_IDS = ["wise", "remitly"];
+const EXCHANGE_PARTNER_IDS = ["bybit", "bitget", "okx", "mexc", "binance", "kraken", "coinbase"];
+
+/**
+ * Select native geo-compliant affiliate cards from PARTNER_GEO_RULES for:
+ * - `remittance`: Wise/Remitly cards for SY/TR/EG corridor visitors (respecting blocked rules & configured URLs).
+ * - `usdt`: Exchange partner cards rendered near USDT rows (respecting blocked rules & configured URLs).
+ */
+export function selectNativeAffiliateCards({
+  countryCode = "GLOBAL",
+  affiliatesConfig = {},
+  affiliatesEnabled = false,
+  slot = "remittance",
+  maxCount = 2,
+} = {}) {
+  if (!affiliatesEnabled) return [];
+  const cc = String(countryCode || "GLOBAL").trim().toUpperCase();
+  if (slot === "remittance") {
+    if (!REMITTANCE_CORRIDOR_COUNTRIES.has(cc)) return [];
+    const cards = [];
+    for (const id of REMITTANCE_PARTNER_IDS) {
+      const rule = PARTNER_GEO_RULES[id];
+      if (!rule || rule.blocked.has(cc)) continue;
+      const rawEntry = affiliatesConfig?.[id];
+      const url = typeof rawEntry === "string" ? rawEntry : rawEntry?.url;
+      const explicitlyDisabled = typeof rawEntry === "object" && rawEntry?.enabled === false;
+      if (explicitlyDisabled || !isPartnerConfiguredUrl(url)) continue;
+      cards.push({ ...rule, url: String(url).trim() });
+    }
+    return cards.slice(0, maxCount);
+  }
+  if (slot === "usdt") {
+    const partners = selectGeoCompliantPartners({
+      countryCode: cc,
+      category: "crypto",
+      affiliatesConfig,
+      affiliatesEnabled,
+      maxCount: 6,
+    });
+    return partners.filter((p) => EXCHANGE_PARTNER_IDS.includes(p.id)).slice(0, maxCount);
+  }
+  return [];
+}
+
 /**
  * Fetch visitor ISO-2 country code from Cloudflare Edge `/api/geo` (cached in sessionStorage).
  */
