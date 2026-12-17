@@ -100,7 +100,6 @@ export const MONETIZATION_CONFIG = {
     checkoutApiUrl: "/api/create-vip-checkout",
     multiCryptoCheckoutEnabled: true, // NOWPayments hosted invoice with 300+ coins (BTC/ETH/SOL/TON/USDC...)
     cardCheckoutEnabled: false,       // Pending NOWPayments KYB approval for Guardarian/Banxa Visa/MC on-ramp
-    paddleEnabled: false,             // Hidden on ratepathlive.com
     // Paste your direct NOWPayments Payment Links below as instant fallback if API key is paused:
     nowPaymentsVipUrl: "",         // $10/mo Business VIP + Bot: https://nowpayments.io/payment/?iid=YOUR_10_USD_LINK
     nowPaymentsPersonalBotUrl: "", // $19/mo Personal Bot Pro:   https://nowpayments.io/payment/?iid=YOUR_19_USD_LINK
