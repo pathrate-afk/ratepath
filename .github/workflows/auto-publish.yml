@@ -27,34 +27,15 @@ jobs:
     name: Generate 1200x630 Quote Card & Auto-Publish (AR + EN + X)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      PYTHONUTF8: "1"
-      GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
-      GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
-      GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
-      GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
-      GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
-      GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
-      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-      TELEGRAM_AR_CHANNEL_ID: ${{ secrets.TELEGRAM_AR_CHANNEL_ID }}
-      TELEGRAM_EN_CHANNEL_ID: ${{ secrets.TELEGRAM_EN_CHANNEL_ID }}
-      TELEGRAM_PUBLIC_CHANNEL_AR: ${{ secrets.TELEGRAM_PUBLIC_CHANNEL_AR }}
-      TELEGRAM_PUBLIC_CHANNEL_EN: ${{ secrets.TELEGRAM_PUBLIC_CHANNEL_EN }}
-      X_API_KEY: ${{ secrets.X_API_KEY }}
-      X_API_SECRET: ${{ secrets.X_API_SECRET }}
-      X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
-      X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
-      PUBLIC_SITE_URL: ${{ secrets.PUBLIC_SITE_URL }}
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 1
 
       - name: Setup Python 3.11 with pip cache
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"
           cache: "pip"
@@ -66,6 +47,25 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run Auto-Publisher
+        env:
+          PYTHONUTF8: "1"
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          GEMINI_API_KEY_3: ${{ secrets.GEMINI_API_KEY_3 }}
+          GROQ_API_KEY_1: ${{ secrets.GROQ_API_KEY_1 }}
+          GROQ_API_KEY_2: ${{ secrets.GROQ_API_KEY_2 }}
+          GROQ_API_KEY_3: ${{ secrets.GROQ_API_KEY_3 }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_AR_CHANNEL_ID: ${{ secrets.TELEGRAM_AR_CHANNEL_ID }}
+          TELEGRAM_EN_CHANNEL_ID: ${{ secrets.TELEGRAM_EN_CHANNEL_ID }}
+          TELEGRAM_PUBLIC_CHANNEL_AR: ${{ secrets.TELEGRAM_PUBLIC_CHANNEL_AR }}
+          TELEGRAM_PUBLIC_CHANNEL_EN: ${{ secrets.TELEGRAM_PUBLIC_CHANNEL_EN }}
+          X_API_KEY: ${{ secrets.X_API_KEY }}
+          X_API_SECRET: ${{ secrets.X_API_SECRET }}
+          X_ACCESS_TOKEN: ${{ secrets.X_ACCESS_TOKEN }}
+          X_ACCESS_TOKEN_SECRET: ${{ secrets.X_ACCESS_TOKEN_SECRET }}
+          PUBLIC_SITE_URL: ${{ secrets.PUBLIC_SITE_URL }}
         run: |
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             python scripts/auto_publish.py --dry-run --output-dir artifacts_autopublish
@@ -75,7 +75,7 @@ jobs:
 
       - name: Upload generated Quote Card PNG artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ratepath-market-pulse-card
           path: artifacts_autopublish/ratepath_market_pulse.png
