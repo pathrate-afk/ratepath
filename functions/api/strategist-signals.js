@@ -9,15 +9,30 @@
  * - Informational data analytics only — not investment advice or guaranteed outcomes.
  */
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
+const ALLOWED_ORIGINS = new Set([
+  "https://ratepathlive.com",
+  "https://www.ratepathlive.com",
+  "https://web.telegram.org",
+]);
+
+const BASE_HEADERS = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=300, s-maxage=300",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex",
+  Vary: "Origin",
 };
+
+function corsHeaders(request, extra = {}) {
+  const origin = request?.headers?.get?.("Origin") || "";
+  const headers = { ...BASE_HEADERS, ...extra };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
 
 const ABSTENTION_BAND = 35;
 const SUPABASE_SERVER_UA = "RatePath-Edge/2.0 (server)";
@@ -513,8 +528,8 @@ async function fetchReal30DayTrackRecord(env) {
   }
 }
 
-export async function onRequestOptions() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function onRequestOptions(context) {
+  return new Response(null, { status: 204, headers: corsHeaders(context?.request) });
 }
 
 export async function onRequestGet(context) {
@@ -598,7 +613,7 @@ export async function onRequestGet(context) {
         ar: "تحليل رقمي وإحصائي للمعلومات والبيانات فقط — ليس نصيحة استثمارية ولا ضماناً لصعود أو هبوط أي أصل؛ الأسواق تتحرك بلغة الأرقام المتغيرة ولا أحد يعلم الغيب.",
       },
     }),
-    { status: 200, headers: CORS_HEADERS }
+    { status: 200, headers: corsHeaders(request) }
   );
   if (resp.status === 200 && cache) {
     const p = cache.put(request, resp.clone());

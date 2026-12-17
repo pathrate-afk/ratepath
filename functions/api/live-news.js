@@ -9,15 +9,30 @@
  * - Powers BOTH the Top-of-Page Breaking Headlines Bar and the full News Details section below.
  */
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
+const ALLOWED_ORIGINS = new Set([
+  "https://ratepathlive.com",
+  "https://www.ratepathlive.com",
+  "https://web.telegram.org",
+]);
+
+const BASE_HEADERS = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=600, s-maxage=600",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex",
+  Vary: "Origin",
 };
+
+function corsHeaders(request, extra = {}) {
+  const origin = request?.headers?.get?.("Origin") || "";
+  const headers = { ...BASE_HEADERS, ...extra };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
 
 const FETCH_HEADERS = {
   Accept: "application/rss+xml, application/xml, text/xml, application/json",
@@ -239,8 +254,8 @@ function hashCode(str) {
   return h;
 }
 
-export async function onRequestOptions() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function onRequestOptions(context) {
+  return new Response(null, { status: 204, headers: corsHeaders(context?.request) });
 }
 
 export async function onRequestGet(context) {
@@ -288,7 +303,7 @@ export async function onRequestGet(context) {
       count: finalItems.length,
       items: finalItems,
     }),
-    { status: 200, headers: CORS_HEADERS }
+    { status: 200, headers: corsHeaders(request) }
   );
   if (resp.status === 200 && cache) {
     const p = cache.put(request, resp.clone());

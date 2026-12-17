@@ -10,14 +10,29 @@
  * - Edge cached for 120s (`Cache-Control: public, max-age=120, s-maxage=120`).
  */
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
+const ALLOWED_ORIGINS = new Set([
+  "https://ratepathlive.com",
+  "https://www.ratepathlive.com",
+  "https://web.telegram.org",
+]);
+
+const BASE_HEADERS = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json; charset=utf-8",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex",
+  Vary: "Origin",
 };
+
+function corsHeaders(request, extra = {}) {
+  const origin = request?.headers?.get?.("Origin") || "";
+  const headers = { ...BASE_HEADERS, ...extra };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
 
 const CACHE_CONTROL = "public, max-age=120, s-maxage=120";
 const CMC_LOGO = (id) => `https://s2.coinmarketcap.com/static/img/coins/64x64/${id}.png`;
@@ -154,13 +169,10 @@ function formatPct(num) {
   return `${n > 0 ? "+" : ""}${n.toFixed(2)}`;
 }
 
-function jsonResponse(body, status = 200, cacheHeader = CACHE_CONTROL) {
+function jsonResponse(body, status = 200, cacheHeader = CACHE_CONTROL, request = null) {
   return new Response(JSON.stringify(body), {
     status,
-    headers: {
-      ...CORS_HEADERS,
-      "Cache-Control": cacheHeader,
-    },
+    headers: corsHeaders(request, { "Cache-Control": cacheHeader }),
   });
 }
 
@@ -509,8 +521,8 @@ async function searchCryptoOnline(query, env, fiatCodes = new Set(), namesMap = 
   return { source: "none", results: [] };
 }
 
-export async function onRequestOptions() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function onRequestOptions(context) {
+  return new Response(null, { status: 204, headers: corsHeaders(context?.request) });
 }
 
 export async function onRequestGet(context) {
@@ -527,7 +539,8 @@ export async function onRequestGet(context) {
     return jsonResponse(
       { query: rawQuery, source: "validation", results: [], error: "Query must be 2-64 chars." },
       400,
-      "no-store"
+      "no-store",
+      request
     );
   }
 
@@ -552,7 +565,7 @@ export async function onRequestGet(context) {
       ? "world_fx"
       : cryptoOutcome.source;
 
-  const resp = jsonResponse({ query: rawQuery, source: sourceLabel, results: combined }, 200);
+  const resp = jsonResponse({ query: rawQuery, source: sourceLabel, results: combined }, 200, CACHE_CONTROL, request);
   if (resp.status === 200 && cache) {
     const p = cache.put(request, resp.clone());
     if (typeof context.waitUntil === "function") context.waitUntil(p);

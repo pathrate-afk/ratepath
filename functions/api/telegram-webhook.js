@@ -2936,6 +2936,8 @@ export async function onRequestGet() {
   );
 }
 
+const MAX_WEBHOOK_BODY_BYTES = 64 * 1024;
+
 export async function onRequestPost(context) {
   const { request, env } = context;
   const providedSecret = request.headers.get("X-Telegram-Bot-Api-Secret-Token");
@@ -2946,9 +2948,24 @@ export async function onRequestPost(context) {
     );
   }
 
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_WEBHOOK_BODY_BYTES) {
+    return new Response(JSON.stringify({ ok: false, error: "payload_too_large" }), {
+      status: 413,
+      headers: JSON_HEADERS,
+    });
+  }
+
   let update;
   try {
-    update = await request.json();
+    const rawText = await request.text();
+    if (new TextEncoder().encode(rawText).byteLength > MAX_WEBHOOK_BODY_BYTES) {
+      return new Response(JSON.stringify({ ok: false, error: "payload_too_large" }), {
+        status: 413,
+        headers: JSON_HEADERS,
+      });
+    }
+    update = JSON.parse(rawText);
   } catch {
     return new Response(JSON.stringify({ ok: false, error: "invalid_json" }), {
       status: 400,

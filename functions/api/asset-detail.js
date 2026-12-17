@@ -9,15 +9,30 @@
  * Informational data & statistical analytics only — NOT financial advice.
  */
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
+const ALLOWED_ORIGINS = new Set([
+  "https://ratepathlive.com",
+  "https://www.ratepathlive.com",
+  "https://web.telegram.org",
+]);
+
+const BASE_HEADERS = {
   "Access-Control-Allow-Methods": "GET, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type",
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=300, s-maxage=300",
   "X-Content-Type-Options": "nosniff",
   "X-Robots-Tag": "noindex",
+  Vary: "Origin",
 };
+
+function corsHeaders(request, extra = {}) {
+  const origin = request?.headers?.get?.("Origin") || "";
+  const headers = { ...BASE_HEADERS, ...extra };
+  if (ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+  }
+  return headers;
+}
 
 const FETCH_HEADERS = {
   Accept: "application/json",
@@ -475,8 +490,8 @@ function buildBilingualAnalysis({ unitLabelAr, unitLabelEn, timeframes, rsi14, e
   };
 }
 
-export async function onRequestOptions() {
-  return new Response(null, { status: 204, headers: CORS_HEADERS });
+export async function onRequestOptions(context) {
+  return new Response(null, { status: 204, headers: corsHeaders(context?.request) });
 }
 
 export async function onRequestGet(context) {
@@ -583,7 +598,7 @@ export async function onRequestGet(context) {
       headlines,
       generated_at: new Date().toISOString(),
     }),
-    { status: 200, headers: CORS_HEADERS }
+    { status: 200, headers: corsHeaders(request) }
   );
   if (resp.status === 200 && cache) {
     const p = cache.put(request, resp.clone());
