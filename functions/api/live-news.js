@@ -244,7 +244,14 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet(context) {
-  const url = new URL(context.request.url);
+  const { request } = context;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+  }
+
+  const url = new URL(request.url);
   const lang = String(url.searchParams.get("lang") || "ar").toLowerCase() === "en" ? "en" : "ar";
   const targetFeeds = lang === "ar" ? FEEDS_AR : FEEDS_EN;
 
@@ -272,7 +279,7 @@ export async function onRequestGet(context) {
 
   const finalItems = stableOutcome.card ? [stableOutcome.card, ...deduped.slice(0, 11)] : deduped.slice(0, 12);
 
-  return new Response(
+  const resp = new Response(
     JSON.stringify({
       generated_at: new Date().toISOString(),
       lang,
@@ -283,4 +290,9 @@ export async function onRequestGet(context) {
     }),
     { status: 200, headers: CORS_HEADERS }
   );
+  if (resp.status === 200 && cache) {
+    const p = cache.put(request, resp.clone());
+    if (typeof context.waitUntil === "function") context.waitUntil(p);
+  }
+  return resp;
 }

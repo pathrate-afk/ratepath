@@ -514,7 +514,14 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet(context) {
-  const url = new URL(context.request.url);
+  const { request } = context;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+  }
+
+  const url = new URL(request.url);
   const rawQuery = (url.searchParams.get("q") || "").replace(/[\p{Cc}<>]/gu, "").trim();
   if (rawQuery.length < 2 || rawQuery.length > 64) {
     return jsonResponse(
@@ -545,5 +552,10 @@ export async function onRequestGet(context) {
       ? "world_fx"
       : cryptoOutcome.source;
 
-  return jsonResponse({ query: rawQuery, source: sourceLabel, results: combined }, 200);
+  const resp = jsonResponse({ query: rawQuery, source: sourceLabel, results: combined }, 200);
+  if (resp.status === 200 && cache) {
+    const p = cache.put(request, resp.clone());
+    if (typeof context.waitUntil === "function") context.waitUntil(p);
+  }
+  return resp;
 }

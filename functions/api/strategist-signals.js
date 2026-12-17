@@ -518,6 +518,13 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet(context) {
+  const { request } = context;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+  }
+
   const [
     btcCloses,
     ethCloses,
@@ -563,7 +570,7 @@ export async function onRequestGet(context) {
     scoreAssetQuant({ asset: "SOL", closes: solCloses, fundingPct: solFunding, abstentionBand: adaptiveBand, cautionPenalty: penalties.SOL || 0 }),
   ];
 
-  return new Response(
+  const resp = new Response(
     JSON.stringify({
       generated_at: new Date().toISOString(),
       model: `RatePath 5-Stage Strategic Ensemble v3 (SWOT + Confluence + Adaptive +/-${adaptiveBand})`,
@@ -593,4 +600,9 @@ export async function onRequestGet(context) {
     }),
     { status: 200, headers: CORS_HEADERS }
   );
+  if (resp.status === 200 && cache) {
+    const p = cache.put(request, resp.clone());
+    if (typeof context.waitUntil === "function") context.waitUntil(p);
+  }
+  return resp;
 }

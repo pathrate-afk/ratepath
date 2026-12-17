@@ -480,7 +480,14 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet(context) {
-  const url = new URL(context.request.url);
+  const { request } = context;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+  }
+
+  const url = new URL(request.url);
   const id = (url.searchParams.get("id") || "").replace(/[^A-Za-z0-9._-]/g, "").trim().toUpperCase();
   const code = (url.searchParams.get("code") || id || "USD").replace(/[^A-Za-z0-9._-]/g, "").trim().toUpperCase();
   const category = (url.searchParams.get("category") || "").trim().toLowerCase();
@@ -557,7 +564,7 @@ export async function onRequestGet(context) {
     spTodayMode: spec.skipYahoo,
   });
 
-  return new Response(
+  const resp = new Response(
     JSON.stringify({
       id: id || code,
       code,
@@ -578,4 +585,9 @@ export async function onRequestGet(context) {
     }),
     { status: 200, headers: CORS_HEADERS }
   );
+  if (resp.status === 200 && cache) {
+    const p = cache.put(request, resp.clone());
+    if (typeof context.waitUntil === "function") context.waitUntil(p);
+  }
+  return resp;
 }

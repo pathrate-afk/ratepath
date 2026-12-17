@@ -241,7 +241,14 @@ export async function onRequestOptions() {
 }
 
 export async function onRequestGet(context) {
-  const url = new URL(context.request.url);
+  const { request } = context;
+  const cache = typeof caches !== "undefined" ? caches.default : null;
+  if (cache) {
+    const hit = await cache.match(request);
+    if (hit) return hit;
+  }
+
+  const url = new URL(request.url);
   const rawQuery = (url.searchParams.get("q") || "").replace(/[\p{Cc}<>]/gu, "").trim();
   const rawSymbol = (url.searchParams.get("symbol") || "").replace(/[^A-Za-z0-9.=^_-]/g, "").trim().toUpperCase();
   const category = (url.searchParams.get("category") || "stock").toLowerCase();
@@ -252,7 +259,7 @@ export async function onRequestGet(context) {
       category === "stock" || category === "metal" ? fetchYahooQuote(rawSymbol) : Promise.resolve(null),
       fetchAssetNewsHeadlines(rawSymbol, nameHint || rawSymbol, category),
     ]);
-    return new Response(
+    const resp = new Response(
       JSON.stringify({
         symbol: rawSymbol,
         category,
@@ -262,6 +269,11 @@ export async function onRequestGet(context) {
       }),
       { status: 200, headers: CORS_HEADERS }
     );
+    if (resp.status === 200 && cache) {
+      const p = cache.put(request, resp.clone());
+      if (typeof context.waitUntil === "function") context.waitUntil(p);
+    }
+    return resp;
   }
 
   if (rawQuery.length < 2 || rawQuery.length > 64) {
@@ -272,7 +284,7 @@ export async function onRequestGet(context) {
   }
 
   const results = await searchGlobalStocks(rawQuery);
-  return new Response(
+  const resp = new Response(
     JSON.stringify({
       query: rawQuery,
       source: "yahoo_stocks",
@@ -280,4 +292,9 @@ export async function onRequestGet(context) {
     }),
     { status: 200, headers: CORS_HEADERS }
   );
+  if (resp.status === 200 && cache) {
+    const p = cache.put(request, resp.clone());
+    if (typeof context.waitUntil === "function") context.waitUntil(p);
+  }
+  return resp;
 }
