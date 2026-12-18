@@ -20,6 +20,7 @@
  */
 
 import { createVipCheckoutSession } from "./create-vip-checkout.js";
+import { handleAdminQuantCommand } from "../../shared/quant_skills.js";
 
 const LIVE_FEED_DEFAULT =
   "https://raw.githubusercontent.com/pathrate-afk/ratepath/live-data/live_feed.json";
@@ -2671,6 +2672,22 @@ export async function processTelegramUpdate(update, env, fetchImpl = fetch) {
   const defaultLang = resolveDefaultLangFromTelegram(userLang);
   const rawText = String(msg.text || "").trim();
   const inferredLang = detectQueryLang(rawText, userLang);
+
+  // 0b. Admin-Gated Quant Skills Commands (`/sim <SYMBOL|stats>`, `/risk ...`) — 0 AI tokens
+  const quantCmdRes = await handleAdminQuantCommand({
+    rawText,
+    chatId,
+    userId,
+    lang: inferredLang,
+    env,
+    fetchImpl,
+    isAdminFn: isAdminTelegramUser,
+    upstashCmdFn: upstashCmd,
+    sendReplyFn: sendTelegramReply,
+  });
+  if (quantCmdRes) {
+    return quantCmdRes;
+  }
 
   // 1. 1-Click Personal Bot Account Pairing (`/start link_<TOKEN>`)
   const linkMatch = rawText.match(/^\/start(?:@\w+)?\s+link_([A-Za-z0-9_-]{8,40})$/i);

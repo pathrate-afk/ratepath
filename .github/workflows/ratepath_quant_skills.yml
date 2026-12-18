@@ -1,0 +1,65 @@
+name: RatePath Quant Skills Cache & Calibration
+
+# Standalone, strictly isolated workflow (stdlib-only, zero pip install, zero LLM tokens,
+# zero Telegram broadcasts). Leaves ratepath_worker.yml, ratepath_swarm.yml, and
+# ratepath_daily_drill.yml completely untouched.
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run in read-only dry-run mode (no Redis/Supabase writes)"
+        required: false
+        default: false
+        type: boolean
+      symbols:
+        description: "Comma-separated symbols (default: BTCUSDT,XAUUSD)"
+        required: false
+        default: "BTCUSDT,XAUUSD"
+        type: string
+  schedule:
+    - cron: "*/15 * * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ratepath-quant-skills
+  cancel-in-progress: false
+
+jobs:
+  quant-skills-cycle:
+    name: Quant Skills Snapshot Cache (TTL 900s) & Calibration Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Python 3.11 (stdlib only — no pip install needed)
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify offline Quant Skills unit tests
+        run: python -m unittest discover -s engines/quant_skills -v
+
+      - name: Run Quant Skills cycle (Upstash Redis TTL 900s + additive calibration)
+        env:
+          PYTHONUTF8: "1"
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
+          OANDA_API_KEY: ${{ secrets.OANDA_API_KEY }}
+          QUANT_DRY_RUN: ${{ inputs.dry_run || false }}
+          QUANT_SYMBOLS: ${{ inputs.symbols || 'BTCUSDT,XAUUSD' }}
+        run: |
+          if [ "${QUANT_DRY_RUN}" = "true" ]; then
+            python -m engines.quant_skills.run_quant_cycle --dry-run --symbols "${QUANT_SYMBOLS}"
+          else
+            python -m engines.quant_skills.run_quant_cycle --symbols "${QUANT_SYMBOLS}"
+          fi
