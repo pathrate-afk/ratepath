@@ -21,13 +21,16 @@ from .provider import Candle, DerivativesContext, MarketSnapshot
 from .quant_engine import (
     DISCLAIMER_AR,
     DISCLAIMER_EN,
-    QUANT_2DP,
     QUANT_4DP,
     RiskSizeResult,
     SanityGuard,
     SanityResult,
     TimeMachineEngine,
     TimeMachineResult,
+    cost_quant,
+    format_price,
+    get_instrument_spec,
+    price_quant,
 )
 
 CONVICTION_THRESHOLD: int = 75
@@ -89,8 +92,10 @@ def compute_ema_decimal(values: Sequence[Decimal], period: int) -> Decimal | Non
     return ema
 
 
-def compute_atr_decimal(candles: Sequence[Candle], period: int = 14) -> Decimal | None:
-    """Compute exact Decimal ATR(14) for reference stop/target framing."""
+def compute_atr_decimal(
+    candles: Sequence[Candle], period: int = 14, *, decimals: int = 4
+) -> Decimal | None:
+    """Compute exact Decimal ATR(14) quantized cleanly to `decimals` (4dp default, 5dp for EURUSD)."""
     if len(candles) <= period or period <= 0:
         return None
     trs: list[Decimal] = []
@@ -102,7 +107,8 @@ def compute_atr_decimal(candles: Sequence[Candle], period: int = 14) -> Decimal 
     if len(trs) < period:
         return None
     recent = trs[-period:]
-    return (sum(recent, Decimal("0")) / Decimal(period)).quantize(QUANT_4DP, rounding=ROUND_HALF_UP)
+    q = Decimal("1").scaleb(-max(2, int(decimals)))
+    return (sum(recent, Decimal("0")) / Decimal(period)).quantize(q, rounding=ROUND_HALF_UP)
 
 
 def classify_timeframe_trend(
@@ -126,7 +132,7 @@ def classify_timeframe_trend(
         return "NEUTRAL"
     sep = abs(ema_fast - ema_slow)
     min_sep = ema_slow * min_sep_pct
-    atr = compute_atr_decimal(candles, period=14)
+    atr = compute_atr_decimal(candles, period=14, decimals=6)
     if atr is not None:
         atr_floor = atr * min_sep_atr_mult
         if atr_floor > min_sep:
@@ -165,12 +171,14 @@ class ConvictionDecision:
     disclaimer_ar: str = DISCLAIMER_AR
 
     def to_dict(self) -> dict[str, Any]:
+        spec = get_instrument_spec(self.symbol)
         ref_levels = (
             {
-                "entry": str(self.entry),
-                "stop_loss": str(self.stop_loss),
-                "take_profit": str(self.take_profit),
+                "entry": format_price(self.entry, spec),
+                "stop_loss": format_price(self.stop_loss, spec),
+                "take_profit": format_price(self.take_profit, spec),
                 "atr_4h": str(self.atr_4h) if self.atr_4h is not None else None,
+                "price_decimals": spec.price_decimals,
             }
             if (self.entry is not None and self.stop_loss is not None and self.take_profit is not None)
             else None
@@ -221,14 +229,14 @@ class ConvictionGate:
                 return min(25, 20 + bonus), None
             return 18, None
 
-        if sym == "XAUUSD":
+        if sym in ("XAUUSD", "XAGUSD", "EURUSD"):
             dxy = derivatives.dxy_change_pct
             if dxy is None:
                 return 15, None
             if direction == "LONG" and dxy >= XAU_DXY_OPPOSING_BLOCK_PCT:
-                return 0, f"DXY_SURGE_AGAINST_GOLD_LONG:+{dxy}%"
+                return 0, f"DXY_SURGE_AGAINST_{sym}_LONG:+{dxy}%"
             if direction == "SHORT" and dxy <= -XAU_DXY_OPPOSING_BLOCK_PCT:
-                return 0, f"DXY_DROP_AGAINST_GOLD_SHORT:{dxy}%"
+                return 0, f"DXY_DROP_AGAINST_{sym}_SHORT:{dxy}%"
             if (direction == "LONG" and dxy <= -XAU_DXY_FAVORABLE_PCT) or (
                 direction == "SHORT" and dxy >= XAU_DXY_FAVORABLE_PCT
             ):
@@ -255,7 +263,27 @@ class ConvictionGate:
         seed: int = 42,
     ) -> ConvictionDecision:
         symbol = snapshot.symbol.upper()
+        spec = get_instrument_spec(symbol)
         blocking: list[str] = []
+
+        # 0. Hard Gate: Weekend Market Closure for FX/Metals (zero stale evaluation spam)
+        if getattr(snapshot, "market_status", "OPEN") == "MARKET_CLOSED":
+            return ConvictionDecision(
+                symbol=symbol,
+                signal_state="WAIT_NO_EDGE",
+                direction="NONE",
+                conviction_score=0,
+                market_regime="MARKET_CLOSED",
+                timeframe_trends={"15m": "CLOSED", "1H": "CLOSED", "4H": "CLOSED"},
+                blocking_reasons=("WEEKEND_MARKET_CLOSED",),
+                score_breakdown={"mtf_alignment": 0, "timemachine_ev": 0, "net_rr": 0, "derivatives_macro": 0},
+                sanity_checks={},
+                event_blackout=False,
+                blackout_event_name=None,
+                time_machine=None,
+                risk_check=risk_check,
+                evaluated_at_utc=now_utc,
+            )
 
         # 1. Hard Gate: Event Blackout (+/-30 min around CPI/NFP/FOMC)
         ev_blackout, ev_name = is_in_event_blackout(now_utc, high_impact_events)
@@ -376,26 +404,27 @@ class ConvictionGate:
             market_regime = "CONFLICTED_REGIME"
             blocking.append(f"MTF_MISALIGNED:15m={t15},1H={t1h},4H={t4h}")
 
-        # 4. Derive ATR-based analytical reference levels if explicit entry/SL/TP were not supplied
+        # 4. Derive ATR-based analytical reference levels using exact instrument price_decimals
+        p_quant = price_quant(spec)
         last_close = snapshot.candles_15m[-1].close
-        eff_entry = entry if entry is not None else last_close
-        atr_4h = compute_atr_decimal(snapshot.candles_4h, period=14)
+        eff_entry = (entry if entry is not None else last_close).quantize(p_quant, rounding=ROUND_HALF_UP)
+        atr_4h = compute_atr_decimal(snapshot.candles_4h, period=14, decimals=max(4, spec.price_decimals))
         if stop_loss is None or take_profit is None:
             atr = atr_4h or (eff_entry * Decimal("0.01"))
-            sl_dist = (atr * Decimal("1.2")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
-            tp_dist = (atr * Decimal("2.4")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
+            sl_dist = (atr * Decimal("1.2")).quantize(p_quant, rounding=ROUND_HALF_UP)
+            tp_dist = (atr * Decimal("2.4")).quantize(p_quant, rounding=ROUND_HALF_UP)
             if sl_dist <= 0:
-                sl_dist = (eff_entry * Decimal("0.005")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
-                tp_dist = (sl_dist * Decimal("2")).quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
+                sl_dist = max(p_quant, (eff_entry * Decimal("0.005")).quantize(p_quant, rounding=ROUND_HALF_UP))
+                tp_dist = (sl_dist * Decimal("2")).quantize(p_quant, rounding=ROUND_HALF_UP)
             if resolved_dir == "LONG":
-                eff_sl = eff_entry - sl_dist
-                eff_tp = eff_entry + tp_dist
+                eff_sl = (eff_entry - sl_dist).quantize(p_quant, rounding=ROUND_HALF_UP)
+                eff_tp = (eff_entry + tp_dist).quantize(p_quant, rounding=ROUND_HALF_UP)
             else:
-                eff_sl = eff_entry + sl_dist
-                eff_tp = eff_entry - tp_dist
+                eff_sl = (eff_entry + sl_dist).quantize(p_quant, rounding=ROUND_HALF_UP)
+                eff_tp = (eff_entry - tp_dist).quantize(p_quant, rounding=ROUND_HALF_UP)
         else:
-            eff_sl = stop_loss
-            eff_tp = take_profit
+            eff_sl = stop_loss.quantize(p_quant, rounding=ROUND_HALF_UP)
+            eff_tp = take_profit.quantize(p_quant, rounding=ROUND_HALF_UP)
 
         # 5. Run TimeMachineEngine (10,000 fixed-point paths + 60-90d historical replay on 4H bars)
         sim_candles = snapshot.candles_4h if len(snapshot.candles_4h) >= 60 else snapshot.candles_1h

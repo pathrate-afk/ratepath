@@ -1,97 +1,135 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Terms of Service | RatePath (ريت باث)</title>
-  <meta name="description" content="Terms of Service for RatePath (ratepathlive.com) — live market data, currency conversion, and automated alert software." />
+  <title>الشروط والأحكام | ريت باث (RatePath)</title>
+  <meta name="description" content="الشروط والأحكام لمنصة ريت باث (ratepathlive.com) — خدمة معلوماتية لأسعار العملات والذهب والتنبيهات." />
+  <meta name="theme-color" content="#F5F4EF" />
   <link rel="canonical" href="https://ratepathlive.com/terms/" />
+  <link rel="alternate" hreflang="ar" href="https://ratepathlive.com/terms/?lang=ar" />
+  <link rel="alternate" hreflang="en" href="https://ratepathlive.com/terms/?lang=en" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="stylesheet" href="/styles/tailwind.min.css?v=27" />
-  <link rel="stylesheet" href="/styles/terminal.css?v=27" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="/styles/tailwind.min.css?v=20261218_v1" />
+  <link rel="stylesheet" href="/styles/terminal.css?v=20261218_v1" />
 </head>
-<body class="bg-[#060B14] text-slate-100 min-h-screen antialiased">
-  <header class="sticky top-0 z-40 bg-[#070C17]/95 backdrop-blur-md border-b border-slate-800/90">
-    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-2.5">
-        <picture>
-          <source srcset="/icons/logo-mark.webp" type="image/webp" />
-          <img src="/icons/logo-mark.png" alt="RatePath" width="36" height="36" class="w-9 h-9 rounded-xl ring-1 ring-emerald-400/40 object-cover" />
+<body class="min-h-screen antialiased"
+  data-title-ar="الشروط والأحكام | ريت باث (RatePath)"
+  data-title-en="Terms of Service | RatePath (ريت باث)">
+  <header class="rp-header sticky top-0 z-40">
+    <div class="rp-legal-wrap px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
+        <picture class="shrink-0">
+          <source srcset="/icons/logo-mark-80.webp 80w, /icons/logo-mark.webp 256w" sizes="36px" type="image/webp" />
+          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
         </picture>
-        <span class="text-base font-extrabold text-white">RatePath</span>
+        <div class="min-w-0">
+          <span class="text-sm sm:text-base font-bold rp-text-primary whitespace-nowrap" data-ar="ريت باث" data-en="RatePath">ريت باث</span>
+          <span class="text-xs font-bold rp-text-accent hidden sm:inline whitespace-nowrap" data-ar="• RatePath" data-en="• ريت باث">• RatePath</span>
+        </div>
       </a>
-      <div class="flex items-center gap-2">
-        <a href="/pricing/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 hover:border-slate-600 text-slate-200" data-en="Pricing" data-ar="الأسعار">Pricing</a>
-        <button id="page-lang-toggle" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-100">🇸🇦 العربية</button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" data-active="false" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">EN</button>
+          <button id="btn-lang-ar" type="button" data-active="true" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">عربي</button>
+        </div>
+
+        <div id="header-settings-wrap" class="relative">
+          <button id="btn-header-settings" type="button" aria-label="إعدادات العرض" title="الإعدادات"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="header-settings-menu"
+            class="rp-btn-secondary inline-flex items-center justify-center w-9 h-9 rounded-xl shrink-0 cursor-pointer">
+            <span aria-hidden="true" class="text-sm leading-none">⚙️</span>
+          </button>
+          <div id="header-settings-menu" role="menu" aria-labelledby="btn-header-settings"
+            class="hidden rp-settings-menu absolute end-0 mt-2 p-1.5 z-50 space-y-1">
+            <button id="btn-toggle-theme" type="button" role="menuitem" class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+                <span id="theme-toggle-label" data-ar="الوضع المسائي الداكن" data-en="Dark Mode">الوضع المسائي الداكن</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <a href="/pricing/" class="rp-btn-secondary inline-flex items-center px-3 h-9 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap"
+          data-ar="الباقات" data-en="Pricing">الباقات</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 py-10 space-y-6 text-sm text-slate-300 leading-relaxed">
-    <div class="space-y-2 border-b border-slate-800 pb-5">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-white" data-en="Terms of Service" data-ar="الشروط والأحكام">Terms of Service</h1>
-      <p class="text-xs text-slate-400" data-en="Last updated: December 5, 2026 • Domain: ratepathlive.com" data-ar="آخر تحديث: 5 ديسمبر 2026 • النطاق: ratepathlive.com">Last updated: December 5, 2026 • Domain: ratepathlive.com</p>
-    </div>
+  <main class="rp-legal-wrap px-3 sm:px-5 py-8 sm:py-10">
+    <article class="rp-card p-6 sm:p-8 space-y-6 text-base rp-text-secondary leading-relaxed">
+      <div class="space-y-2 border-b rp-border-soft pb-5">
+        <h1 class="text-2xl sm:text-3xl font-bold rp-text-primary" data-ar="الشروط والأحكام" data-en="Terms of Service">الشروط والأحكام</h1>
+        <p class="text-sm rp-text-secondary" data-ar="آخر تحديث: 18 ديسمبر 2026 • النطاق: ratepathlive.com" data-en="Last updated: December 18, 2026 • Domain: ratepathlive.com">آخر تحديث: 18 ديسمبر 2026 • النطاق: ratepathlive.com</p>
+      </div>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="1. Description of Service" data-ar="1. وصف الخدمة">1. Description of Service</h2>
-      <p data-en="RatePath (ratepathlive.com) operates a software-as-a-service (SaaS) web terminal and companion Telegram bot providing real-time currency conversion, precious metals and digital asset price monitoring, public news aggregation, statistical technical indicator displays, and user-configured price-threshold alert notifications."
-         data-ar="تقدّم منصة ريت باث (ratepathlive.com) خدمة برمجية (SaaS) وبوت تيليجرام مرافق لتحويل العملات اللحظي، ومتابعة أسعار المعادن الثمينة والأصول الرقمية والأسهم العالمية، وتجميع الأخبار الاقتصادية العامة، وعرض المؤشرات الإحصائية، وإرسال تنبيهات الأسعار التي يحددها المستخدم.">
-        RatePath (ratepathlive.com) operates a software-as-a-service (SaaS) web terminal and companion Telegram bot providing real-time currency conversion, precious metals and digital asset price monitoring, public news aggregation, statistical technical indicator displays, and user-configured price-threshold alert notifications.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="1. وصف الخدمة" data-en="1. Description of Service">1. وصف الخدمة</h2>
+        <p data-ar="تقدّم منصة ريت باث (ratepathlive.com) خدمة برمجية (SaaS) وبوت تيليجرام مرافق لتحويل العملات اللحظي، ومتابعة أسعار المعادن الثمينة والأصول الرقمية والأسهم العالمية، وتجميع الأخبار الاقتصادية العامة، وإرسال تنبيهات الأسعار التي يحددها المستخدم."
+           data-en="RatePath (ratepathlive.com) operates a web application and companion Telegram bot providing real-time currency conversion, precious metals and digital asset price monitoring, public news aggregation, and user-configured price-threshold alerts.">
+          تقدّم منصة ريت باث (ratepathlive.com) خدمة برمجية (SaaS) وبوت تيليجرام مرافق لتحويل العملات اللحظي، ومتابعة أسعار المعادن الثمينة والأصول الرقمية والأسهم العالمية، وتجميع الأخبار الاقتصادية العامة، وإرسال تنبيهات الأسعار التي يحددها المستخدم.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="2. Informational Only — Not Financial Advice" data-ar="2. طبيعة معلوماتية فقط — ليست استشارة مالية">2. Informational Only — Not Financial Advice</h2>
-      <p data-en="All market prices, statistical summaries, technical indicators, and automated alerts provided by RatePath are strictly for informational and analytical reference purposes. RatePath does NOT provide regulated investment, financial, legal, or tax advice, does not execute trades, does not custody funds, and makes no guarantee regarding future market prices or trading outcomes. You are solely responsible for your own decisions."
-         data-ar="جميع الأسعار والملخصات الإحصائية والمؤشرات الفنية والتنبيهات الآلية المقدمة عبر ريت باث هي لأغراض معلوماتية وتحليلية بحتة. لا تقدّم ريت باث استشارات استثمارية أو مالية أو قانونية أو ضريبية، ولا تنفّذ صفقات ولا تحتفظ بأموال المستخدمين، ولا تضمن أي اتجاه مستقبلي للأسعار. أنت وحدك المسؤول عن قراراتك.">
-        All market prices, statistical summaries, technical indicators, and automated alerts provided by RatePath are strictly for informational and analytical reference purposes. RatePath does NOT provide regulated investment, financial, legal, or tax advice, does not execute trades, does not custody funds, and makes no guarantee regarding future market prices or trading outcomes. You are solely responsible for your own decisions.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="2. طبيعة معلوماتية فقط — ليست استشارة مالية" data-en="2. Informational Only — Not Financial Advice">2. طبيعة معلوماتية فقط — ليست استشارة مالية</h2>
+        <p data-ar="جميع الأسعار والملخصات الإحصائية والتنبيهات الآلية المقدمة عبر ريت باث هي لأغراض معلوماتية بحتة. لا تقدّم ريت باث استشارات استثمارية أو مالية أو قانونية أو ضريبية، ولا تنفّذ صفقات ولا تحتفظ بأموال المستخدمين، ولا تضمن أي اتجاه مستقبلي للأسعار."
+           data-en="All market prices, summaries, and automated alerts provided by RatePath are strictly for informational reference. RatePath does not provide investment, financial, legal, or tax advice, does not execute trades, does not custody funds, and makes no guarantee regarding future prices.">
+          جميع الأسعار والملخصات الإحصائية والتنبيهات الآلية المقدمة عبر ريت باث هي لأغراض معلوماتية بحتة. لا تقدّم ريت باث استشارات استثمارية أو مالية أو قانونية أو ضريبية، ولا تنفّذ صفقات ولا تحتفظ بأموال المستخدمين، ولا تضمن أي اتجاه مستقبلي للأسعار.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="3. Plans &amp; Payment Processing" data-ar="3. الباقات ومعالجة المدفوعات">3. Plans &amp; Payment Processing</h2>
-      <p data-en="RatePath offers a Free tier and two optional paid passes: Business VIP ($10 USD / 30 days) and Personal Bot Pro ($19 USD / 30 days). Direct USDT and 300+ supported cryptocurrency payments (plus optional fiat card on-ramp when enabled via licensed partners) are processed securely by NOWPayments."
-         data-ar="توفّر ريت باث باقة مجانية وخيارَي اشتراك مدفوع: Business VIP (10 دولار / 30 يوماً) و Personal Bot Pro (19 دولار / 30 يوماً). تتم معالجة مدفوعات USDT المباشرة وأكثر من 300 عملة رقمية (بالإضافة إلى البطاقات عند تفعيلها عبر الشركاء المرخّصين) بأمان عبر NOWPayments.">
-        RatePath offers a Free tier and two optional paid passes: Business VIP ($10 USD / 30 days) and Personal Bot Pro ($19 USD / 30 days). Direct USDT and 300+ supported cryptocurrency payments (plus optional fiat card on-ramp when enabled via licensed partners) are processed securely by NOWPayments.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="3. الباقات ومعالجة المدفوعات" data-en="3. Plans &amp; Payment Processing">3. الباقات ومعالجة المدفوعات</h2>
+        <p data-ar="توفّر ريت باث باقة مجانية وخيارَي اشتراك مدفوع: Business VIP ($10 / 30 يوماً) و Personal Bot Pro ($19 / 30 يوماً). تتم معالجة مدفوعات USDT المباشرة وأكثر من 300 عملة رقمية بأمان عبر NOWPayments."
+           data-en="RatePath offers a Free tier and two optional paid passes: Business VIP ($10 / 30 days) and Personal Bot Pro ($19 / 30 days). Direct USDT and 300+ supported cryptocurrency payments are processed securely by NOWPayments.">
+          توفّر ريت باث باقة مجانية وخيارَي اشتراك مدفوع: Business VIP ($10 / 30 يوماً) و Personal Bot Pro ($19 / 30 يوماً). تتم معالجة مدفوعات USDT المباشرة وأكثر من 300 عملة رقمية بأمان عبر NOWPayments.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="4. Expiration, Renewal &amp; Refunds" data-ar="4. الانتهاء والتجديد والاسترداد">4. Expiration, Renewal &amp; Refunds</h2>
-      <p data-en="Paid passes are one-time 30-day or 60-day access periods with NO forced automatic renewal. When your pass expires, your account returns automatically to the Free tier unless you choose to renew. Refund eligibility is detailed in our Refund Policy (/refund)."
-         data-ar="الباقات المدفوعة هي فترات وصول لمدة 30 أو 60 يوماً بدون تجديد تلقائي إجباري. عند انتهاء المدة يعود حسابك تلقائياً إلى الباقة المجانية ما لم تختر التجديد يدوياً. تفاصيل الاسترداد موضحة في سياسة الاسترداد (/refund).">
-        Paid passes are one-time 30-day or 60-day access periods with NO forced automatic renewal. When your pass expires, your account returns automatically to the Free tier unless you choose to renew. Refund eligibility is detailed in our Refund Policy (/refund).
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="4. الانتهاء والتجديد والاسترداد" data-en="4. Expiration, Renewal &amp; Refunds">4. الانتهاء والتجديد والاسترداد</h2>
+        <p data-ar="الباقات المدفوعة هي فترات وصول لمدة 30 يوماً بدون تجديد تلقائي إجباري. عند انتهاء المدة يعود حسابك تلقائياً إلى الباقة المجانية ما لم تختر التجديد يدوياً. تفاصيل الاسترداد موضحة في سياسة الاسترداد."
+           data-en="Paid passes are one-time 30-day access periods with no forced automatic renewal. When your pass expires, your account returns automatically to the Free tier unless you choose to renew. Refund eligibility is detailed in our Refund Policy.">
+          الباقات المدفوعة هي فترات وصول لمدة 30 يوماً بدون تجديد تلقائي إجباري. عند انتهاء المدة يعود حسابك تلقائياً إلى الباقة المجانية ما لم تختر التجديد يدوياً. تفاصيل الاسترداد موضحة في سياسة الاسترداد.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="5. Acceptable Use &amp; Data Sources" data-ar="5. الاستخدام المقبول ومصادر البيانات">5. Acceptable Use &amp; Data Sources</h2>
-      <p data-en="You agree not to scrape, resell, reverse-engineer, overload our APIs, or redistribute private VIP channel content without written permission. Market data is aggregated from third-party public APIs and may experience upstream delays or temporary interruptions without warranty."
-         data-ar="توافق على عدم إساءة استخدام واجهات البرمجة أو إعادة بيع أو إعادة نشر محتوى قناة VIP الخاصة دون إذن خطي. تُجمع بيانات الأسواق من مزوّدين خارجيين وقد تتعرض لتأخير أو انقطاع مؤقت من المصدر.">
-        You agree not to scrape, resell, reverse-engineer, overload our APIs, or redistribute private VIP channel content without written permission. Market data is aggregated from third-party public APIs and may experience upstream delays or temporary interruptions without warranty.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="5. الاستخدام المقبول ومصادر البيانات" data-en="5. Acceptable Use &amp; Data Sources">5. الاستخدام المقبول ومصادر البيانات</h2>
+        <p data-ar="توافق على عدم إساءة استخدام واجهات البرمجة أو إعادة بيع أو إعادة نشر محتوى قناة VIP الخاصة دون إذن خطي. تُجمع بيانات الأسواق من مزوّدين خارجيين وقد تتعرض لتأخير أو انقطاع مؤقت من المصدر."
+           data-en="You agree not to scrape, resell, overload our APIs, or redistribute private VIP channel content without written permission. Market data is aggregated from third-party public APIs and may experience upstream delays.">
+          توافق على عدم إساءة استخدام واجهات البرمجة أو إعادة بيع أو إعادة نشر محتوى قناة VIP الخاصة دون إذن خطي. تُجمع بيانات الأسواق من مزوّدين خارجيين وقد تتعرض لتأخير أو انقطاع مؤقت من المصدر.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="6. Contact Information" data-ar="6. معلومات التواصل">6. Contact Information</h2>
-      <p data-en="For questions, billing help, or account requests, contact us at ahamowi@gmail.com or through our official support bot @RatePathTerminalBot on Telegram."
-         data-ar="للاستفسارات أو مساعدة الفوترة أو طلبات الحساب، تواصل معنا عبر البريد ahamowi@gmail.com أو عبر بوت الدعم الرسمي @RatePathTerminalBot على تيليجرام.">
-        For questions, billing help, or account requests, contact us at ahamowi@gmail.com or through our official support bot @RatePathTerminalBot on Telegram.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="6. معلومات التواصل" data-en="6. Contact Information">6. معلومات التواصل</h2>
+        <p data-ar="للاستفسارات أو مساعدة الفوترة أو طلبات الحساب، تواصل معنا عبر البريد ahamowi@gmail.com أو عبر بوت الدعم الرسمي @RatePathTerminalBot على تيليجرام."
+           data-en="For questions, billing help, or account requests, contact us at ahamowi@gmail.com or through our official support bot @RatePathTerminalBot on Telegram.">
+          للاستفسارات أو مساعدة الفوترة أو طلبات الحساب، تواصل معنا عبر البريد ahamowi@gmail.com أو عبر بوت الدعم الرسمي @RatePathTerminalBot على تيليجرام.
+        </p>
+      </section>
+    </article>
   </main>
 
-  <footer class="max-w-4xl mx-auto px-4 py-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-    <span>© 2026 RatePath (ratepathlive.com)</span>
-    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4">
-      <a href="/" class="hover:text-white">Home</a>
-      <a href="/pricing/" class="hover:text-white">Pricing</a>
-      <a href="/privacy/" class="hover:text-white">Privacy</a>
-      <a href="/refund/" class="hover:text-white">Refund Policy</a>
+  <footer class="rp-legal-wrap px-3 sm:px-5 py-7 border-t rp-border-soft text-xs sm:text-sm rp-text-secondary flex flex-wrap items-center justify-between gap-3">
+    <span>© 2026 RatePath • ratepathlive.com</span>
+    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4 font-bold">
+      <a href="/" class="rp-text-primary hover:underline" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+      <a href="/pricing/" class="hover:underline" data-ar="الباقات" data-en="Pricing">الباقات</a>
+      <a href="/privacy/" class="hover:underline" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
+      <a href="/refund/" class="hover:underline" data-ar="الاسترداد" data-en="Refund">الاسترداد</a>
     </nav>
   </footer>
 
-  <script type="module" src="/js/pricing-page.js?v=27"></script>
+  <script type="module" src="/js/pricing-page.js?v=20261218_v1"></script>
 </body>
 </html>

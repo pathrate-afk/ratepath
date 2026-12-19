@@ -238,7 +238,7 @@ export function addAssetToWorkspace(workspace, assetDescriptor, { pinTop = false
       name_ar: assetDescriptor.name_ar || assetDescriptor.name || id,
       price_usd: assetDescriptor.price_usd || null,
       units_per_usd: assetDescriptor.units_per_usd || null,
-      change_24h_pct: assetDescriptor.change_24h_pct || "0.00",
+      change_24h_pct: assetDescriptor.change_24h_pct ?? null,
       logo_url: assetDescriptor.logo_url || "",
       rank: assetDescriptor.rank ?? null,
       category: assetDescriptor.category || (assetDescriptor.units_per_usd ? "fiat" : "crypto"),

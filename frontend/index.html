@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" data-theme="light">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>RatePath (ريت باث) | Live Currency Converter &amp; Gold Price Today (USD to SYP, TRY, EGP)</title>
+  <title>ريت باث (RatePath) | أسعار الدولار والليرة السورية والذهب اليوم ومحول العملات</title>
   <meta name="description" content="Live currency converter, gold &amp; silver price today (24K/21K/18K), real-time USD to SYP, TRY, EGP, EUR, GBP, SAR, AED, BTC, ETH, SOL &amp; USDT. محول العملات المباشر وسعر الذهب اليوم والدولار مقابل الليرة السورية والتركية والجنيه المصري." />
   <meta name="keywords" content="live currency converter, gold price today, USD to SYP, USD to TRY, USD to EGP, silver price, BTC, ETH, SOL, USDT, محول العملات, سعر الذهب اليوم, سعر الدولار مقابل الليرة السورية, سعر الدولار مقابل الليرة التركية, سعر الدولار في مصر" />
   <meta name="theme-color" content="#F5F4EF" />
@@ -48,11 +48,11 @@
   <meta name="msapplication-TileColor" content="#F5F4EF" />
   <meta name="msapplication-TileImage" content="./icons/icon-192x192.png" />
 
-  <!-- Ergonomic Fonts: IBM Plex Sans Arabic (AR) & Plus Jakarta Sans (EN), zero swap CLS -->
+  <!-- Ergonomic Fonts (2 crisp weights: 400 & 700): IBM Plex Sans Arabic (AR) & Plus Jakarta Sans (EN) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=optional" rel="stylesheet" media="print" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=optional" rel="stylesheet" /></noscript>
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
 
   <!-- Production Tailwind CSS + Ergonomic Optical Token System -->
   <link rel="stylesheet" href="./styles/tailwind.min.css?v=20261216_v4" />
@@ -98,47 +98,54 @@
         </div>
       </a>
 
-      <!-- 2. Center Reassuring Daily Habit Pill (Desktop/Tablet) -->
-      <div id="daily-habit-pill"
-        class="hidden lg:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full rp-habit-pill text-xs font-medium max-w-md xl:max-w-lg truncate">
-        <span id="daily-habit-icon" aria-hidden="true">☀️</span>
-        <span id="daily-habit-text" class="truncate" data-i18n="dailyHabitDefault">
-          Today's summary: Markets are calm and moving steadily.
-        </span>
-      </div>
-
-      <!-- 3. Clean 4-Item Utility Cluster: AR/EN | Theme | Sync | Calm VIP -->
-      <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+      <!-- 2. Clean 3-Item Utility Cluster: AR/EN | Settings (Theme + Sync) | Calm VIP -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <!-- AR / EN Toggle -->
         <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
-          <button id="btn-lang-en" type="button" data-active="true"
-            class="rp-lang-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold cursor-pointer">
+          <button id="btn-lang-en" type="button" data-active="false"
+            class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
             EN
           </button>
-          <button id="btn-lang-ar" type="button" data-active="false"
-            class="rp-lang-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold cursor-pointer">
+          <button id="btn-lang-ar" type="button" data-active="true"
+            class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
             عربي
           </button>
         </div>
 
-        <!-- Morning Paper / Velvet Evening Theme Toggle -->
-        <button id="btn-toggle-theme" type="button" aria-label="Switch to dark theme" title="Toggle Light / Dark Theme"
-          class="rp-btn-secondary inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 cursor-pointer">
-          <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
-        </button>
+        <!-- Unified Settings Menu (Theme Toggle + Sync Workspace) -->
+        <div id="header-settings-wrap" class="relative">
+          <button id="btn-header-settings" type="button" aria-label="إعدادات العرض والمزامنة" title="الإعدادات"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="header-settings-menu"
+            class="rp-btn-secondary relative inline-flex items-center justify-center w-9 h-9 rounded-xl shrink-0 cursor-pointer">
+            <span aria-hidden="true" class="text-sm leading-none">⚙️</span>
+            <span id="header-settings-sync-dot" class="hidden absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>
+          </button>
 
-        <!-- Account / Cloud Sync Icon Button -->
-        <button id="btn-open-auth-sync" type="button" aria-label="Sync Workspace by Email" title="Sync Workspace"
-          class="rp-btn-secondary relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 cursor-pointer">
-          <span aria-hidden="true" class="text-sm leading-none">👤</span>
-          <span id="auth-sync-dot" class="hidden absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-emerald-500"></span>
-        </button>
+          <div id="header-settings-menu" role="menu" aria-labelledby="btn-header-settings"
+            class="hidden rp-settings-menu absolute end-0 mt-2 p-1.5 z-50 space-y-1">
+            <button id="btn-toggle-theme" type="button" role="menuitem" aria-label="التبديل إلى الوضع المسائي الداكن"
+              class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+                <span id="theme-toggle-label" data-i18n="menuThemeDark">الوضع المسائي الداكن</span>
+              </span>
+            </button>
+            <button id="btn-open-auth-sync" type="button" role="menuitem" aria-label="مزامنة قائمتي بالبريد الإلكتروني"
+              class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span aria-hidden="true" class="text-sm leading-none">👤</span>
+                <span id="auth-sync-btn-label" data-i18n="menuSyncWorkspace">مزامنة قائمتي</span>
+              </span>
+              <span id="auth-sync-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500 shrink-0" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
 
-        <!-- ONE Calm VIP Account Button -->
+        <!-- ONE Calm Highlighted VIP Button -->
         <button id="btn-open-vip-alerts" type="button"
-          class="rp-btn-primary inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 h-8 sm:h-9 rounded-xl text-[11px] sm:text-xs font-bold whitespace-nowrap cursor-pointer">
+          class="rp-btn-primary inline-flex items-center gap-1 sm:gap-1.5 px-3 sm:px-4 h-9 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap cursor-pointer">
           <span aria-hidden="true">⭐</span>
-          <span data-i18n="vipAccountBtn">VIP Account</span>
+          <span data-i18n="vipAccountBtn">حساب VIP</span>
         </button>
       </div>
     </div>
@@ -149,13 +156,13 @@
   <!-- ===================================================================== -->
   <main class="w-full max-w-[1600px] mx-auto px-3 sm:px-5 lg:px-8 pt-4 sm:pt-6 space-y-5">
 
-    <!-- Mobile Compact Reassuring Habit Pill (< 1024px) -->
-    <div id="daily-habit-pill-mobile"
-      class="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl rp-habit-pill text-xs font-medium">
-      <span id="daily-habit-icon-mobile" aria-hidden="true">☀️</span>
-      <span id="daily-habit-text-mobile" class="truncate" data-i18n="dailyHabitDefault">
-        Today's summary: Markets are calm and moving steadily.
-      </span>
+    <!-- Unified Plain-Language Daily Market Sentence (Generated from Real Live Data) -->
+    <div id="daily-habit-pill"
+      class="flex items-center gap-2.5 px-4 py-2.5 rounded-2xl rp-habit-pill text-sm leading-relaxed">
+      <span id="daily-habit-icon" class="shrink-0" aria-hidden="true">☀️</span>
+      <p id="daily-habit-text" class="rp-text-primary m-0" data-i18n="dailyHabitDefault">
+        الليرة السورية والذهب والعملات بتحديث مباشر وهادئ اليوم.
+      </p>
     </div>
 
     <div class="rp-golden-grid">
@@ -211,30 +218,55 @@
             </div>
           </div>
 
-          <!-- Beginner-Friendly 4-Column Table -->
+          <!-- "Since Your Last Visit" Dismissible Strip (Hidden on first visit) -->
+          <div id="since-last-visit-strip" role="region" aria-label="Changes since your last visit"
+            class="hidden rp-last-visit-strip px-3 py-2.5 flex items-start sm:items-center justify-between gap-2 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 min-w-0">
+              <span class="font-bold rp-text-secondary shrink-0" data-i18n="sinceLastVisitPrefix">Since your last visit:</span>
+              <div id="since-last-visit-items" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <button id="btn-dismiss-last-visit" type="button" aria-label="Dismiss"
+              class="rp-btn-secondary w-7 h-7 inline-flex items-center justify-center rounded-lg text-xs font-bold shrink-0 cursor-pointer">
+              ✕
+            </button>
+          </div>
+
+          <!-- Feed Freshness Status Line (Reserved height for zero CLS) -->
+          <div id="feed-freshness-bar" class="min-h-[24px] flex items-center justify-between gap-2 text-xs rp-text-secondary">
+            <span class="inline-flex items-center gap-2 min-w-0">
+              <span id="feed-freshness-dot" class="rp-fresh-dot rp-fresh-dot-live" aria-hidden="true"></span>
+              <span id="feed-freshness-text" class="font-medium truncate">Updated just now</span>
+            </span>
+          </div>
+
+          <!-- Clean Rates Table (Desktop: 5 Columns; Mobile <640px: Flag, Name, Big Mid Price & 24h + Tap to Expand) -->
           <div class="rp-table-wrap">
-            <!-- 4-Column Sticky Header -->
+            <!-- Responsive Table Header -->
             <div id="rates-board-head"
-              class="grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold">
-              <div class="col-span-6 sm:col-span-4 text-start" data-i18n="colAssetName">Currency &amp; Asset</div>
-              <div class="hidden sm:block sm:col-span-3 text-end" data-i18n="colPerUsd">Price / Per $1</div>
-              <div class="col-span-3 sm:col-span-2 text-end" data-i18n="colBuy">Buy</div>
-              <div class="col-span-3 sm:col-span-3 text-end" data-i18n="colSell">Sell</div>
+              class="rp-rates-grid px-3 sm:px-4 py-2.5 text-[11px] sm:text-xs font-bold">
+              <div class="text-start" data-i18n="colAssetName">Currency &amp; Asset</div>
+              <div class="sm:hidden text-end" data-i18n="colMobilePrice24h">Price · 24h</div>
+              <div class="hidden sm:block text-end" data-i18n="colPerUsd">Price / Per $1</div>
+              <div class="hidden sm:block text-end" data-i18n="colChange24h">24h</div>
+              <div class="hidden sm:block text-end" data-i18n="colBuy">Buy</div>
+              <div class="hidden sm:block text-end" data-i18n="colSell">Sell</div>
             </div>
 
             <!-- Live Asset Rows (Reserve exact 17-row height to guarantee 0.000 CLS on mobile & desktop) -->
-            <div id="grid-workspace" data-view="board" class="min-h-[1060px]">
-              <div class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-3.5">
-                <div class="col-span-6 sm:col-span-4 flex items-center gap-3"><span class="w-9 h-9 rounded-full rp-skeleton shrink-0"></span><div class="space-y-1.5 flex-1"><div class="h-3.5 w-24 rp-skeleton"></div><div class="h-2.5 w-16 rp-skeleton"></div></div></div>
-                <div class="hidden sm:flex sm:col-span-3 justify-end"><div class="h-4 w-20 rp-skeleton"></div></div>
-                <div class="col-span-3 sm:col-span-2 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
-                <div class="col-span-3 sm:col-span-3 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
+            <div id="grid-workspace" data-view="board" class="min-h-[1088px]">
+              <div class="rp-board-row rp-rates-grid px-3 sm:px-4 py-3.5">
+                <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-full rp-skeleton shrink-0"></span><div class="space-y-1.5 flex-1"><div class="h-3.5 w-24 rp-skeleton"></div><div class="h-2.5 w-16 rp-skeleton"></div></div></div>
+                <div class="flex justify-end"><div class="h-5 w-20 rp-skeleton"></div></div>
+                <div class="hidden sm:flex justify-end"><div class="h-5 w-14 rp-skeleton"></div></div>
+                <div class="hidden sm:flex justify-end"><div class="h-4 w-14 rp-skeleton"></div></div>
+                <div class="hidden sm:flex justify-end"><div class="h-4 w-14 rp-skeleton"></div></div>
               </div>
-              <div class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-3.5">
-                <div class="col-span-6 sm:col-span-4 flex items-center gap-3"><span class="w-9 h-9 rounded-full rp-skeleton shrink-0"></span><div class="space-y-1.5 flex-1"><div class="h-3.5 w-20 rp-skeleton"></div><div class="h-2.5 w-14 rp-skeleton"></div></div></div>
-                <div class="hidden sm:flex sm:col-span-3 justify-end"><div class="h-4 w-16 rp-skeleton"></div></div>
-                <div class="col-span-3 sm:col-span-2 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
-                <div class="col-span-3 sm:col-span-3 flex justify-end"><div class="h-7 w-16 rp-skeleton"></div></div>
+              <div class="rp-board-row rp-rates-grid px-3 sm:px-4 py-3.5">
+                <div class="flex items-center gap-3"><span class="w-9 h-9 rounded-full rp-skeleton shrink-0"></span><div class="space-y-1.5 flex-1"><div class="h-3.5 w-20 rp-skeleton"></div><div class="h-2.5 w-14 rp-skeleton"></div></div></div>
+                <div class="flex justify-end"><div class="h-5 w-16 rp-skeleton"></div></div>
+                <div class="hidden sm:flex justify-end"><div class="h-5 w-14 rp-skeleton"></div></div>
+                <div class="hidden sm:flex justify-end"><div class="h-4 w-14 rp-skeleton"></div></div>
+                <div class="hidden sm:flex justify-end"><div class="h-4 w-14 rp-skeleton"></div></div>
               </div>
             </div>
           </div>
@@ -373,11 +405,11 @@
             <div id="outlook-news-list" class="space-y-2 text-xs"></div>
           </div>
 
-          <!-- ONE Calm Full-Width Price Alert Button -->
+          <!-- Calm Secondary Price Alert Action (keeps VIP as the single highlighted CTA) -->
           <button id="btn-converter-alert-cta" type="button"
-            class="rp-btn-primary w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+            class="rp-btn-accent-soft w-full py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
             <span aria-hidden="true">🔔</span>
-            <span data-i18n="setPriceAlertBtn">Set Price Alert</span>
+            <span data-i18n="setPriceAlertBtn">تفعيل تنبيه سعري</span>
           </button>
         </section>
 
@@ -890,10 +922,11 @@
         <div class="flex items-center gap-2.5 min-w-0">
           <span id="detail-modal-flag" class="hidden shrink-0" aria-hidden="true"></span>
           <div class="min-w-0">
-            <h2 id="detail-modal-title" class="text-base sm:text-lg font-extrabold rp-text-primary truncate">Asset Details</h2>
-            <div class="flex flex-wrap items-center gap-2 mt-0.5">
-              <span id="detail-modal-subtitle" class="text-xs rp-text-secondary"></span>
-              <span id="detail-modal-spot" class="text-xs font-extrabold rp-text-accent tabular-nums" dir="ltr"></span>
+            <h2 id="detail-modal-title" class="text-base sm:text-lg font-bold rp-text-primary leading-snug">Asset Details</h2>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
+              <span id="detail-modal-subtitle" class="text-xs sm:text-sm rp-text-secondary"></span>
+              <span id="detail-modal-spot" class="text-xs sm:text-sm font-bold rp-text-accent tabular-nums" dir="ltr"></span>
+              <span id="detail-modal-peg-badge" class="hidden rp-peg-badge px-2.5 py-0.5 text-xs font-bold"></span>
             </div>
           </div>
         </div>

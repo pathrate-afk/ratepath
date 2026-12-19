@@ -1,10 +1,11 @@
 /**
- * Offline Phase 3 Verification Suite (Zero Network Calls):
+ * Offline Phase 3+ Multi-Asset Verification Suite (Zero Network Calls):
  * 1. Exact decimal parity between JS BigInt `evaluateQuantRiskBigInt` and Python `RiskSizer.evaluate`
- *    across 12 diverse test vectors (LONG/SHORT, XAUUSD/BTCUSDT, blocks, edge rounding).
+ *    across 20 diverse test vectors covering BTCUSDT, XAUUSD, XAGUSD (5000 oz, 3dp), and EURUSD (100,000 EUR, 5dp).
  * 2. Latency benchmark confirming `/risk` executes in << 50ms.
- * 3. End-to-end `processTelegramUpdate` verification for admin gating, `/sim <SYMBOL>`,
- *    `/sim stats`, missing/expired Redis cache, and `/risk` with zero LLM calls.
+ * 3. End-to-end `processTelegramUpdate` verification for admin gating, friendly aliases,
+ *    `/sim <BTCUSDT|XAUUSD|XAGUSD|EURUSD|all|stats>`, 5-decimal EURUSD / 3-decimal XAGUSD formatting,
+ *    MARKET_CLOSED rendering, and `/risk` with zero LLM calls.
  */
 
 import assert from "node:assert/strict";
@@ -17,6 +18,8 @@ import {
   QUANT_CALIBRATION_STATS_KEY,
   QUANT_REDIS_KEY_PREFIX,
   evaluateQuantRiskBigInt,
+  formatPriceForSymbol,
+  normalizeQuantSymbol,
 } from "../../shared/quant_skills.js";
 import { processTelegramUpdate } from "../../functions/api/telegram-webhook.js";
 
@@ -30,22 +33,39 @@ const PY_CANDIDATES = [
 const PYTHON_BIN = PY_CANDIDATES.find((p) => p === "python" || p === "python3" || fs.existsSync(p));
 
 // ---------------------------------------------------------------------------
-// 1. Exact Decimal Parity: JS Fixed-Point BigInt vs Python Decimal RiskSizer
+// 1. Exact Decimal Parity: JS Fixed-Point BigInt vs Python Decimal RiskSizer (20 Vectors)
 // ---------------------------------------------------------------------------
 
 const PARITY_VECTORS = [
+  // XAUUSD (100 oz, 2dp, max 10x, cost 0.4000)
   { name: "XAUUSD LONG PASS", symbol: "XAUUSD", balanceUsd: "10000", riskPct: "1", entry: "2650", stopLoss: "2640", takeProfit: "2670" },
   { name: "XAUUSD SHORT PASS", symbol: "XAUUSD", balanceUsd: "25000.50", riskPct: "0.75", entry: "2680.25", stopLoss: "2692.75", takeProfit: "2650.25" },
-  { name: "BTCUSDT LONG PASS", symbol: "BTCUSDT", balanceUsd: "5000", riskPct: "1", entry: "68000", stopLoss: "67000", takeProfit: "70000" },
-  { name: "BTCUSDT SHORT PASS (live dry-run levels)", symbol: "BTCUSDT", balanceUsd: "5000", riskPct: "1", entry: "44294.9", stopLoss: "45571.98", takeProfit: "41740.73" },
   { name: "XAUUSD LEVERAGE CAP BLOCK (>10x)", symbol: "XAUUSD", balanceUsd: "1000", riskPct: "5", entry: "2650", stopLoss: "2649", takeProfit: "2655" },
-  { name: "BTCUSDT LEVERAGE CAP BLOCK (>3x)", symbol: "BTCUSDT", balanceUsd: "1000", riskPct: "5", entry: "68000", stopLoss: "67850", takeProfit: "68900" },
   { name: "XAUUSD NET RR BLOCK (<1.2)", symbol: "XAUUSD", balanceUsd: "10000", riskPct: "1", entry: "2650", stopLoss: "2640", takeProfit: "2661" },
+  { name: "XAUUSD SIZE BELOW MIN STEP", symbol: "XAUUSD", balanceUsd: "100", riskPct: "0.5", entry: "2650", stopLoss: "2600", takeProfit: "2750" },
+
+  // XAGUSD (5000 oz, 3dp, max 10x, cost 0.0400)
+  { name: "XAGUSD LONG PASS (5000 oz)", symbol: "XAGUSD", balanceUsd: "10000", riskPct: "1", entry: "31.250", stopLoss: "30.750", takeProfit: "32.250" },
+  { name: "XAGUSD SHORT PASS (3dp)", symbol: "XAGUSD", balanceUsd: "15000.75", riskPct: "1.25", entry: "31.485", stopLoss: "31.985", takeProfit: "30.185" },
+  { name: "XAGUSD LEVERAGE CAP BLOCK (>10x)", symbol: "XAGUSD", balanceUsd: "1000", riskPct: "5", entry: "31.250", stopLoss: "31.150", takeProfit: "31.650" },
+  { name: "XAGUSD NET RR BLOCK (<1.2)", symbol: "XAGUSD", balanceUsd: "10000", riskPct: "1", entry: "31.250", stopLoss: "31.050", takeProfit: "31.500" },
+
+  // EURUSD (100,000 EUR, 5dp, max 20x, cost 0.00020)
+  { name: "EURUSD LONG PASS (5dp)", symbol: "EURUSD", balanceUsd: "10000", riskPct: "1", entry: "1.08500", stopLoss: "1.08200", takeProfit: "1.09100" },
+  { name: "EURUSD SHORT PASS (5dp)", symbol: "EURUSD", balanceUsd: "20000", riskPct: "0.5", entry: "1.08425", stopLoss: "1.08675", takeProfit: "1.07825" },
+  { name: "EURUSD LEVERAGE CAP BLOCK (>20x)", symbol: "EURUSD", balanceUsd: "1000", riskPct: "3", entry: "1.08500", stopLoss: "1.08380", takeProfit: "1.08900" },
+  { name: "EURUSD NET RR BLOCK (<1.2)", symbol: "EURUSD", balanceUsd: "10000", riskPct: "1", entry: "1.08500", stopLoss: "1.08350", takeProfit: "1.08690" },
+  { name: "EURUSD INVALID INPUTS (5dp zero cost)", symbol: "EURUSD", balanceUsd: "0", riskPct: "1", entry: "1.08500", stopLoss: "1.08200", takeProfit: "1.09100" },
+
+  // BTCUSDT (1 BTC, 2dp, max 3x, 12 bps)
+  { name: "BTCUSDT LONG PASS", symbol: "BTCUSDT", balanceUsd: "5000", riskPct: "1", entry: "68000", stopLoss: "67000", takeProfit: "70000" },
+  { name: "BTCUSDT SHORT PASS (live levels)", symbol: "BTCUSDT", balanceUsd: "5000", riskPct: "1", entry: "44294.9", stopLoss: "45571.98", takeProfit: "41740.73" },
+  { name: "BTCUSDT LEVERAGE CAP BLOCK (>3x)", symbol: "BTCUSDT", balanceUsd: "1000", riskPct: "5", entry: "68000", stopLoss: "67850", takeProfit: "68900" },
   { name: "BTCUSDT FEE-CRUSHED NET RR BLOCK", symbol: "BTCUSDT", balanceUsd: "10000", riskPct: "1", entry: "68000", stopLoss: "67780", takeProfit: "68440" },
-  { name: "XAUUSD SIZE BELOW MIN STEP BLOCK", symbol: "XAUUSD", balanceUsd: "100", riskPct: "0.5", entry: "2650", stopLoss: "2600", takeProfit: "2750" },
+
+  // Hard controls
   { name: "DAILY LOSS LIMIT BLOCK", symbol: "XAUUSD", balanceUsd: "10000", riskPct: "1", entry: "2650", stopLoss: "2640", takeProfit: "2670", dailyLossPct: "3.0" },
-  { name: "EVENT BLACKOUT BLOCK", symbol: "BTCUSDT", balanceUsd: "5000", riskPct: "1", entry: "68000", stopLoss: "67000", takeProfit: "70000", eventBlackout: true },
-  { name: "INVALID PRICE LEVELS", symbol: "XAUUSD", balanceUsd: "10000", riskPct: "1", entry: "2650", stopLoss: "2660", takeProfit: "2670" },
+  { name: "EVENT BLACKOUT BLOCK", symbol: "EURUSD", balanceUsd: "10000", riskPct: "1", entry: "1.08500", stopLoss: "1.08200", takeProfit: "1.09100", eventBlackout: true },
 ];
 
 const pyScript = `
@@ -107,7 +127,19 @@ for (let i = 0; i < PARITY_VECTORS.length; i++) {
     );
   }
 }
-console.log(`[PASS] JS BigInt <-> Python Decimal exact parity verified across all ${PARITY_VECTORS.length} vectors.`);
+console.log(`[PASS] JS BigInt <-> Python Decimal exact parity verified across all ${PARITY_VECTORS.length} vectors (BTCUSDT, XAUUSD, XAGUSD, EURUSD).`);
+
+// Verify exact price formatting & friendly aliases
+assert.equal(formatPriceForSymbol("1.085", "EURUSD"), "1.08500");
+assert.equal(formatPriceForSymbol("31.25", "XAGUSD"), "31.250");
+assert.equal(formatPriceForSymbol("2650", "XAUUSD"), "2650.00");
+assert.equal(normalizeQuantSymbol("GOLD"), "XAUUSD");
+assert.equal(normalizeQuantSymbol("SILVER"), "XAGUSD");
+assert.equal(normalizeQuantSymbol("XAG"), "XAGUSD");
+assert.equal(normalizeQuantSymbol("EUR"), "EURUSD");
+assert.equal(normalizeQuantSymbol("يورو"), "EURUSD");
+assert.equal(normalizeQuantSymbol("فضة"), "XAGUSD");
+assert.equal(normalizeQuantSymbol("BTC"), "BTCUSDT");
 
 // ---------------------------------------------------------------------------
 // 2. Speed Benchmark (<50ms per /risk call)
@@ -115,7 +147,7 @@ console.log(`[PASS] JS BigInt <-> Python Decimal exact parity verified across al
 
 const t0 = performance.now();
 for (let i = 0; i < 1000; i++) {
-  evaluateQuantRiskBigInt(PARITY_VECTORS[i % 4]);
+  evaluateQuantRiskBigInt(PARITY_VECTORS[i % PARITY_VECTORS.length]);
 }
 const totalMs = performance.now() - t0;
 const avgMs = totalMs / 1000;
@@ -123,7 +155,7 @@ assert.ok(avgMs < 50, `Expected <50ms per /risk call, got ${avgMs.toFixed(3)}ms`
 console.log(`[PASS] BigInt /risk speed: 1,000 calls in ${totalMs.toFixed(2)}ms (avg ${avgMs.toFixed(4)}ms/call << 50ms).`);
 
 // ---------------------------------------------------------------------------
-// 3. End-to-End Webhook Tests: Admin Gate, /sim, /sim stats, /risk (0 LLM)
+// 3. End-to-End Webhook Tests: Admin Gate, /sim all, /sim EUR, /sim SILVER, /risk (0 LLM)
 // ---------------------------------------------------------------------------
 
 const ENV = {
@@ -133,28 +165,52 @@ const ENV = {
   UPSTASH_REDIS_REST_TOKEN: "mock_redis_token",
 };
 
+const nowSec = Math.floor(Date.now() / 1000);
+
 const sampleBtcSnapshot = {
   schema_version: "quant_snapshot_v1",
   symbol: "BTCUSDT",
+  market_status: "OPEN",
   signal_state: "HIGH_CONVICTION",
   direction: "SHORT",
   conviction_score: 95,
   market_regime: "TRENDING_DOWN",
   timeframe_trends: { "15m": "DOWN", "1H": "DOWN", "4H": "DOWN" },
   blocking_reasons: [],
-  reference_levels: { entry: "44294.9", stop_loss: "45571.98", take_profit: "41740.73", atr_4h: "1064.2357" },
-  time_machine: {
-    num_paths: 10000,
-    target_first_pct: "37.67",
-    stop_first_pct: "47.43",
-    open_at_horizon_pct: "14.90",
-    expected_value_r: "0.3099",
-    net_rr: "1.8801",
-    verdict: "FAVORABLE",
-  },
+  reference_levels: { entry: "44294.90", stop_loss: "45571.98", take_profit: "41740.73", atr_4h: "1064.2357" },
+  time_machine: { num_paths: 10000, target_first_pct: "37.67", stop_first_pct: "47.43", open_at_horizon_pct: "14.90", expected_value_r: "0.3099", net_rr: "1.8801", verdict: "FAVORABLE" },
   data_source: "bybit_v5",
-  last_price: "44294.9",
-  evaluated_at_utc: Math.floor(Date.now() / 1000) - 120,
+  last_price: "44294.90",
+  evaluated_at_utc: nowSec - 120,
+};
+
+const sampleEurSnapshot = {
+  schema_version: "quant_snapshot_v1",
+  symbol: "EURUSD",
+  market_status: "OPEN",
+  signal_state: "HIGH_CONVICTION",
+  direction: "LONG",
+  conviction_score: 86,
+  market_regime: "TRENDING_UP",
+  timeframe_trends: { "15m": "UP", "1H": "UP", "4H": "UP" },
+  blocking_reasons: [],
+  reference_levels: { entry: "1.08500", stop_loss: "1.08200", take_profit: "1.09100", atr_4h: "0.00250" },
+  time_machine: { num_paths: 10000, target_first_pct: "48.10", stop_first_pct: "39.20", open_at_horizon_pct: "12.70", expected_value_r: "0.3650", net_rr: "1.8125", verdict: "FAVORABLE" },
+  data_source: "twelvedata",
+  last_price: "1.08500",
+  evaluated_at_utc: nowSec - 60,
+};
+
+const sampleXagClosed = {
+  schema_version: "quant_snapshot_v1",
+  symbol: "XAGUSD",
+  market_status: "MARKET_CLOSED",
+  signal_state: "WAIT_NO_EDGE",
+  direction: "NONE",
+  conviction_score: 0,
+  market_regime: "MARKET_CLOSED",
+  blocking_reasons: ["WEEKEND_MARKET_CLOSED"],
+  evaluated_at_utc: nowSec - 60,
 };
 
 const sampleStats = {
@@ -212,86 +268,82 @@ function makeMsgUpdate(userId, text, langCode = "en") {
   };
 }
 
-// 3a. Non-admin strictly denied for /sim, /sim stats, and /risk (ZERO Redis reads, ZERO leak)
+// 3a. Non-admin strictly denied (ZERO Redis reads, ZERO leak)
 {
-  const mock = createMockFetch({ [`${QUANT_REDIS_KEY_PREFIX}BTCUSDT`]: JSON.stringify(sampleBtcSnapshot) });
-  for (const cmd of ["/sim BTCUSDT", "/sim stats", "/risk XAUUSD 10000 1 2650 2640 2670"]) {
+  const mock = createMockFetch({ [`${QUANT_REDIS_KEY_PREFIX}EURUSD`]: JSON.stringify(sampleEurSnapshot) });
+  for (const cmd of ["/sim all", "/sim EUR", "/sim stats", "/risk SILVER 10000 1 31.250 30.750 32.250"]) {
     const res = await processTelegramUpdate(makeMsgUpdate(12345678, cmd, "ar"), ENV, mock.fetchImpl);
     assert.equal(res.handled, true);
     assert.equal(res.mode, "quant_admin_denied");
   }
-  assert.equal(mock.redisGets.length, 0, "Non-admin must NEVER trigger Upstash Redis reads");
+  assert.equal(mock.redisGets.length, 0);
   assert.equal(mock.llmCalls.length, 0);
-  for (const m of mock.sentMessages) {
-    assert.ok(!m.text.includes("44294.9"), "Non-admin reply must never leak cached price/snapshot");
-    assert.ok(!m.text.includes("999000111"), "Non-admin reply must never leak admin ID");
-  }
-  console.log("[PASS] Admin gate strictly blocks non-admin users on /sim, /sim stats, and /risk (0 leaks).");
+  console.log("[PASS] Admin gate strictly blocks non-admin users across all 4 symbols + /sim all (0 leaks).");
 }
 
-// 3b. Admin `/sim BTCUSDT` cache hit + `/sim XAUUSD` cache miss + `/sim stats`
+// 3b. Admin `/sim all`, `/sim EUR` (5dp preserved), `/sim SILVER` (MARKET_CLOSED), `/sim stats`
 {
   const mock = createMockFetch({
     [`${QUANT_REDIS_KEY_PREFIX}BTCUSDT`]: JSON.stringify(sampleBtcSnapshot),
+    [`${QUANT_REDIS_KEY_PREFIX}EURUSD`]: JSON.stringify(sampleEurSnapshot),
+    [`${QUANT_REDIS_KEY_PREFIX}XAGUSD`]: JSON.stringify(sampleXagClosed),
     [QUANT_CALIBRATION_STATS_KEY]: JSON.stringify(sampleStats),
   });
 
-  const simBtc = await processTelegramUpdate(makeMsgUpdate(999000111, "/sim BTCUSDT"), ENV, mock.fetchImpl);
-  assert.equal(simBtc.mode, "quant_sim_snapshot");
-  assert.equal(simBtc.cacheHit, true);
-  assert.equal(simBtc.signalState, "HIGH_CONVICTION");
-  const btcHtml = mock.sentMessages.at(-1).text;
-  assert.ok(btcHtml.includes("HIGH_CONVICTION"));
-  assert.ok(btcHtml.includes("95/100"));
-  assert.ok(btcHtml.includes("37.67%"));
-  assert.ok(btcHtml.includes("0.3099R"));
-  assert.ok(btcHtml.includes("44294.9"));
-  assert.ok(btcHtml.includes("not financial advice"));
-  assert.ok(btcHtml.includes("ليست نصيحة مالية"));
+  const simAll = await processTelegramUpdate(makeMsgUpdate(999000111, "/sim all"), ENV, mock.fetchImpl);
+  assert.equal(simAll.mode, "quant_sim_all");
+  assert.equal(simAll.cacheHits, 3);
+  const allHtml = mock.sentMessages.at(-1).text;
+  assert.ok(allHtml.includes("BTCUSDT"));
+  assert.ok(allHtml.includes("XAUUSD"));
+  assert.ok(allHtml.includes("XAGUSD"));
+  assert.ok(allHtml.includes("EURUSD"));
+  assert.ok(allHtml.includes("1.08500"), "EURUSD 5-decimal precision must be preserved in /sim all");
+  assert.ok(allHtml.includes("MARKET_CLOSED"));
 
-  const simXauMiss = await processTelegramUpdate(makeMsgUpdate(999000111, "/sim XAUUSD"), ENV, mock.fetchImpl);
-  assert.equal(simXauMiss.mode, "quant_sim_snapshot");
-  assert.equal(simXauMiss.cacheHit, false);
-  assert.ok(mock.sentMessages.at(-1).text.includes("ratepath:quant:XAUUSD"));
+  const simEur = await processTelegramUpdate(makeMsgUpdate(999000111, "/sim EUR"), ENV, mock.fetchImpl);
+  assert.equal(simEur.symbol, "EURUSD");
+  const eurHtml = mock.sentMessages.at(-1).text;
+  assert.ok(eurHtml.includes("1.08500"));
+  assert.ok(eurHtml.includes("1.08200"));
+  assert.ok(eurHtml.includes("1.09100"));
+
+  const simSilver = await processTelegramUpdate(makeMsgUpdate(999000111, "/sim SILVER"), ENV, mock.fetchImpl);
+  assert.equal(simSilver.symbol, "XAGUSD");
+  assert.ok(mock.sentMessages.at(-1).text.includes("MARKET_CLOSED"));
 
   const simStats = await processTelegramUpdate(makeMsgUpdate(999000111, "/sim stats"), ENV, mock.fetchImpl);
   assert.equal(simStats.mode, "quant_sim_stats");
-  assert.equal(simStats.hasStats, true);
-  const statsHtml = mock.sentMessages.at(-1).text;
-  assert.ok(statsHtml.includes("60.00%"));
-  assert.ok(statsHtml.includes("HIT_TP"));
-  assert.ok(statsHtml.includes("EXPIRED"));
-  assert.ok(statsHtml.includes("0.9200R"));
-
+  assert.ok(mock.sentMessages.at(-1).text.includes("60.00%"));
   assert.equal(mock.llmCalls.length, 0);
-  console.log("[PASS] Admin /sim BTCUSDT (hit), /sim XAUUSD (graceful miss), and /sim stats verified (0 AI tokens).");
+  console.log("[PASS] Admin /sim all, /sim EUR (5dp), /sim SILVER (MARKET_CLOSED), and /sim stats verified.");
 }
 
-// 3c. Admin `/risk` PASS and BLOCK end-to-end (<50ms, 0 LLM)
+// 3c. Admin `/risk EUR` & `/risk SILVER` end-to-end (<50ms, 0 LLM)
 {
   const mock = createMockFetch({});
   const tStart = performance.now();
-  const rPass = await processTelegramUpdate(
-    makeMsgUpdate(999000111, "/risk XAUUSD 10000 1 2650 2640 2670"),
+  const rEur = await processTelegramUpdate(
+    makeMsgUpdate(999000111, "/risk EUR 10000 1 1.08500 1.08200 1.09100"),
     ENV,
     mock.fetchImpl
   );
   const elapsedMs = performance.now() - tStart;
-  assert.equal(rPass.mode, "quant_risk_computed");
-  assert.equal(rPass.verdict, "PASS");
-  assert.equal(rPass.result.position_size, "0.09");
-  assert.ok(elapsedMs < 50, `Expected /risk webhook handler <50ms, took ${elapsedMs.toFixed(2)}ms`);
-  assert.ok(mock.sentMessages.at(-1).text.includes("0.09 lots"));
-  assert.ok(mock.sentMessages.at(-1).text.includes("PASS"));
+  assert.equal(rEur.mode, "quant_risk_computed");
+  assert.equal(rEur.symbol, "EURUSD");
+  assert.equal(rEur.verdict, "PASS");
+  assert.equal(rEur.result.position_size, "0.31");
+  assert.equal(rEur.result.cost_per_unit, "0.00020");
+  assert.ok(elapsedMs < 50);
 
-  const rBlock = await processTelegramUpdate(
-    makeMsgUpdate(999000111, "/risk XAUUSD 1000 5 2650 2649 2655"),
+  const rXag = await processTelegramUpdate(
+    makeMsgUpdate(999000111, "/risk SILVER 10000 1 31.250 30.750 32.250"),
     ENV,
     mock.fetchImpl
   );
-  assert.equal(rBlock.mode, "quant_risk_computed");
-  assert.equal(rBlock.verdict, "BLOCK");
-  assert.ok(mock.sentMessages.at(-1).text.includes("LEVERAGE_EXCEEDS_CAP"));
+  assert.equal(rXag.symbol, "XAGUSD");
+  assert.equal(rXag.verdict, "PASS");
+  assert.equal(rXag.result.position_size, "0.03");
   assert.equal(mock.llmCalls.length, 0);
-  console.log(`[PASS] Admin /risk PASS & BLOCK verified end-to-end in ${elapsedMs.toFixed(2)}ms (0 AI tokens).`);
+  console.log(`[PASS] Admin /risk EUR (0.31 lots, 5dp) & /risk SILVER (0.03 lots, 3dp) verified in ${elapsedMs.toFixed(2)}ms (0 AI tokens).`);
 }

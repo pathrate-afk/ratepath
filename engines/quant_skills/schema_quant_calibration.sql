@@ -13,7 +13,7 @@
 
 CREATE TABLE IF NOT EXISTS public.quant_calibration_ledger (
     snapshot_id TEXT PRIMARY KEY,
-    symbol TEXT NOT NULL CHECK (symbol IN ('XAUUSD', 'BTCUSDT')),
+    symbol TEXT NOT NULL CHECK (symbol IN ('XAUUSD', 'XAGUSD', 'EURUSD', 'BTCUSDT')),
     direction TEXT NOT NULL CHECK (direction IN ('LONG', 'SHORT')),
     entry_price NUMERIC(18, 6) NOT NULL,
     stop_loss NUMERIC(18, 6) NOT NULL,

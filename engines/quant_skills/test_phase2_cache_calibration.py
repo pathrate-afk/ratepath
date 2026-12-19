@@ -366,17 +366,15 @@ class TestHonestCalibrationGrading(unittest.TestCase):
 
 
 class _StubProvider:
-    def __init__(self, btc_snap: MarketSnapshot, xau_snap: MarketSnapshot | None = None) -> None:
-        self._btc = btc_snap
-        self._xau = xau_snap
+    def __init__(self, snaps: Mapping[str, MarketSnapshot]) -> None:
+        self._snaps = {k.upper(): v for k, v in snaps.items()}
 
-    def fetch_btcusdt(self) -> MarketSnapshot:
-        return self._btc
-
-    def fetch_xauusd(self) -> MarketSnapshot:
-        if self._xau is None:
-            return MarketSnapshot("XAUUSD", BASE_NOW_UTC, "unavailable", (), (), (), DerivativesContext(), ("no_key",))
-        return self._xau
+    def fetch_symbol(self, symbol: str, *, respect_weekend_close: bool = True) -> MarketSnapshot:
+        del respect_weekend_close
+        sym = symbol.upper()
+        if sym in self._snaps:
+            return self._snaps[sym]
+        return MarketSnapshot(sym, BASE_NOW_UTC, "unavailable", (), (), (), DerivativesContext(), ("no_key",))
 
 
 class TestQuantCycleRunner(unittest.TestCase):
@@ -393,7 +391,7 @@ class TestQuantCycleRunner(unittest.TestCase):
                 dry_run=True,
                 num_paths=1_000,
                 env={},  # No TWELVEDATA_API_KEY / OANDA_API_KEY
-                provider=_StubProvider(btc_snap),  # type: ignore[arg-type]
+                provider=_StubProvider({"BTCUSDT": btc_snap}),  # type: ignore[arg-type]
                 redis_cache=cache,
                 calibration_ledger=ledger,
                 now_utc=BASE_NOW_UTC,
@@ -408,16 +406,67 @@ class TestQuantCycleRunner(unittest.TestCase):
             self.assertEqual(len(set_calls), 0)
             self.assertFalse(local_ledger.exists())
 
-    def test_missing_xauusd_api_key_graceful_skip_without_provider_override(self) -> None:
-        # Calling run_quant_cycle for XAUUSD only with empty env must cleanly skip without HTTP crash
+    def test_missing_fx_metals_keys_and_weekend_guard_in_runner(self) -> None:
+        # Weekday with no keys -> cleanly skips XAUUSD, XAGUSD, EURUSD without crashing
         out = run_quant_cycle(
-            symbols=("XAUUSD",),
+            symbols=("XAUUSD", "XAGUSD", "EURUSD"),
             dry_run=True,
             env={},
             now_utc=BASE_NOW_UTC,
         )
-        self.assertEqual(out["symbols"]["XAUUSD"]["status"], "SKIPPED_MISSING_API_KEY")
-        self.assertEqual(out["symbols"]["XAUUSD"]["redis_key"], "ratepath:quant:XAUUSD")
+        for sym in ("XAUUSD", "XAGUSD", "EURUSD"):
+            self.assertEqual(out["symbols"][sym]["status"], "SKIPPED_MISSING_API_KEY")
+            self.assertEqual(out["symbols"][sym]["redis_key"], f"ratepath:quant:{sym}")
+
+        # Weekend (Saturday 2026-12-19 12:00 UTC) -> FX/Metals return MARKET_CLOSED while BTCUSDT runs 24/7
+        sat_noon = 1797681600
+        btc_sat = MarketSnapshot(
+            symbol="BTCUSDT",
+            fetched_at_utc=sat_noon,
+            source="bybit_v5",
+            candles_15m=_build_fixture_candles(count=120, step_sec=900, end_ts=sat_noon - 60, start_price=Decimal("62000"), drift_per_bar=Decimal("52"), wave_amp=Decimal("120"), wick_amp=Decimal("80")),
+            candles_1h=_build_fixture_candles(count=120, step_sec=3600, end_ts=sat_noon - 120, start_price=Decimal("56000"), drift_per_bar=Decimal("100"), wave_amp=Decimal("220"), wick_amp=Decimal("160")),
+            candles_4h=_build_fixture_candles(count=200, step_sec=14400, end_ts=sat_noon - 120, start_price=Decimal("48000"), drift_per_bar=Decimal("55"), wave_amp=Decimal("320"), wick_amp=Decimal("220")),
+            derivatives=DerivativesContext(funding_rate=Decimal("0.00005"), open_interest=Decimal("52000"), source="bybit_v5"),
+        )
+        wknd_out = run_quant_cycle(
+            symbols=("BTCUSDT", "XAUUSD", "XAGUSD", "EURUSD"),
+            dry_run=True,
+            num_paths=500,
+            env={"TWELVEDATA_API_KEYS": "k1,k2"},
+            provider=_StubProvider({"BTCUSDT": btc_sat}),  # type: ignore[arg-type]
+            now_utc=sat_noon,
+        )
+        self.assertTrue(wknd_out["fx_metals_market_closed"])
+        self.assertEqual(wknd_out["twelvedata_key_count"], 2)
+        self.assertEqual(wknd_out["symbols"]["BTCUSDT"]["status"], "OK")
+        for sym in ("XAUUSD", "XAGUSD", "EURUSD"):
+            self.assertEqual(wknd_out["symbols"][sym]["status"], "MARKET_CLOSED")
+            self.assertIn("WEEKEND_MARKET_CLOSED", wknd_out["symbols"][sym]["blocking_reasons"])
+
+    def test_eurusd_5dp_calibration_grading_and_redis_cache_keys(self) -> None:
+        rec = CalibrationRecord(
+            snapshot_id=f"EURUSD-{BASE_NOW_UTC}",
+            symbol="EURUSD",
+            direction="LONG",
+            entry=Decimal("1.08500"),
+            stop_loss=Decimal("1.08200"),
+            take_profit=Decimal("1.09100"),
+            net_rr=Decimal("1.8125"),
+            expected_value_r=Decimal("0.3500"),
+            conviction_score=86,
+            market_regime="TRENDING_UP",
+            evaluated_at_utc=BASE_NOW_UTC,
+            expires_at_utc=BASE_NOW_UTC + 86400,
+        )
+        hit_tp_bar = Candle(BASE_NOW_UTC + 900, Decimal("1.08500"), Decimal("1.09120"), Decimal("1.08450"), Decimal("1.09110"), Decimal("500"))
+        graded = grade_calibration_record(rec, [hit_tp_bar], now_utc=BASE_NOW_UTC + 1800)
+        self.assertEqual(graded.outcome, "HIT_TP")
+        self.assertEqual(graded.exit_price, Decimal("1.09100"))
+        mm_row = graded.to_market_memory_lesson_row()
+        self.assertEqual(mm_row["assets_bias_24h"], {"EUR": "bullish"})
+        self.assertEqual(mm_row["record_type"], "calibration_lesson")
+        self.assertEqual(mm_row["evaluation_status"], "graded")
 
 
 if __name__ == "__main__":

@@ -23,6 +23,10 @@ from engines.quant_skills.provider import (
     DerivativesContext,
     MarketDataProvider,
     MarketSnapshot,
+    is_fx_metals_market_closed,
+    redact_secrets,
+    resample_candles,
+    resolve_twelvedata_keys,
 )
 from engines.quant_skills.quant_engine import (
     DISCLAIMER_AR,
@@ -30,6 +34,8 @@ from engines.quant_skills.quant_engine import (
     RiskSizer,
     SanityGuard,
     TimeMachineEngine,
+    format_price,
+    get_instrument_spec,
 )
 
 BASE_NOW_UTC: int = 1_766_000_000
@@ -171,13 +177,18 @@ class TestMarketDataProvider(unittest.TestCase):
                 ],
             }
 
-        p_td = MarketDataProvider(http_get=mock_td, twelvedata_api_key="test_td_key", now_fn=lambda: BASE_NOW_UTC)
+        p_td = MarketDataProvider(
+            http_get=mock_td,
+            twelvedata_api_key="test_td_key",
+            twelvedata_spacing_sec=0,
+            now_fn=lambda: BASE_NOW_UTC,
+        )
         s_td = p_td.fetch_xauusd()
         self.assertEqual(s_td.source, "twelvedata")
         self.assertEqual(s_td.candles_15m[-1].close, Decimal("2653.20"))
         self.assertLess(s_td.candles_15m[0].ts, s_td.candles_15m[1].ts)
 
-        def mock_oanda(url: str, headers: Mapping[str, str], _timeout: float) -> dict[str, Any]:
+        def mock_oanda(url: str, headers: Mapping[str, str], _timeout: int) -> dict[str, Any]:
             self.assertIn("api-fxpractice.oanda.com", url)
             self.assertEqual(headers.get("Authorization"), "Bearer test_oanda_key")
             return {
@@ -187,17 +198,154 @@ class TestMarketDataProvider(unittest.TestCase):
                 ]
             }
 
-        p_oa = MarketDataProvider(http_get=mock_oanda, twelvedata_api_key="", oanda_api_key="test_oanda_key", now_fn=lambda: BASE_NOW_UTC)
+        p_oa = MarketDataProvider(
+            http_get=mock_oanda,
+            twelvedata_api_keys="",
+            twelvedata_api_key="",
+            oanda_api_key="test_oanda_key",
+            twelvedata_spacing_sec=0,
+            now_fn=lambda: BASE_NOW_UTC,
+        )
         s_oa = p_oa.fetch_xauusd()
         self.assertEqual(s_oa.source, "oanda_v20_practice")
         self.assertEqual(s_oa.candles_15m[-1].close, Decimal("2654.0"))
 
         # Graceful failure when no key is configured (returns empty snapshot without crashing)
-        p_empty = MarketDataProvider(twelvedata_api_key="", oanda_api_key="", now_fn=lambda: BASE_NOW_UTC)
+        p_empty = MarketDataProvider(
+            twelvedata_api_keys="",
+            twelvedata_api_key="",
+            oanda_api_key="",
+            now_fn=lambda: BASE_NOW_UTC,
+        )
         s_empty = p_empty.fetch_xauusd()
         self.assertEqual(s_empty.source, "unavailable")
         self.assertEqual(len(s_empty.candles_15m), 0)
         self.assertIn("no_xauusd_api_key_configured", s_empty.errors)
+
+    def test_twelvedata_multi_key_rotation_on_429_oanda_fallback_and_resampling(self) -> None:
+        # Key pool resolution order: TWELVEDATA_API_KEYS -> TWELVEDATA_API_KEY (deduped, placeholders skipped)
+        keys = resolve_twelvedata_keys(
+            twelvedata_api_keys="secret_k1, placeholder, secret_k2",
+            twelvedata_api_key="secret_k2",
+        )
+        self.assertEqual(keys, ("secret_k1", "secret_k2"))
+        self.assertEqual(
+            redact_secrets("https://api.twelvedata.com/time_series?symbol=EUR/USD&apikey=secret_k1"),
+            "https://api.twelvedata.com/time_series?symbol=EUR/USD&apikey=***",
+        )
+
+        # 1. Rotation on HTTP 429 JSON response: key1 hits 429 -> rotates to key2 & succeeds in ONLY 2 calls per symbol
+        calls_seen: list[str] = []
+
+        def mock_rotate(url: str, _headers: Mapping[str, str], _timeout: int) -> dict[str, Any]:
+            calls_seen.append(url)
+            if "apikey=secret_k1" in url:
+                return {"status": "error", "code": 429, "message": "You have run out of API credits for the current minute."}
+            self.assertIn("apikey=secret_k2", url)
+            self.assertIn("symbol=EUR%2FUSD", url)
+            return {
+                "status": "ok",
+                "values": [
+                    {"datetime": "2026-12-16 12:45:00", "open": "1.08510", "high": "1.08540", "low": "1.08495", "close": "1.08535"},
+                    {"datetime": "2026-12-16 12:30:00", "open": "1.08490", "high": "1.08520", "low": "1.08480", "close": "1.08510"},
+                    {"datetime": "2026-12-16 12:15:00", "open": "1.08460", "high": "1.08500", "low": "1.08455", "close": "1.08490"},
+                    {"datetime": "2026-12-16 12:00:00", "open": "1.08420", "high": "1.08475", "low": "1.08410", "close": "1.08460"},
+                ],
+            }
+
+        p_rot = MarketDataProvider(
+            http_get=mock_rotate,
+            twelvedata_api_keys="secret_k1,secret_k2",
+            twelvedata_spacing_sec=0,
+            now_fn=lambda: BASE_NOW_UTC,
+        )
+        eur_snap = p_rot.fetch_eurusd()
+        self.assertEqual(eur_snap.source, "twelvedata")
+        self.assertEqual(eur_snap.candles_15m[-1].close, Decimal("1.08535"))
+        # Verify deterministic 15m -> 1H resampling combined all 4 bars cleanly
+        self.assertEqual(len(eur_snap.candles_1h), 1)
+        self.assertEqual(eur_snap.candles_1h[0].open, Decimal("1.08420"))
+        self.assertEqual(eur_snap.candles_1h[0].high, Decimal("1.08540"))
+        self.assertEqual(eur_snap.candles_1h[0].low, Decimal("1.08410"))
+        self.assertEqual(eur_snap.candles_1h[0].close, Decimal("1.08535"))
+        # Verify zero API key values leaked in errors
+        for err_s in eur_snap.errors:
+            self.assertNotIn("secret_k1", err_s)
+            self.assertNotIn("secret_k2", err_s)
+
+        # 2. All Twelve Data keys rate-limited -> automatic fallback to OANDA v20 Practice (XAG_USD)
+        oanda_urls: list[str] = []
+
+        def mock_all_td_429_oanda_ok(url: str, _headers: Mapping[str, str], _timeout: int) -> dict[str, Any]:
+            if "api.twelvedata.com" in url:
+                return {"status": "error", "code": 429, "message": "Rate limit exceeded"}
+            if "api-fxpractice.oanda.com" in url:
+                oanda_urls.append(url)
+                self.assertIn("/instruments/XAG_USD/candles", url)
+                return {
+                    "candles": [
+                        {"time": f"{BASE_NOW_UTC - 900}.000000000", "volume": 50, "mid": {"o": "31.100", "h": "31.280", "l": "31.050", "c": "31.220"}},
+                        {"time": f"{BASE_NOW_UTC - 120}.000000000", "volume": 65, "mid": {"o": "31.220", "h": "31.340", "l": "31.180", "c": "31.315"}},
+                    ]
+                }
+            raise AssertionError(f"Unexpected URL: {url}")
+
+        p_fb = MarketDataProvider(
+            http_get=mock_all_td_429_oanda_ok,
+            twelvedata_api_keys="secret_k1,secret_k2",
+            oanda_api_key="oanda_secret_tok",
+            twelvedata_spacing_sec=0,
+            now_fn=lambda: BASE_NOW_UTC,
+        )
+        xag_snap = p_fb.fetch_xagusd()
+        self.assertEqual(xag_snap.source, "oanda_v20_practice")
+        self.assertEqual(xag_snap.candles_15m[-1].close, Decimal("31.315"))
+        # Only 2 OANDA calls (M15 + H4); 1H resampled locally
+        self.assertEqual(len(oanda_urls), 2)
+
+    def test_weekend_market_closed_guard_and_pure_decimal_resampling(self) -> None:
+        # 2026-12-18 is Friday. Check exact boundary timestamps (UTC):
+        fri_2159 = 1797631140  # 2026-12-18 21:59:00 UTC -> OPEN
+        fri_2200 = 1797631200  # 2026-12-18 22:00:00 UTC -> CLOSED
+        sat_noon = 1797681600  # 2026-12-19 12:00:00 UTC -> CLOSED
+        sun_2159 = 1797803940  # 2026-12-20 21:59:00 UTC -> CLOSED
+        sun_2200 = 1797804000  # 2026-12-20 22:00:00 UTC -> OPEN
+        self.assertFalse(is_fx_metals_market_closed(fri_2159))
+        self.assertTrue(is_fx_metals_market_closed(fri_2200))
+        self.assertTrue(is_fx_metals_market_closed(sat_noon))
+        self.assertTrue(is_fx_metals_market_closed(sun_2159))
+        self.assertFalse(is_fx_metals_market_closed(sun_2200))
+
+        # Weekend fetch for XAUUSD / XAGUSD / EURUSD must make ZERO HTTP calls
+        def fail_if_called(url: str, _headers: Mapping[str, str], _timeout: int) -> dict[str, Any]:
+            raise AssertionError(f"HTTP must NOT be called during weekend closure: {url}")
+
+        p_wknd = MarketDataProvider(
+            http_get=fail_if_called,
+            twelvedata_api_key="td_key",
+            oanda_api_key="oa_key",
+            now_fn=lambda: sat_noon,
+        )
+        for sym in ("XAUUSD", "XAGUSD", "EURUSD"):
+            snap = p_wknd.fetch_symbol(sym)
+            self.assertEqual(snap.market_status, "MARKET_CLOSED")
+            self.assertEqual(snap.source, "market_closed")
+            self.assertIn("WEEKEND_MARKET_CLOSED", snap.errors)
+
+        # Verify resample_candles across 8 x 15m bars -> 2 exact 1H bars
+        bars_15m = [
+            Candle(3600 + i * 900, Decimal("1.08000") + Decimal(i) * Decimal("0.00010"),
+                   Decimal("1.08050") + Decimal(i) * Decimal("0.00010"),
+                   Decimal("1.07990") + Decimal(i) * Decimal("0.00010"),
+                   Decimal("1.08010") + Decimal(i) * Decimal("0.00010"), Decimal("10"))
+            for i in range(8)
+        ]
+        bars_1h = resample_candles(bars_15m, 3600)
+        self.assertEqual(len(bars_1h), 2)
+        self.assertEqual(bars_1h[0].ts, 3600)
+        self.assertEqual(bars_1h[0].volume, Decimal("40"))
+        self.assertEqual(bars_1h[1].ts, 7200)
+        self.assertEqual(bars_1h[1].close, bars_15m[-1].close)
 
 
 class TestSanityGuard(unittest.TestCase):
@@ -305,6 +453,78 @@ class TestRiskSizer(unittest.TestCase):
         self.assertEqual(res_btc.unit_label, "BTC")
         self.assertLessEqual(res_btc.actual_risk_usd, res_btc.planned_risk_usd)
         self.assertLessEqual(res_btc.effective_leverage, Decimal("3"))
+
+    def test_exact_decimal_xagusd_5000oz_and_eurusd_5dp_precision(self) -> None:
+        # XAGUSD: 5000 oz/lot, spread 0.03 + slippage 0.01 = 0.0400, price_decimals=3, max_leverage=10
+        # Balance $10,000, risk 1% ($100), entry 31.250, SL 30.750 (gross 0.500 + 0.040 = 0.540/oz -> $2,700/lot)
+        # raw = 100 / 2700 = 0.037037... -> ROUND_DOWN to 0.03 lots (150 oz)
+        res_xag = RiskSizer.evaluate(
+            symbol="XAGUSD",
+            balance_usd=Decimal("10000"),
+            risk_pct=Decimal("1.0"),
+            entry=Decimal("31.250"),
+            stop_loss=Decimal("30.750"),
+            take_profit=Decimal("32.250"),
+        )
+        self.assertEqual(res_xag.verdict, "PASS")
+        self.assertEqual(res_xag.position_size, Decimal("0.03"))
+        self.assertEqual(res_xag.cost_per_unit, Decimal("0.0400"))
+        self.assertEqual(res_xag.notional_usd, Decimal("4687.50"))
+        self.assertEqual(res_xag.actual_risk_usd, Decimal("81.00"))
+        self.assertEqual(format_price(Decimal("31.25"), get_instrument_spec("XAGUSD")), "31.250")
+
+        # EURUSD: 100,000 EUR/lot, spread 0.00015 + slippage 0.00005 = 0.00020 (5dp!), max_leverage=20
+        # Balance $10,000, risk 1% ($100), entry 1.08500, SL 1.08200 (gross 0.00300 + 0.00020 = 0.00320 -> $320/lot)
+        # raw = 100 / 320 = 0.3125 -> ROUND_DOWN to 0.31 lots!
+        res_eur = RiskSizer.evaluate(
+            symbol="EURUSD",
+            balance_usd=Decimal("10000"),
+            risk_pct=Decimal("1.0"),
+            entry=Decimal("1.08500"),
+            stop_loss=Decimal("1.08200"),
+            take_profit=Decimal("1.09100"),
+        )
+        self.assertEqual(res_eur.verdict, "PASS")
+        self.assertEqual(res_eur.position_size, Decimal("0.31"))
+        self.assertEqual(res_eur.cost_per_unit, Decimal("0.00020"))
+        self.assertEqual(str(res_eur.cost_per_unit), "0.00020")
+        self.assertEqual(res_eur.notional_usd, Decimal("33635.00"))
+        self.assertEqual(res_eur.effective_leverage, Decimal("3.36"))
+        self.assertEqual(res_eur.max_leverage, Decimal("20"))
+        self.assertEqual(res_eur.actual_risk_usd, Decimal("99.20"))
+        self.assertEqual(format_price(Decimal("1.085"), get_instrument_spec("EURUSD")), "1.08500")
+
+        # EURUSD ConvictionGate preserves 5-decimal precision (NEVER truncated to 2dp!)
+        def _build_eur_bars(count: int, step_sec: int, end_ts: int, start_px: Decimal, drift: Decimal, wave: Decimal, wick: Decimal) -> tuple[Candle, ...]:
+            bars: list[Candle] = []
+            start_ts = end_ts - (count - 1) * step_sec
+            prev = start_px
+            cycle = (Decimal("0.4"), Decimal("0.9"), Decimal("0.2"), Decimal("-0.5"), Decimal("0.7"), Decimal("-0.3"), Decimal("0.6"), Decimal("-0.2"))
+            for i in range(count):
+                o = prev
+                c = (o + drift + wave * cycle[i % len(cycle)]).quantize(Decimal("0.00001"))
+                hi = (max(o, c) + wick).quantize(Decimal("0.00001"))
+                lo = (min(o, c) - wick).quantize(Decimal("0.00001"))
+                bars.append(Candle(start_ts + i * step_sec, o, hi, lo, c, Decimal("1000")))
+                prev = c
+            return tuple(bars)
+
+        eur_snap = MarketSnapshot(
+            symbol="EURUSD",
+            fetched_at_utc=BASE_NOW_UTC,
+            source="twelvedata",
+            candles_15m=_build_eur_bars(120, 900, BASE_NOW_UTC - 60, Decimal("1.07200"), Decimal("0.00012"), Decimal("0.00015"), Decimal("0.00010")),
+            candles_1h=_build_eur_bars(120, 3600, BASE_NOW_UTC - 120, Decimal("1.06000"), Decimal("0.00022"), Decimal("0.00030"), Decimal("0.00020")),
+            candles_4h=_build_eur_bars(300, 14400, BASE_NOW_UTC - 120, Decimal("1.03000"), Decimal("0.00018"), Decimal("0.00060"), Decimal("0.00040")),
+            derivatives=DerivativesContext(dxy_change_pct=Decimal("-0.35"), source="macro_input"),
+        )
+        eur_dec = ConvictionGate.evaluate(snapshot=eur_snap, now_utc=BASE_NOW_UTC, num_paths=1_000, seed=42)
+        self.assertEqual(eur_dec.signal_state, "HIGH_CONVICTION", f"EURUSD blocked: {eur_dec.blocking_reasons}")
+        eur_dict = eur_dec.to_dict()
+        self.assertEqual(eur_dict["reference_levels"]["price_decimals"], 5)
+        self.assertEqual(len(eur_dict["reference_levels"]["entry"].split(".")[1]), 5)
+        self.assertEqual(len(eur_dict["reference_levels"]["stop_loss"].split(".")[1]), 5)
+        self.assertEqual(len(eur_dict["reference_levels"]["take_profit"].split(".")[1]), 5)
 
     def test_risk_sizer_hard_blocks(self) -> None:
         # 1. Net R:R < 1.2 blocked (even when gross R:R = 1.21)

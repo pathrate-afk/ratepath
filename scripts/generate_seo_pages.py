@@ -1,17 +1,17 @@
 """Programmatic SEO Engine for RatePath (ريت باث).
 
-Generates 10 high-intent bilingual (Arabic + English) static landing pages under
+Generates 10 high-intent bilingual (Arabic-first + English) static landing pages under
 `frontend/<slug>/index.html`, plus an auto-updated `frontend/sitemap.xml` and
 `frontend/robots.txt`.
 
-Every generated page:
-- Pre-renders real initial prices from `frontend/public/live_feed.json` & `catalog_feed.json`
-  so Googlebot, Bingbot, and first-paint visitors see live values immediately.
-- Hydrates continuously via `/js/seo-pair-page.js` (100% CSP-compliant, zero inline JS).
-- Includes a pre-selected Instant Converter, direct Telegram alert CTA (`@RatePathTerminalBot`),
-  unique `<title>`, `<meta description>`, canonical URL, hreflang tags, OpenGraph/Twitter tags,
-  and structured JSON-LD (`FinancialProduct` + `FAQPage`).
-- Strictly avoids the raw Unicode Syria flag emoji (uses custom revolution flag SVG + `🟢 ل.س`).
+Unified Calm Design System:
+- Identical Morning Paper Light & Velvet Evening Dark tokens, fonts (2 weights: 400/700),
+  header (logo, AR/EN switch, ⚙️ theme menu, calm nav link), and footer as the homepage.
+- Zero UTC clocks: freshness indicator shows relative minutes + visitor local time.
+- Gold & Silver pages lead with per-gram prices (24K, 21K, 18K for Gold; 999, 925, 800 for Silver)
+  plus interactive currency switch (USD, SYP, TRY, EGP, SAR, AED), secondary ounce line,
+  grams converter & grams table (1, 5, 10, 50, 100 g), and ZERO `1 USD = 0.000273 XAU`.
+- Strictly avoids raw Unicode Syria flag emoji (uses custom revolution flag SVG).
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ CATALOG_FEED_PATH: Path = FRONTEND_DIR / "public" / "catalog_feed.json"
 SITE_ORIGIN: str = "https://ratepathlive.com"
 BOT_USERNAME: str = "RatePathTerminalBot"
 RAW_SYRIA_FLAG: str = "\U0001F1F8\U0001F1FE"
+ASSET_VERSION: str = "20261218_v1"
 
 
 @dataclass(frozen=True)
@@ -62,29 +63,29 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
         title_en="USD to SYP Live Rate Today & Instant Converter | RatePath",
         h1_ar="سعر الدولار مقابل الليرة السورية اليوم (USD/SYP)",
         h1_en="USD to SYP Exchange Rate Today",
-        subtitle_ar="تحديث مباشر لسعر صرف الدولار مقابل الليرة السورية مع محوّل فوري وتنبيهات تيليجرام مجانية.",
-        subtitle_en="Real-time US Dollar to Syrian Pound rate with instant calculator and free Telegram breakout alerts.",
+        subtitle_ar="سعر السوق الموازي – SP-Today مع محوّل فوري وتنبيهات تيليجرام مجانية.",
+        subtitle_en="Parallel market – SP-Today live rate with instant calculator and free Telegram alerts.",
         desc_ar="تابع سعر الدولار مقابل الليرة السورية اليوم لحظة بلحظة مع محوّل عملات فوري وتنبيهات سعر مجانية عبر تيليجرام على ريت باث.",
         desc_en="Live USD to SYP exchange rate today with instant currency converter and free Telegram price alerts on RatePath.",
         keywords="سعر الدولار مقابل الليرة السورية اليوم, الدولار في سوريا, محول العملات, USD to SYP, Syrian Pound rate today",
         faqs=(
             (
                 "كم سعر الدولار مقابل الليرة السورية اليوم؟",
-                "يعرض ريت باث السعر المباشر للدولار الأمريكي مقابل الليرة السورية (USD/SYP) بتحديث تلقائي على مدار الساعة عبر بطاقة السعر والمحوّل الفوري أعلاه.",
+                "يعرض ريت باث سعر الدولار مقابل الليرة السورية وفق سعر السوق الموازي – SP-Today بتحديث مستمر عبر بطاقة السعر والمحوّل الفوري أعلاه.",
                 "What is the USD to SYP exchange rate today?",
-                "RatePath displays the live US Dollar to Syrian Pound (USD/SYP) rate updated continuously in the live rate card and instant converter above.",
+                "RatePath displays the live US Dollar to Syrian Pound parallel market rate (SP-Today) updated continuously in the card and converter above.",
             ),
             (
                 "كيف أفعل تنبيه سعر الدولار مقابل الليرة السورية على تيليجرام؟",
-                "اضغط على زر تفعيل التنبيه المجاني لفتح @RatePathTerminalBot، اختر الليرة السورية SYP وحدد السعر المستهدف ليصلك إشعار لحظي عند اختراقه.",
+                "اضغط على زر تفعيل التنبيه المجاني لفتح @RatePathTerminalBot، اختر الليرة السورية SYP وحدد السعر المستهدف ليصلك إشعار لحظي.",
                 "How can I get free Telegram alerts for USD/SYP?",
                 "Tap the Free Telegram Alert button to open @RatePathTerminalBot, add SYP to your free watchlist, and set your exact target price.",
             ),
             (
                 "هل يمكن تحويل أي مبلغ من الدولار إلى الليرة السورية والعكس؟",
-                "نعم، المحوّل الفوري في الصفحة يدعم التحويل بالاتجاهين (USD ↔ SYP) بدقة حسابية فورية بدون إعلانات مزعجة.",
+                "نعم، المحوّل الفوري يدعم التحويل بالاتجاهين (USD ↔ SYP) بدقة فورية مع إظهار المعادل بالليرة السورية القديمة.",
                 "Can I convert any amount between USD and SYP?",
-                "Yes, the built-in instant converter supports bidirectional USD ↔ SYP conversions with quick preset amounts and zero pop-ups.",
+                "Yes, the built-in instant converter supports bidirectional USD ↔ SYP conversions with quick presets and old-SYP equivalents.",
             ),
         ),
     ),
@@ -97,7 +98,7 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
         title_en="USD to TRY Live Rate Today & Instant Converter | RatePath",
         h1_ar="سعر الدولار مقابل الليرة التركية اليوم (USD/TRY)",
         h1_en="USD to TRY Exchange Rate Today",
-        subtitle_ar="سعر صرف الدولار مقابل الليرة التركية لحظياً مع حاسبة تحويل فورية وتنبيهات اختراق السعر.",
+        subtitle_ar="سعر صرف الدولار مقابل الليرة التركية لحظياً مع حاسبة تحويل فورية وتنبيهات سعر مجانية.",
         subtitle_en="Live US Dollar to Turkish Lira exchange rate with instant calculator and free Telegram alerts.",
         desc_ar="اعرف سعر الدولار مقابل الليرة التركية اليوم USD/TRY مباشرة مع محوّل فوري وجدول تحويل سريع وتنبيهات تيليجرام مجانية.",
         desc_en="Check live USD to TRY exchange rate today with instant Turkish Lira converter and free Telegram price alerts.",
@@ -105,21 +106,21 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
         faqs=(
             (
                 "كم سعر صرف الدولار مقابل الليرة التركية الآن؟",
-                "يتم سحب سعر صرف الدولار مقابل الليرة التركية (USD/TRY) تلقائياً وتحديثه كل دقيقة في البطاقة الرئيسية والمحوّل أعلاه.",
+                "يتم تحديث سعر صرف الدولار مقابل الليرة التركية (USD/TRY) تلقائياً على مدار الساعة في البطاقة الرئيسية والمحوّل أعلاه.",
                 "What is the current USD to TRY rate?",
-                "USD/TRY is fetched from live FX feeds and updated automatically every minute in the rate card and calculator above.",
+                "USD/TRY is fetched from live FX feeds and updated automatically in the rate card and calculator above.",
             ),
             (
                 "كيف أحصل على تنبيه عند صعود أو هبوط الليرة التركية؟",
                 "عبر بوت @RatePathTerminalBot المجاني يمكنك إضافة TRY وتحديد سعر مستهدف ليصلك إشعار فوري لحظة وصول السعر.",
-                "How do I set a USD/TRY breakout alert?",
-                "Open @RatePathTerminalBot, select Turkish Lira (TRY) on your free watchlist, and set a custom target price or +/-2% alert.",
+                "How do I set a USD/TRY price alert?",
+                "Open @RatePathTerminalBot, select Turkish Lira (TRY) on your free watchlist, and set a custom target price.",
             ),
             (
                 "هل يظهر جدول تحويل لمبالغ 10 و100 و1000 دولار بالليرة التركية؟",
-                "نعم، الجدول السريع أسفل المحوّل يحسب تلقائياً قيمة 1 و10 و100 و1,000 دولار بالليرة التركية حسب آخر سعر مباشر.",
+                "نعم، الجدول السريع بجانب المحوّل يحسب تلقائياً قيمة 1 و10 و50 و100 و500 و1,000 دولار بالليرة التركية.",
                 "Does this page show quick USD to TRY conversion amounts?",
-                "Yes, the live conversion table below calculates 1, 10, 100, and 1,000 USD in Turkish Lira automatically.",
+                "Yes, the live conversion table calculates 1, 10, 50, 100, 500, and 1,000 USD in Turkish Lira automatically.",
             ),
         ),
     ),
@@ -148,7 +149,7 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
                 "هل تنبيهات سعر الدولار مقابل الجنيه المصري مجانية؟",
                 "نعم، يمكنك متابعة حتى 3 أصول مجاناً وتفعيل تنبيهات فورية عبر @RatePathTerminalBot بدون أي رسوم.",
                 "Are USD/EGP Telegram alerts free?",
-                "Yes, the Free plan on @RatePathTerminalBot lets you track 3 assets with instant breakout alerts at zero cost.",
+                "Yes, the Free plan on @RatePathTerminalBot lets you track 3 assets with instant price alerts at zero cost.",
             ),
             (
                 "هل أسعار ريت باث تُعد نصيحة استثمارية؟",
@@ -160,36 +161,36 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
     ),
     SeoPageSpec(
         slug="gold-price-today",
-        base="XAU_OZ",
+        base="GRAM_21K",
         quote="USD",
         mode="gold",
-        title_ar="سعر الذهب اليوم عيار 24 و21 والأونصة بالدولار والعملات العربية | ريت باث",
-        title_en="Gold Price Today (24K, 21K, 18K & XAU/OZ Live) | RatePath",
-        h1_ar="سعر الذهب اليوم — عيار 24 و21 و18 والأونصة (XAU)",
-        h1_en="Gold Price Today — 24K, 21K, 18K & Spot Ounce (XAU)",
-        subtitle_ar="أسعار جرام الذهب الفوري عيار 24 و21 و18 والأونصة العالمية بالدولار والليرة السورية والتركية والجنيه المصري والريال والدرهم.",
-        subtitle_en="Live spot Gold ounce (XAU) plus 24K, 21K, and 18K gram prices converted live into USD, SYP, TRY, EGP, SAR, AED & EUR.",
-        desc_ar="تابع سعر الذهب اليوم عالمياً ومحلياً: أونصة الذهب XAU وجرام عيار 24 وعيار 21 وعيار 18 بالدولار والليرة السورية والتركية والمصري مع تنبيهات تيليجرام.",
-        desc_en="Check live Gold price today per ounce (XAU) and per gram (24K, 21K, 18K) in USD, SYP, TRY, EGP, SAR & AED with free Telegram alerts.",
-        keywords="سعر الذهب اليوم, سعر جرام الذهب عيار 21, سعر الذهب عيار 24, سعر اونصة الذهب, gold price today, XAU USD",
+        title_ar="سعر غرام الذهب اليوم عيار 24 و21 و18 بالدولار والعملات العربية | ريت باث",
+        title_en="Gold Price Today per Gram (24K, 21K, 18K Live) | RatePath",
+        h1_ar="سعر غرام الذهب اليوم — عيار 24 و21 و18",
+        h1_en="Gold Price Today — 24K, 21K & 18K per Gram",
+        subtitle_ar="سعر غرام الذهب الفوري عيار 24 و21 و18 بالدولار والليرة السورية والتركية والجنيه المصري والريال والدرهم.",
+        subtitle_en="Live 24K, 21K, and 18K gold prices per gram in USD, SYP, TRY, EGP, SAR & AED, with spot ounce below.",
+        desc_ar="تابع سعر غرام الذهب اليوم عيار 24 وعيار 21 وعيار 18 بالدولار والليرة السورية والتركية والمصري والريال والدرهم مع حاسبة الغرامات.",
+        desc_en="Check live Gold price today per gram (24K, 21K, 18K) in USD, SYP, TRY, EGP, SAR & AED with gram converter and free Telegram alerts.",
+        keywords="سعر الذهب اليوم, سعر جرام الذهب عيار 21, سعر الذهب عيار 24, سعر الذهب عيار 18, gold price today per gram",
         faqs=(
             (
-                "كيف يُحسب سعر جرام الذهب عيار 24 وعيار 21 من سعر الأونصة؟",
-                "تساوي الأونصة التروي 31.1034768 جرام ذهب خالص (عيار 24)، بينما يُحسب عيار 21 بضرب سعر عيار 24 في 21/24 (87.5%).",
-                "How are 24K and 21K gold gram prices calculated from XAU/OZ?",
-                "One troy ounce equals 31.1034768 grams of pure 24K gold. 21K gold is 21/24 (87.5%) of the 24K gram price.",
+                "كيف يُحسب سعر غرام الذهب عيار 24 و21 و18 من سعر الأونصة؟",
+                "تساوي الأونصة التروي 31.1034768 غرام ذهب خالص (عيار 24)، بينما يُحسب عيار 21 بضرب عيار 24 في 21/24 (87.5%) وعيار 18 بضربه في 18/24 (75%).",
+                "How are 24K, 21K, and 18K gold gram prices calculated?",
+                "One troy ounce equals 31.1034768 grams of pure 24K gold. 21K is 21/24 (87.5%) and 18K is 18/24 (75%) of the 24K gram price.",
             ),
             (
-                "هل يعرض ريت باث سعر الذهب بالليرة السورية والتركية والجنيه المصري؟",
-                "نعم، جدول المعادن المباشر في هذه الصفحة يحوّل الأونصة وعيار 24 وعيار 21 وعيار 18 لحظياً إلى USD وSYP وTRY وEGP وSAR وAED.",
-                "Does RatePath convert gold into Arabic currencies automatically?",
-                "Yes, the live metals matrix below converts XAU Ounce, 24K, 21K, and 18K grams live into USD, SYP, TRY, EGP, SAR, and AED.",
+                "هل يمكنني عرض سعر غرام الذهب بالليرة السورية أو التركية أو الجنيه المصري؟",
+                "نعم، اضغط على العملة المطلوبة (USD، SYP، TRY، EGP، SAR، AED) في الأعلى لتحديث أسعار جميع العيارات وجدول الغرامات فوراً.",
+                "Can I view gold gram prices in SYP, TRY, EGP, SAR, or AED?",
+                "Yes — tap any currency pill above (USD, SYP, TRY, EGP, SAR, AED) to switch all karat cards and the gram table instantly.",
             ),
             (
-                "كيف أضبط تنبيه فوري عند وصول الذهب لسعر محدد؟",
-                "اضغط على زر التنبيه المجاني لفتح @RatePathTerminalBot، اختر الذهب XAU واكتب السعر المستهدف لتلقي تنبيه فوري عند الاختراق.",
-                "How do I set a live Gold (XAU) price alert?",
-                "Tap the Telegram Alert button to open @RatePathTerminalBot, add Gold (XAU), and enter your target price level.",
+                "كيف أضبط تنبيهاً فورياً عند وصول الذهب لسعر محدد؟",
+                "اضغط على زر التنبيه المجاني لفتح @RatePathTerminalBot، اختر الذهب وحدد السعر المستهدف لتلقي إشعار فوري.",
+                "How do I set a live Gold price alert?",
+                "Tap the Telegram Alert button to open @RatePathTerminalBot, add Gold, and enter your target price level.",
             ),
         ),
     ),
@@ -202,23 +203,23 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
         title_en="BTC to USDT Live Price Today & Crypto Calculator | RatePath",
         h1_ar="سعر البيتكوين اليوم مقابل التيثر (BTC/USDT)",
         h1_en="Bitcoin Price Today (BTC to USDT)",
-        subtitle_ar="سعر البيتكوين المباشر مقابل USDT مع حاسبة كريبتو فورية وتنبيهات اختراق على تيليجرام.",
-        subtitle_en="Live Bitcoin (BTC) to Tether (USDT) spot price with instant calculator and Telegram breakout alerts.",
-        desc_ar="اعرف سعر البيتكوين اليوم BTC/USDT مباشرة مع حاسبة تحويل فورية وتنبيهات كسر الأسعار المجانية عبر @RatePathTerminalBot.",
-        desc_en="Real-time BTC to USDT price today with instant crypto converter and free Telegram breakout alerts on RatePath.",
+        subtitle_ar="سعر البيتكوين المباشر مقابل USDT مع حاسبة كريبتو فورية وتنبيهات سعر على تيليجرام.",
+        subtitle_en="Live Bitcoin (BTC) to Tether (USDT) spot price with instant calculator and Telegram alerts.",
+        desc_ar="اعرف سعر البيتكوين اليوم BTC/USDT مباشرة مع حاسبة تحويل فورية وتنبيهات الأسعار المجانية عبر @RatePathTerminalBot.",
+        desc_en="Real-time BTC to USDT price today with instant crypto converter and free Telegram alerts on RatePath.",
         keywords="سعر البيتكوين اليوم, BTC to USDT, Bitcoin price today, حاسبة البيتكوين, crypto converter",
         faqs=(
             (
                 "كم سعر البيتكوين اليوم مقابل USDT؟",
                 "يعرض ريت باث السعر الفوري للبيتكوين (BTC/USDT) المحدّث تلقائياً من أسواق السيولة العالمية مع نسبة التغير خلال 24 ساعة.",
                 "What is the live BTC to USDT price right now?",
-                "RatePath streams live BTC/USDT spot pricing with 24-hour change indicators and an instant converter above.",
+                "RatePath displays live BTC/USDT spot pricing with 24-hour change indicators and an instant converter above.",
             ),
             (
-                "هل يمكن تفعيل تنبيه فوري عند اختراق البيتكوين لمستوى معين؟",
-                "نعم، افتح @RatePathTerminalBot وأضف BTC وحدد مستوى الصعود أو الهبوط ليصلك تنبيه لحظي بمجرد وصول السعر.",
-                "Can I set a Bitcoin breakout alert on Telegram?",
-                "Yes — open @RatePathTerminalBot, select Bitcoin (BTC), and arm a one-tap +/-2% or custom target price alert.",
+                "هل يمكن تفعيل تنبيه فوري عند وصول البيتكوين لمستوى معين؟",
+                "نعم، افتح @RatePathTerminalBot وأضف BTC وحدد مستوى الصعود أو الهبوط ليصلك تنبيه لحظي.",
+                "Can I set a Bitcoin price alert on Telegram?",
+                "Yes — open @RatePathTerminalBot, select Bitcoin (BTC), and set a custom target price alert.",
             ),
             (
                 "هل تدعم حاسبة BTC/USDT التحويل العكسي من USDT إلى BTC؟",
@@ -266,23 +267,23 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
         title_en="USDT to SYP Live Rate Today & Converter | RatePath",
         h1_ar="سعر التيثر USDT مقابل الليرة السورية اليوم (USDT/SYP)",
         h1_en="USDT to SYP Live Rate Today",
-        subtitle_ar="حوّل USDT إلى الليرة السورية والعكس لحظياً مع تنبيهات فورية عبر تيليجرام.",
-        subtitle_en="Convert Tether (USDT) to Syrian Pound (SYP) live with instant calculator and free Telegram alerts.",
+        subtitle_ar="سعر السوق الموازي – SP-Today لتحويل USDT إلى الليرة السورية والعكس لحظياً.",
+        subtitle_en="Parallel market – SP-Today live Tether (USDT) to Syrian Pound (SYP) converter and alerts.",
         desc_ar="تابع سعر USDT مقابل الليرة السورية اليوم بتحديث مستمر مع محوّل فوري وتنبيهات تيليجرام مجانية عبر ريت باث.",
         desc_en="Live USDT to SYP rate today with instant bidirectional converter and free Telegram price alerts on RatePath.",
         keywords="سعر USDT مقابل الليرة السورية, USDT to SYP, تحويل usdt الى ليرة سورية, Tether Syrian Pound",
         faqs=(
             (
                 "كم يساوي 1 USDT بالليرة السورية اليوم؟",
-                "تظهر القيمة اللحظية لـ 1 USDT مقابل الليرة السورية (SYP) في البطاقة الرئيسية مع حاسبة تحويل فورية لأي مبلغ.",
+                "تظهر القيمة اللحظية لـ 1 USDT مقابل الليرة السورية وفق سعر السوق الموازي – SP-Today مع حاسبة تحويل فورية لأي مبلغ.",
                 "What is 1 USDT in Syrian Pounds today?",
-                "The live card above shows the real-time USDT to SYP rate with instant conversion for any amount.",
+                "The live card above shows the real-time parallel market USDT to SYP rate (SP-Today) with instant conversion.",
             ),
             (
                 "كيف أتابع تغيرات سعر USDT/SYP تلقائياً؟",
                 "فعّل التنبيه المجاني عبر @RatePathTerminalBot لتصلك إشعارات لحظية عند تجاوز السعر المستهدف.",
                 "How can I track USDT/SYP changes automatically?",
-                "Start @RatePathTerminalBot and add SYP to your free watchlist to get instant breakout notifications.",
+                "Start @RatePathTerminalBot and add SYP to your free watchlist to get instant price notifications.",
             ),
         ),
     ),
@@ -295,10 +296,10 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
         title_en="ETH to USDT Live Price Today & Calculator | RatePath",
         h1_ar="سعر الإيثيريوم اليوم مقابل التيثر (ETH/USDT)",
         h1_en="Ethereum Price Today (ETH to USDT)",
-        subtitle_ar="سعر الإيثيريوم المباشر مقابل USDT مع حاسبة كريبتو دقيقة وتنبيهات كسر الأسعار.",
+        subtitle_ar="سعر الإيثيريوم المباشر مقابل USDT مع حاسبة كريبتو دقيقة وتنبيهات الأسعار.",
         subtitle_en="Live Ethereum (ETH) to USDT spot price with instant converter and free Telegram alerts.",
         desc_ar="اعرف سعر الإيثيريوم اليوم ETH/USDT لحظة بلحظة مع حاسبة تحويل فورية وتنبيهات مجانية على تيليجرام عبر ريت باث.",
-        desc_en="Check live ETH to USDT price today with instant Ethereum calculator and free Telegram breakout alerts.",
+        desc_en="Check live ETH to USDT price today with instant Ethereum calculator and free Telegram alerts.",
         keywords="سعر الايثيريوم اليوم, ETH to USDT, Ethereum price today, حاسبة الايثيريوم",
         faqs=(
             (
@@ -308,9 +309,9 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
                 "RatePath updates the ETH/USDT spot rate automatically with 24h performance and an instant calculator.",
             ),
             (
-                "كيف أستقبل تنبيهات اختراق سعر الإيثيريوم مجاناً؟",
+                "كيف أستقبل تنبيهات سعر الإيثيريوم مجاناً؟",
                 "افتح @RatePathTerminalBot وأضف ETH إلى قائمتك المجانية وحدد السعر المستهدف.",
-                "How do I set a free Ethereum breakout alert?",
+                "How do I set a free Ethereum price alert?",
                 "Open @RatePathTerminalBot, add ETH to your watchlist, and enter your target price level.",
             ),
         ),
@@ -340,39 +341,48 @@ SEO_PAGES: tuple[SeoPageSpec, ...] = (
                 "هل يمكن الحصول على تنبيهات فورية لزوج EUR/USD على تيليجرام؟",
                 "نعم، اضغط على زر التنبيه المجاني لفتح @RatePathTerminalBot وإضافة اليورو EUR لقائمة متابعتك.",
                 "Can I receive instant EUR/USD Telegram alerts?",
-                "Yes — open @RatePathTerminalBot, select Euro (EUR), and arm an instant breakout or drop alert.",
+                "Yes — open @RatePathTerminalBot, select Euro (EUR), and set an instant target price alert.",
             ),
         ),
     ),
     SeoPageSpec(
         slug="silver-price-today",
-        base="XAG_OZ",
+        base="XAG_GRAM",
         quote="USD",
         mode="silver",
-        title_ar="سعر الفضة اليوم عيار 999 والأونصة بالدولار والعملات العربية | ريت باث",
-        title_en="Silver Price Today (XAG/OZ & Gram 999 Live) | RatePath",
-        h1_ar="سعر الفضة اليوم — الأونصة (XAG) وجرام عيار 999",
-        h1_en="Silver Price Today — Spot Ounce (XAG) & 999 Gram",
-        subtitle_ar="تابع سعر أونصة الفضة الفورية وجرام الفضة النقي عيار 999 بالدولار والعملات العربية مع محوّل مباشر.",
-        subtitle_en="Live spot Silver ounce (XAG) and 999 pure gram prices converted live into USD, SYP, TRY, EGP, SAR & AED.",
-        desc_ar="سعر الفضة اليوم عالمياً: سعر أونصة الفضة XAG وجرام الفضة عيار 999 بالدولار والليرة السورية والتركية والجنيه المصري مع تنبيهات تيليجرام مجانية.",
-        desc_en="Check live Silver price today per ounce (XAG) and per 999 gram in USD, SYP, TRY, EGP, SAR & AED with free Telegram alerts.",
-        keywords="سعر الفضة اليوم, سعر جرام الفضة 999, سعر اونصة الفضة, silver price today, XAG USD",
+        title_ar="سعر غرام الفضة اليوم عيار 999 و925 بالدولار والعملات العربية | ريت باث",
+        title_en="Silver Price Today per Gram (999, 925 & Spot Oz) | RatePath",
+        h1_ar="سعر غرام الفضة اليوم — عيار 999 و925 و800",
+        h1_en="Silver Price Today — 999, 925 & 800 per Gram",
+        subtitle_ar="سعر غرام الفضة النقي عيار 999 وعيار 925 بالدولار والليرة السورية والتركية والجنيه المصري والريال والدرهم.",
+        subtitle_en="Live 999, 925, and 800 silver prices per gram in USD, SYP, TRY, EGP, SAR & AED, with spot ounce below.",
+        desc_ar="سعر غرام الفضة اليوم عيار 999 وعيار 925 بالدولار والليرة السورية والتركية والجنيه المصري والريال والدرهم مع حاسبة الغرامات.",
+        desc_en="Check live Silver price today per gram (999, 925, 800) in USD, SYP, TRY, EGP, SAR & AED with gram converter and free Telegram alerts.",
+        keywords="سعر الفضة اليوم, سعر غرام الفضة 999, سعر الفضة عيار 925, silver price today per gram",
         faqs=(
             (
-                "كم سعر جرام الفضة عيار 999 اليوم؟",
-                "يُحسب جرام الفضة النقي عيار 999 بقسمة سعر أونصة الفضة الفورية (XAG) على 31.1034768، ويظهر محدثاً تلقائياً بالجدول أدناه.",
-                "How is the 999 silver gram price calculated?",
-                "Pure 999 silver per gram equals the spot XAG troy ounce price divided by 31.1034768, updated automatically below.",
+                "كم سعر غرام الفضة عيار 999 و925 اليوم؟",
+                "يُحسب غرام الفضة النقي عيار 999 بقسمة سعر أونصة الفضة الفورية على 31.1034768، وعيار 925 (الإسترليني) بضرب عيار 999 في 92.5%.",
+                "How are 999 and 925 silver gram prices calculated?",
+                "Pure 999 silver per gram equals the spot troy ounce divided by 31.1034768, and 925 sterling silver is 92.5% of the 999 gram price.",
             ),
             (
                 "هل يمكن متابعة سعر الفضة عبر تنبيهات تيليجرام؟",
-                "نعم، أضف الفضة (XAG) مجاناً عبر @RatePathTerminalBot لتلقي إشعار فوري عند اختراق السعر الذي تحدده.",
-                "Can I track Silver (XAG) alerts on Telegram?",
-                "Yes, add Silver (XAG) on @RatePathTerminalBot to receive instant breakout or drop notifications.",
+                "نعم، أضف الفضة (XAG) مجاناً عبر @RatePathTerminalBot لتلقي إشعار فوري عند السعر الذي تحدده.",
+                "Can I track Silver alerts on Telegram?",
+                "Yes, add Silver on @RatePathTerminalBot to receive instant target price notifications.",
             ),
         ),
     ),
+)
+
+METAL_CURRENCIES: tuple[tuple[str, str, str], ...] = (
+    ("USD", "دولار ($)", "USD"),
+    ("SYP", "ل.س (SYP)", "SYP"),
+    ("TRY", "ليرة تركية", "TRY"),
+    ("EGP", "جنيه مصري", "EGP"),
+    ("SAR", "ريال سعودي", "SAR"),
+    ("AED", "درهم إماراتي", "AED"),
 )
 
 
@@ -415,6 +425,12 @@ def _usd_per_unit(code: str, feed: dict[str, Any], catalog: dict[str, Any]) -> D
         return _dec(gold_prices.get("XAG_OZ")) or _dec((cat_metals.get("XAG_OZ") or {}).get("price_usd")) or Decimal("43.75")
     if sym == "XAG_GRAM":
         return _dec(gold_prices.get("XAG_GRAM")) or _dec((cat_metals.get("XAG_GRAM") or {}).get("price_usd")) or Decimal("1.41")
+    if sym == "XAG_925":
+        base999 = _usd_per_unit("XAG_GRAM", feed, catalog)
+        return (base999 * Decimal("0.925")) if base999 else None
+    if sym == "XAG_800":
+        base999 = _usd_per_unit("XAG_GRAM", feed, catalog)
+        return (base999 * Decimal("0.800")) if base999 else None
 
     crypto_live = ((feed.get("crypto") or {}).get("assets") or {}).get(sym) or {}
     if _dec(crypto_live.get("spot_price")):
@@ -424,6 +440,13 @@ def _usd_per_unit(code: str, feed: dict[str, Any], catalog: dict[str, Any]) -> D
             p = _dec(item.get("price_usd"))
             if p:
                 return p
+
+    # Prefer SP-Today catalog rate for SYP
+    if sym == "SYP":
+        fiat_cat = (catalog.get("fiat") or {}).get("SYP") or {}
+        u_cat = _dec(fiat_cat.get("units_per_usd"))
+        if u_cat and fiat_cat.get("source") == "sp-today":
+            return Decimal("1") / u_cat
 
     fiat_live = ((feed.get("fiat") or {}).get("rates") or {}).get(sym) or {}
     u_live = _dec(fiat_live.get("units_per_usd"))
@@ -446,72 +469,472 @@ def _pair_rate(base: str, quote: str, feed: dict[str, Any], catalog: dict[str, A
 
 def _display_code(code: str) -> str:
     sym = code.upper()
-    if sym == "XAU_OZ":
-        return "XAU (oz)"
-    if sym == "XAG_OZ":
-        return "XAG (oz)"
-    return sym
+    mapping = {
+        "GRAM_24K": "24K (g)",
+        "GRAM_21K": "21K (g)",
+        "GRAM_18K": "18K (g)",
+        "XAG_GRAM": "999 (g)",
+        "XAG_925": "925 (g)",
+        "XAG_800": "800 (g)",
+    }
+    return mapping.get(sym, sym)
 
 
-def _build_metals_table_html(spec: SeoPageSpec, feed: dict[str, Any], catalog: dict[str, Any]) -> str:
-    if spec.mode not in ("gold", "silver"):
-        return ""
-    units = (
+def _render_unified_header() -> str:
+    return """  <header class="rp-header sticky top-0 z-40">
+    <div class="rp-seo-wrap px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
+        <picture class="shrink-0">
+          <source srcset="/icons/logo-mark-80.webp 80w, /icons/logo-mark.webp 256w" sizes="36px" type="image/webp" />
+          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
+        </picture>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm sm:text-base font-bold rp-text-primary whitespace-nowrap" data-ar="ريت باث" data-en="RatePath">ريت باث</span>
+            <span class="text-xs font-bold rp-text-accent hidden sm:inline whitespace-nowrap" data-ar="• RatePath" data-en="• ريت باث">• RatePath</span>
+          </div>
+          <p class="hidden sm:block text-xs rp-text-secondary leading-tight" data-ar="مسار العملات والذهب" data-en="Currencies &amp; Gold Path">مسار العملات والذهب</p>
+        </div>
+      </a>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" data-active="false"
+            class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
+            EN
+          </button>
+          <button id="btn-lang-ar" type="button" data-active="true"
+            class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
+            عربي
+          </button>
+        </div>
+
+        <div id="header-settings-wrap" class="relative">
+          <button id="btn-header-settings" type="button" aria-label="إعدادات العرض" title="الإعدادات"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="header-settings-menu"
+            class="rp-btn-secondary inline-flex items-center justify-center w-9 h-9 rounded-xl shrink-0 cursor-pointer">
+            <span aria-hidden="true" class="text-sm leading-none">⚙️</span>
+          </button>
+          <div id="header-settings-menu" role="menu" aria-labelledby="btn-header-settings"
+            class="hidden rp-settings-menu absolute end-0 mt-2 p-1.5 z-50 space-y-1">
+            <button id="btn-toggle-theme" type="button" role="menuitem" aria-label="التبديل إلى الوضع المسائي الداكن"
+              class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+                <span id="theme-toggle-label" data-ar="الوضع المسائي الداكن" data-en="Dark Mode">الوضع المسائي الداكن</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <a href="/pricing/"
+          class="rp-btn-secondary inline-flex items-center gap-1 px-3 h-9 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap">
+          <span aria-hidden="true">⭐</span>
+          <span data-ar="VIP" data-en="VIP">VIP</span>
+        </a>
+      </div>
+    </div>
+  </header>"""
+
+
+def _render_unified_footer() -> str:
+    return """  <footer class="rp-seo-wrap px-3 sm:px-5 py-7 mt-8 border-t rp-border-soft text-xs sm:text-sm rp-text-secondary space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <nav aria-label="Pricing and Legal Policies" class="flex flex-wrap items-center gap-x-4 gap-y-2 font-bold">
+        <a href="/" class="rp-text-primary hover:underline" data-ar="الأسعار المباشرة" data-en="Live Rates">الأسعار المباشرة</a>
+        <a href="/pricing/" class="rp-text-secondary hover:underline" data-ar="الأسعار والباقات" data-en="Pricing">الأسعار والباقات</a>
+        <a href="/terms/" class="rp-text-secondary hover:underline" data-ar="الشروط والأحكام" data-en="Terms">الشروط والأحكام</a>
+        <a href="/privacy/" class="rp-text-secondary hover:underline" data-ar="سياسة الخصوصية" data-en="Privacy">سياسة الخصوصية</a>
+        <a href="/refund/" class="rp-text-secondary hover:underline" data-ar="سياسة الاسترداد" data-en="Refund">سياسة الاسترداد</a>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-3 font-bold" dir="ltr">
+        <a href="https://t.me/RatePathLive" target="_blank" rel="noopener noreferrer" class="rp-text-secondary hover:underline">@RatePathLive</a>
+        <span aria-hidden="true">•</span>
+        <a href="https://t.me/RatePath_AR" target="_blank" rel="noopener noreferrer" class="rp-text-secondary hover:underline">@RatePath_AR</a>
+        <span aria-hidden="true">•</span>
+        <a href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer" class="rp-text-accent hover:underline">@RatePathTerminalBot</a>
+      </div>
+    </div>
+
+    <p class="text-xs leading-relaxed rp-text-secondary"
+       data-ar="ريت باث (RatePath) يقدم بيانات سوقية وأدوات تحويل وتنبيهات معلوماتية فقط — ليست نصيحة استثمارية أو مالية."
+       data-en="RatePath provides live market data, conversion tools &amp; informational price alerts only — not financial advice.">
+      ريت باث (RatePath) يقدم بيانات سوقية وأدوات تحويل وتنبيهات معلوماتية فقط — ليست نصيحة استثمارية أو مالية.
+    </p>
+  </footer>"""
+
+
+def _build_metal_hero_and_converter_html(
+    spec: SeoPageSpec,
+    feed: dict[str, Any],
+    catalog: dict[str, Any],
+    bot_cta_url: str,
+) -> str:
+    is_gold = spec.mode == "gold"
+    karats = (
         [
-            ("XAU_OZ", "أونصة الذهب (XAU)", "Gold Ounce (XAU)"),
-            ("GRAM_24K", "جرام ذهب عيار 24", "Gold 24K Gram"),
-            ("GRAM_21K", "جرام ذهب عيار 21", "Gold 21K Gram"),
-            ("GRAM_18K", "جرام ذهب عيار 18", "Gold 18K Gram"),
+            ("GRAM_24K", "عيار 24", "24K Gold", "للغرام الواحد", "Per gram"),
+            ("GRAM_21K", "عيار 21", "21K Gold", "الأكثر تداولاً · للغرام", "Most popular · per gram"),
+            ("GRAM_18K", "عيار 18", "18K Gold", "للغرام الواحد", "Per gram"),
         ]
-        if spec.mode == "gold"
+        if is_gold
         else [
-            ("XAG_OZ", "أونصة الفضة (XAG)", "Silver Ounce (XAG)"),
-            ("XAG_GRAM", "جرام الفضة عيار 999", "Silver 999 Gram"),
+            ("XAG_GRAM", "فضة 999", "999 Fine Silver", "نقية · للغرام الواحد", "Pure · per gram"),
+            ("XAG_925", "فضة 925", "925 Sterling", "إسترليني · للغرام", "Sterling · per gram"),
+            ("XAG_800", "فضة 800", "800 Silver", "للغرام الواحد", "Per gram"),
         ]
     )
+    oz_code = "XAU_OZ" if is_gold else "XAG_OZ"
+    oz_usd = _pair_rate(oz_code, "USD", feed, catalog)
+    primary_gram_code = "GRAM_21K" if is_gold else "XAG_GRAM"
+    primary_gram_usd = _pair_rate(primary_gram_code, "USD", feed, catalog)
+
+    ccy_pills = []
+    for idx, (ccy, lbl_ar, lbl_en) in enumerate(METAL_CURRENCIES):
+        active = "true" if idx == 0 else "false"
+        ccy_pills.append(
+            f'<button type="button" data-metal-ccy-switch="{ccy}" data-active="{active}" aria-pressed="{active}" '
+            f'class="rp-ccy-pill px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer whitespace-nowrap" '
+            f'data-ar="{html.escape(lbl_ar)}" data-en="{html.escape(lbl_en)}">{html.escape(lbl_ar)}</button>'
+        )
+
+    karat_cards = []
+    for unit_code, title_ar, title_en, sub_ar, sub_en in karats:
+        val_usd = _pair_rate(unit_code, "USD", feed, catalog)
+        is_primary = unit_code == primary_gram_code
+        card_cls = "rp-card rp-plan-featured p-4 space-y-1.5" if is_primary else "rp-subtle rounded-2xl p-4 space-y-1.5"
+        hero_id_attr = ' id="seo-hero-rate"' if is_primary else ""
+        karat_cards.append(
+            f"""
+        <div class="{card_cls}" data-metal-hero-card="{unit_code}">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm sm:text-base font-bold rp-text-primary" data-ar="{html.escape(title_ar)}" data-en="{html.escape(title_en)}">{html.escape(title_ar)}</span>
+            <span class="text-xs rp-text-secondary" data-ar="{html.escape(sub_ar)}" data-en="{html.escape(sub_en)}">{html.escape(sub_ar)}</span>
+          </div>
+          <div{hero_id_attr} data-metal-hero-price="{unit_code}" class="text-2xl sm:text-3xl font-bold rp-text-accent tabular-nums" dir="ltr">${_fmt_dec(val_usd)}</div>
+        </div>"""
+        )
+
+    gram_rows = []
+    for qty in (1, 5, 10, 50, 100):
+        q_val = (Decimal(qty) * primary_gram_usd) if primary_gram_usd else None
+        gram_rows.append(
+            f'<tr class="border-t rp-border-soft" data-gram-qty="{qty}">'
+            f'<td class="px-3 py-2.5 text-sm rp-text-secondary tabular-nums" dir="ltr" data-gram-in>{qty} g</td>'
+            f'<td class="px-3 py-2.5 text-sm font-bold rp-text-primary tabular-nums text-end" dir="ltr" data-gram-out>${_fmt_dec(q_val)}</td>'
+            f"</tr>"
+        )
+
+    karat_select_opts = []
+    for unit_code, title_ar, title_en, _, _ in karats:
+        sel_attr = " selected" if unit_code == primary_gram_code else ""
+        karat_select_opts.append(
+            f'<option value="{unit_code}" data-ar="{html.escape(title_ar)}" data-en="{html.escape(title_en)}"{sel_attr}>{html.escape(title_ar)}</option>'
+        )
+
+    # Full regional comparison table (24K/21K/18K or 999/925/800 + secondary Ounce)
+    table_units = [
+        *[(u, ta, te) for u, ta, te, _, _ in karats],
+        (
+            oz_code,
+            "الأونصة العالمية (31.10 غرام)" if is_gold else "أونصة الفضة (31.10 غرام)",
+            "Troy Ounce (31.10 g)" if is_gold else "Silver Ounce (31.10 g)",
+        ),
+    ]
     ccys = ("USD", "SYP", "TRY", "EGP", "SAR", "AED")
-    rows_html = []
-    for unit_code, lbl_ar, lbl_en in units:
+    matrix_rows = []
+    for unit_code, lbl_ar, lbl_en in table_units:
         cells = []
         for ccy in ccys:
             val = _pair_rate(unit_code, ccy, feed, catalog)
+            prefix = "$" if ccy == "USD" else ""
+            suffix = "" if ccy == "USD" else f" {ccy}"
             cells.append(
-                f'<td class="px-2 py-2.5 font-mono text-xs text-slate-100 whitespace-nowrap" dir="ltr" '
-                f'data-metal-unit="{unit_code}" data-metal-ccy="{ccy}">{_fmt_dec(val)} {ccy}</td>'
+                f'<td class="px-2.5 py-2.5 text-sm rp-text-primary tabular-nums whitespace-nowrap" dir="ltr" '
+                f'data-metal-unit="{unit_code}" data-metal-ccy="{ccy}">{prefix}{_fmt_dec(val)}{suffix}</td>'
             )
-        rows_html.append(
-            f'<tr class="border-t border-slate-800/80 hover:bg-slate-800/40">'
-            f'<td class="px-2.5 py-2.5 font-semibold text-xs sm:text-sm text-amber-300 whitespace-nowrap" data-ar="{html.escape(lbl_ar)}" data-en="{html.escape(lbl_en)}">{html.escape(lbl_ar)}</td>'
+        matrix_rows.append(
+            f'<tr class="border-t rp-border-soft">'
+            f'<td class="px-3 py-2.5 text-sm font-bold rp-text-primary whitespace-nowrap" data-ar="{html.escape(lbl_ar)}" data-en="{html.escape(lbl_en)}">{html.escape(lbl_ar)}</td>'
             f'{"".join(cells)}'
             f"</tr>"
         )
 
-    heading_ar = "جدول أسعار الذهب المباشرة بالعملات العربية والعالمية" if spec.mode == "gold" else "جدول أسعار الفضة المباشرة بالعملات العربية والعالمية"
-    heading_en = "Live Gold Prices in USD & Regional Currencies" if spec.mode == "gold" else "Live Silver Prices in USD & Regional Currencies"
+    oz_label_ar = "الأونصة العالمية (31.10 غرام):" if is_gold else "أونصة الفضة العالمية (31.10 غرام):"
+    oz_label_en = "Spot Troy Ounce (31.10 g):" if is_gold else "Spot Silver Ounce (31.10 g):"
+    conv_title_ar = "حاسبة غرامات الذهب" if is_gold else "حاسبة غرامات الفضة"
+    conv_title_en = "Gold Gram Calculator" if is_gold else "Silver Gram Calculator"
+    table_title_ar = "جدول تحويل الغرامات (1 – 100 غرام)"
+    table_title_en = "Gram Conversion Table (1 – 100 g)"
+    matrix_title_ar = "أسعار الذهب بالعملات العربية والعالمية" if is_gold else "أسعار الفضة بالعملات العربية والعالمية"
+    matrix_title_en = "Live Gold Prices in Regional Currencies" if is_gold else "Live Silver Prices in Regional Currencies"
 
-    return f"""
-    <section class="mt-6 rounded-2xl bg-slate-900/85 border border-slate-800 p-4 sm:p-6">
-      <h2 class="text-base sm:text-lg font-bold text-white mb-4" data-ar="{html.escape(heading_ar)}" data-en="{html.escape(heading_en)}">{html.escape(heading_ar)}</h2>
-      <div class="overflow-x-auto">
+    return f"""    <!-- Hero: Per-Gram Karat Cards + Interactive Currency Switcher -->
+    <section class="rp-card p-5 sm:p-7 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2 text-xs sm:text-sm rp-text-secondary">
+          <span id="seo-freshness-dot" class="rp-fresh-dot rp-fresh-dot-live" aria-hidden="true"></span>
+          <span id="seo-updated-label" data-ar="تحديث مباشر" data-en="Updated live">تحديث مباشر</span>
+        </span>
+        <span id="seo-change-badge" dir="ltr" hidden></span>
+      </div>
+
+      <div class="space-y-1.5">
+        <h1 class="text-2xl sm:text-3xl font-bold rp-text-primary leading-snug"
+            data-ar="{html.escape(spec.h1_ar)}" data-en="{html.escape(spec.h1_en)}">{html.escape(spec.h1_ar)}</h1>
+        <p class="text-sm sm:text-base rp-text-secondary leading-relaxed"
+           data-ar="{html.escape(spec.subtitle_ar)}" data-en="{html.escape(spec.subtitle_en)}">{html.escape(spec.subtitle_ar)}</p>
+      </div>
+
+      <!-- Currency Switcher (USD, SYP, TRY, EGP, SAR, AED) -->
+      <div class="space-y-2">
+        <span class="block text-xs font-bold rp-text-secondary" data-ar="اختر العملة للعرض والحاسبة:" data-en="Display currency:">اختر العملة للعرض والحاسبة:</span>
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Display currency">
+          {"".join(ccy_pills)}
+        </div>
+      </div>
+
+      <!-- 3 Equal Per-Gram Hero Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+        {"".join(karat_cards)}
+      </div>
+
+      <!-- Secondary Ounce Reference + Optional 7-day Sparkline -->
+      <div class="p-3.5 rounded-xl rp-subtle flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-sm">
+          <span class="rp-text-secondary" data-ar="{html.escape(oz_label_ar)}" data-en="{html.escape(oz_label_en)}">{html.escape(oz_label_ar)}</span>
+          <strong id="seo-ounce-secondary" class="rp-text-primary tabular-nums" dir="ltr">${_fmt_dec(oz_usd)}</strong>
+        </div>
+        <span id="seo-sparkline-slot" class="inline-flex items-center"></span>
+      </div>
+
+      <!-- ONE Highlighted Calm Full-Width Telegram CTA -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
+        <a href="{bot_cta_url}" target="_blank" rel="noopener noreferrer"
+           class="rp-btn-primary w-full sm:flex-1 py-3.5 px-4 rounded-xl text-sm sm:text-base font-bold text-center whitespace-nowrap">
+          <span data-ar="🔔 فعّل تنبيه السعر مجاناً على تيليجرام" data-en="🔔 Get Free Telegram Price Alert">🔔 فعّل تنبيه السعر مجاناً على تيليجرام</span>
+        </a>
+        <a href="/?asset={'XAU' if is_gold else 'XAG'}"
+           class="rp-btn-secondary w-full sm:w-auto py-3.5 px-5 rounded-xl text-sm font-bold text-center whitespace-nowrap"
+           data-ar="كل الأسعار المباشرة" data-en="All Live Rates">
+          كل الأسعار المباشرة
+        </a>
+      </div>
+    </section>
+
+    <!-- Grams Converter + Grams Table (1, 5, 10, 50, 100 g) -->
+    <section class="mt-6 rp-seo-grid gap-6">
+      <div class="rp-card p-5 sm:p-6 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold rp-text-primary" data-ar="{html.escape(conv_title_ar)}" data-en="{html.escape(conv_title_en)}">{html.escape(conv_title_ar)}</h2>
+          <select id="metal-karat-select" aria-label="اختر العيار"
+            class="rp-input h-10 px-3 rounded-xl text-sm font-bold cursor-pointer">
+            {"".join(karat_select_opts)}
+          </select>
+        </div>
+
+        <div>
+          <label for="conv-amount" class="block text-sm rp-text-secondary mb-1.5" data-ar="أدخل الوزن بالغرام" data-en="Enter weight in grams">أدخل الوزن بالغرام</label>
+          <div class="flex items-center gap-2" dir="ltr">
+            <input id="conv-amount" type="number" inputmode="decimal" step="any" min="0" value="1"
+                   class="rp-input w-full h-12 px-4 rounded-xl text-lg font-bold tabular-nums outline-none" />
+            <span id="conv-from-code" class="rp-subtle px-4 h-12 inline-flex items-center rounded-xl text-sm font-bold rp-text-primary shrink-0">g</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2" dir="ltr">
+          <button type="button" data-chip-amount="1" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">1 g</button>
+          <button type="button" data-chip-amount="5" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">5 g</button>
+          <button type="button" data-chip-amount="10" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">10 g</button>
+          <button type="button" data-chip-amount="50" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">50 g</button>
+          <button type="button" data-chip-amount="100" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">100 g</button>
+        </div>
+
+        <div class="p-4 rounded-xl rp-subtle space-y-1">
+          <div class="flex items-center justify-between text-xs sm:text-sm rp-text-secondary">
+            <span data-ar="القيمة التقديرية اليوم" data-en="Estimated Value Today">القيمة التقديرية اليوم</span>
+            <span id="conv-to-code" class="font-bold rp-text-accent" dir="ltr">USD</span>
+          </div>
+          <div id="conv-output" dir="ltr" class="text-2xl sm:text-3xl font-bold rp-text-accent tabular-nums">${_fmt_dec(primary_gram_usd)}</div>
+          <div id="conv-unit-rate" dir="ltr" class="text-xs sm:text-sm rp-text-secondary tabular-nums">1 g = ${_fmt_dec(primary_gram_usd)}</div>
+        </div>
+      </div>
+
+      <div class="rp-card p-5 sm:p-6">
+        <h2 class="text-lg font-bold rp-text-primary mb-3" data-ar="{html.escape(table_title_ar)}" data-en="{html.escape(table_title_en)}">{html.escape(table_title_ar)}</h2>
         <table class="w-full text-start border-collapse">
           <thead>
-            <tr class="text-[11px] text-slate-400 uppercase border-b border-slate-800">
-              <th class="px-2.5 py-2 text-start" data-ar="العيار / الوحدة" data-en="Unit / Karat">العيار / الوحدة</th>
-              <th class="px-2 py-2 text-start" dir="ltr">USD</th>
-              <th class="px-2 py-2 text-start" dir="ltr">🟢 SYP</th>
-              <th class="px-2 py-2 text-start" dir="ltr">TRY</th>
-              <th class="px-2 py-2 text-start" dir="ltr">EGP</th>
-              <th class="px-2 py-2 text-start" dir="ltr">SAR</th>
-              <th class="px-2 py-2 text-start" dir="ltr">AED</th>
+            <tr class="text-xs sm:text-sm rp-text-secondary border-b rp-border-soft">
+              <th id="quick-th-from" class="px-3 py-2 text-start" data-ar="الوزن (غرام)" data-en="Weight (g)">الوزن (غرام)</th>
+              <th id="quick-th-to" class="px-3 py-2 text-end" dir="ltr">USD</th>
             </tr>
           </thead>
           <tbody>
-            {"".join(rows_html)}
+            {"".join(gram_rows)}
           </tbody>
         </table>
       </div>
     </section>
-"""
+
+    <!-- Multi-Currency Regional Breakdown Table -->
+    <section class="mt-6 rp-card p-5 sm:p-6">
+      <h2 class="text-lg font-bold rp-text-primary mb-4" data-ar="{html.escape(matrix_title_ar)}" data-en="{html.escape(matrix_title_en)}">{html.escape(matrix_title_ar)}</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="text-xs sm:text-sm rp-text-secondary border-b rp-border-soft">
+              <th class="px-3 py-2.5 text-start" data-ar="العيار / الوحدة" data-en="Karat / Unit">العيار / الوحدة</th>
+              <th class="px-2.5 py-2.5 text-start" dir="ltr">USD</th>
+              <th class="px-2.5 py-2.5 text-start" dir="ltr">SYP</th>
+              <th class="px-2.5 py-2.5 text-start" dir="ltr">TRY</th>
+              <th class="px-2.5 py-2.5 text-start" dir="ltr">EGP</th>
+              <th class="px-2.5 py-2.5 text-start" dir="ltr">SAR</th>
+              <th class="px-2.5 py-2.5 text-start" dir="ltr">AED</th>
+            </tr>
+          </thead>
+          <tbody>
+            {"".join(matrix_rows)}
+          </tbody>
+        </table>
+      </div>
+    </section>"""
+
+
+def _build_pair_hero_and_converter_html(
+    spec: SeoPageSpec,
+    feed: dict[str, Any],
+    catalog: dict[str, Any],
+    rate: Decimal | None,
+    bot_cta_url: str,
+) -> str:
+    rate_str = _fmt_dec(rate)
+    inv_rate = (Decimal("1") / rate) if rate else None
+    inv_str = _fmt_dec(inv_rate)
+    base_label = _display_code(spec.base)
+    quote_label = _display_code(spec.quote)
+
+    syp_flag_slot = (
+        '<span data-syria-flag-slot class="inline-flex items-center shrink-0"></span>'
+        if "SYP" in (spec.base, spec.quote)
+        else ""
+    )
+
+    old_syp_html = ""
+    if spec.quote == "SYP" and rate:
+        old_val = int((rate * Decimal("100")).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        old_syp_html = (
+            f'<div id="seo-old-syp-note" class="text-xs sm:text-sm rp-text-secondary tabular-nums mt-1">'
+            f'<span data-ar="تعادل {old_val:,} ليرة سورية قديمة" data-en="Equals {old_val:,} old Syrian Pounds">تعادل {old_val:,} ليرة سورية قديمة</span>'
+            f"</div>"
+        )
+
+    quick_rows = []
+    for qty in (1, 10, 50, 100, 500, 1000):
+        q_val = (Decimal(qty) * rate) if rate else None
+        quick_rows.append(
+            f'<tr class="border-t rp-border-soft" data-quick-qty="{qty}">'
+            f'<td class="px-3 py-2.5 text-sm rp-text-secondary tabular-nums" dir="ltr" data-quick-in>{qty:,} {base_label}</td>'
+            f'<td class="px-3 py-2.5 text-sm font-bold rp-text-primary tabular-nums text-end" dir="ltr" data-quick-out>{_fmt_dec(q_val)} {quote_label}</td>'
+            f"</tr>"
+        )
+
+    return f"""    <!-- Calm Pair Hero Card (Same Visual Language as Homepage) -->
+    <section class="rp-card p-5 sm:p-7 space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="inline-flex items-center gap-2 text-xs sm:text-sm rp-text-secondary">
+          <span id="seo-freshness-dot" class="rp-fresh-dot rp-fresh-dot-live" aria-hidden="true"></span>
+          <span id="seo-updated-label" data-ar="تحديث مباشر" data-en="Updated live">تحديث مباشر</span>
+        </span>
+        <span id="seo-change-badge" dir="ltr" hidden></span>
+      </div>
+
+      <div class="space-y-1.5">
+        <h1 class="text-2xl sm:text-3xl font-bold rp-text-primary leading-snug flex items-center gap-2.5 flex-wrap">
+          {syp_flag_slot}
+          <span data-ar="{html.escape(spec.h1_ar)}" data-en="{html.escape(spec.h1_en)}">{html.escape(spec.h1_ar)}</span>
+        </h1>
+        <p class="text-sm sm:text-base rp-text-secondary leading-relaxed"
+           data-ar="{html.escape(spec.subtitle_ar)}" data-en="{html.escape(spec.subtitle_en)}">{html.escape(spec.subtitle_ar)}</p>
+      </div>
+
+      <div class="p-4 sm:p-5 rounded-2xl rp-subtle space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div dir="ltr" class="text-start">
+            <div class="text-xs sm:text-sm rp-text-secondary font-bold">1 {base_label} =</div>
+            <div id="seo-hero-rate" class="mt-0.5 text-3xl sm:text-4xl font-bold rp-text-primary tabular-nums">{rate_str} {quote_label}</div>
+          </div>
+          <span id="seo-sparkline-slot" class="inline-flex items-center"></span>
+        </div>
+        <div id="seo-inverse-rate" class="text-xs sm:text-sm rp-text-secondary tabular-nums" dir="ltr">1 {quote_label} = {inv_str} {base_label}</div>
+        {old_syp_html}
+      </div>
+
+      <!-- Normal Full-Width Telegram Alert CTA (Never Wraps Awkwardly on 375px) -->
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <a href="{bot_cta_url}" target="_blank" rel="noopener noreferrer"
+           class="rp-btn-primary w-full sm:flex-1 py-3.5 px-4 rounded-xl text-sm sm:text-base font-bold text-center whitespace-nowrap">
+          <span data-ar="🔔 فعّل تنبيه السعر مجاناً على تيليجرام" data-en="🔔 Get Free Telegram Price Alert">🔔 فعّل تنبيه السعر مجاناً على تيليجرام</span>
+        </a>
+        <a href="/?asset={spec.base}"
+           class="rp-btn-secondary w-full sm:w-auto py-3.5 px-5 rounded-xl text-sm font-bold text-center whitespace-nowrap"
+           data-ar="كل الأسعار المباشرة" data-en="All Live Rates">
+          كل الأسعار المباشرة
+        </a>
+      </div>
+    </section>
+
+    <!-- Instant Converter + Quick Conversion Table -->
+    <section class="mt-6 rp-seo-grid gap-6">
+      <div class="rp-card p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-lg font-bold rp-text-primary" data-ar="المحوّل الفوري ({base_label} ↔ {quote_label})" data-en="Instant Converter ({base_label} ↔ {quote_label})">المحوّل الفوري ({base_label} ↔ {quote_label})</h2>
+          <button id="conv-swap" type="button" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer">⇄ <span data-ar="عكس" data-en="Swap">عكس</span></button>
+        </div>
+
+        <div>
+          <label for="conv-amount" class="block text-sm rp-text-secondary mb-1.5" data-ar="أدخل المبلغ" data-en="Enter amount">أدخل المبلغ</label>
+          <div class="flex items-center gap-2" dir="ltr">
+            <input id="conv-amount" type="number" inputmode="decimal" step="any" min="0" value="1"
+                   class="rp-input w-full h-12 px-4 rounded-xl text-lg font-bold tabular-nums outline-none" />
+            <span id="conv-from-code" class="rp-subtle px-4 h-12 inline-flex items-center rounded-xl text-sm font-bold rp-text-accent shrink-0">{base_label}</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-2" dir="ltr">
+          <button type="button" data-chip-amount="1" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">1</button>
+          <button type="button" data-chip-amount="10" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">10</button>
+          <button type="button" data-chip-amount="100" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">100</button>
+          <button type="button" data-chip-amount="500" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">500</button>
+          <button type="button" data-chip-amount="1000" class="rp-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold cursor-pointer">1,000</button>
+        </div>
+
+        <div class="p-4 rounded-xl rp-subtle space-y-1">
+          <div class="flex items-center justify-between text-xs sm:text-sm rp-text-secondary">
+            <span data-ar="النتيجة الفورية" data-en="Instant Result">النتيجة الفورية</span>
+            <span id="conv-to-code" class="font-bold rp-text-accent" dir="ltr">{quote_label}</span>
+          </div>
+          <div id="conv-output" dir="ltr" class="text-2xl sm:text-3xl font-bold rp-text-accent tabular-nums">{rate_str} {quote_label}</div>
+          <div id="conv-unit-rate" dir="ltr" class="text-xs sm:text-sm rp-text-secondary tabular-nums">1 {base_label} = {rate_str} {quote_label}</div>
+        </div>
+      </div>
+
+      <div class="rp-card p-5 sm:p-6">
+        <h2 class="text-lg font-bold rp-text-primary mb-3" data-ar="جدول التحويل السريع" data-en="Quick Conversion Table">جدول التحويل السريع</h2>
+        <table class="w-full text-start border-collapse">
+          <thead>
+            <tr class="text-xs sm:text-sm rp-text-secondary border-b rp-border-soft">
+              <th id="quick-th-from" class="px-3 py-2 text-start" dir="ltr">{base_label}</th>
+              <th id="quick-th-to" class="px-3 py-2 text-end" dir="ltr">{quote_label}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {"".join(quick_rows)}
+          </tbody>
+        </table>
+      </div>
+    </section>"""
 
 
 def _render_seo_page_html(
@@ -522,31 +945,12 @@ def _render_seo_page_html(
 ) -> str:
     canonical_url = f"{SITE_ORIGIN}/{spec.slug}/"
     rate = _pair_rate(spec.base, spec.quote, feed, catalog)
-    inv_rate = (Decimal("1") / rate) if rate else None
-    rate_str = _fmt_dec(rate)
-    inv_str = _fmt_dec(inv_rate)
-    base_label = _display_code(spec.base)
-    quote_label = _display_code(spec.quote)
     bot_cta_url = f"https://t.me/{BOT_USERNAME}?start=seo_{spec.slug.replace('-', '_')}"
-    terminal_asset = "XAU" if spec.base == "XAU_OZ" else ("XAG" if spec.base == "XAG_OZ" else spec.base)
 
-    # Structured JSON-LD: FinancialProduct + FAQPage
     faq_entities = []
     for q_ar, a_ar, q_en, a_en in spec.faqs:
-        faq_entities.append(
-            {
-                "@type": "Question",
-                "name": q_ar,
-                "acceptedAnswer": {"@type": "Answer", "text": a_ar},
-            }
-        )
-        faq_entities.append(
-            {
-                "@type": "Question",
-                "name": q_en,
-                "acceptedAnswer": {"@type": "Answer", "text": a_en},
-            }
-        )
+        faq_entities.append({"@type": "Question", "name": q_ar, "acceptedAnswer": {"@type": "Answer", "text": a_ar}})
+        faq_entities.append({"@type": "Question", "name": q_en, "acceptedAnswer": {"@type": "Answer", "text": a_en}})
 
     json_ld_obj = {
         "@context": "https://schema.org",
@@ -556,11 +960,7 @@ def _render_seo_page_html(
                 "name": f"{spec.title_ar} | {spec.title_en}",
                 "description": f"{spec.desc_ar} {spec.desc_en}",
                 "url": canonical_url,
-                "provider": {
-                    "@type": "Organization",
-                    "name": "RatePath | ريت باث",
-                    "url": f"{SITE_ORIGIN}/",
-                },
+                "provider": {"@type": "Organization", "name": "RatePath | ريت باث", "url": f"{SITE_ORIGIN}/"},
                 "feesAndCommissionsSpecification": "Free live market data and instant converter; optional Telegram Pro alert plans.",
                 "offers": {
                     "@type": "Offer",
@@ -569,65 +969,48 @@ def _render_seo_page_html(
                     "availability": "https://schema.org/InStock",
                 },
             },
-            {
-                "@type": "FAQPage",
-                "mainEntity": faq_entities,
-            },
+            {"@type": "FAQPage", "mainEntity": faq_entities},
         ],
     }
     json_ld_str = json.dumps(json_ld_obj, ensure_ascii=False, indent=2)
 
-    quick_rows = []
-    for qty in (1, 10, 50, 100, 500, 1000):
-        q_val = (Decimal(qty) * rate) if rate else None
-        quick_rows.append(
-            f'<tr class="border-t border-slate-800/70" data-quick-qty="{qty}">'
-            f'<td class="px-3 py-2 font-mono text-sm text-slate-300" dir="ltr" data-quick-in>{qty:,} {base_label}</td>'
-            f'<td class="px-3 py-2 font-mono text-sm font-bold text-amber-300" dir="ltr" data-quick-out>{_fmt_dec(q_val)} {quote_label}</td>'
-            f"</tr>"
-        )
+    body_main_html = (
+        _build_metal_hero_and_converter_html(spec, feed, catalog, bot_cta_url)
+        if spec.mode in ("gold", "silver")
+        else _build_pair_hero_and_converter_html(spec, feed, catalog, rate, bot_cta_url)
+    )
 
     faqs_html = []
     for faq_idx, (q_ar, a_ar, q_en, a_en) in enumerate(spec.faqs):
         open_attr = " open" if faq_idx == 0 else ""
         faqs_html.append(
             f"""
-        <details class="group rounded-xl bg-slate-900/70 border border-slate-800 p-4"{open_attr}>
-          <summary class="cursor-pointer font-bold text-slate-100 text-sm sm:text-base list-none flex items-center justify-between gap-2">
+        <details class="rp-card p-4 sm:p-5"{open_attr}>
+          <summary class="cursor-pointer font-bold rp-text-primary text-sm sm:text-base list-none flex items-center justify-between gap-2">
             <span data-ar="{html.escape(q_ar)}" data-en="{html.escape(q_en)}">{html.escape(q_ar)}</span>
-            <span class="text-amber-400 text-xs">▾</span>
+            <span class="rp-text-accent text-xs shrink-0" aria-hidden="true">▾</span>
           </summary>
-          <p class="mt-2 text-xs sm:text-sm text-slate-300 leading-relaxed" data-ar="{html.escape(a_ar)}" data-en="{html.escape(a_en)}">{html.escape(a_ar)}</p>
+          <p class="mt-2.5 text-sm sm:text-base rp-text-secondary leading-relaxed" data-ar="{html.escape(a_ar)}" data-en="{html.escape(a_en)}">{html.escape(a_ar)}</p>
         </details>"""
         )
 
     related_links = []
     for other in SEO_PAGES:
-        active_cls = (
-            "border-amber-400/70 bg-amber-400/10 text-amber-200"
-            if other.slug == spec.slug
-            else "border-slate-800 bg-slate-900/70 text-slate-200 hover:border-amber-400/40"
-        )
+        active_cls = "rp-btn-accent-soft font-bold" if other.slug == spec.slug else "rp-btn-secondary"
         related_links.append(
-            f'<a href="/{other.slug}/" class="px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition {active_cls}" '
+            f'<a href="/{other.slug}/" class="px-3.5 py-2.5 rounded-xl text-sm transition {active_cls}" '
             f'data-ar="{html.escape(other.h1_ar)}" data-en="{html.escape(other.h1_en)}">{html.escape(other.h1_ar)}</a>'
         )
 
-    syp_flag_slot = (
-        '<span data-syria-flag-slot class="inline-flex items-center"></span>'
-        if "SYP" in (spec.base, spec.quote)
-        else ""
-    )
-
     page_html = f"""<!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>{html.escape(spec.title_ar)}</title>
   <meta name="description" content="{html.escape(spec.desc_ar)}" />
   <meta name="keywords" content="{html.escape(spec.keywords)}" />
-  <meta name="theme-color" content="#070B14" />
+  <meta name="theme-color" content="#F5F4EF" />
 
   <link rel="canonical" href="{canonical_url}" />
   <link rel="alternate" hreflang="ar" href="{canonical_url}?lang=ar" />
@@ -651,153 +1034,42 @@ def _render_seo_page_html(
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=swap" rel="stylesheet" media="print" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600;700;800&amp;display=swap" rel="stylesheet" /></noscript>
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
 
-  <link rel="stylesheet" href="/styles/tailwind.min.css?v=23" />
-  <link rel="stylesheet" href="/styles/terminal.css?v=23" />
+  <link rel="stylesheet" href="/styles/tailwind.min.css?v={ASSET_VERSION}" />
+  <link rel="stylesheet" href="/styles/terminal.css?v={ASSET_VERSION}" />
 
   <script type="application/ld+json">
 {json_ld_str}
   </script>
 </head>
-<body class="bg-[#070B14] text-slate-100 min-h-screen antialiased" data-seo-slug="{spec.slug}" data-base="{spec.base}" data-quote="{spec.quote}" data-mode="{spec.mode}" data-title-ar="{html.escape(spec.title_ar)}" data-title-en="{html.escape(spec.title_en)}">
-  <header class="sticky top-0 z-40 bg-[#070B14]/95 backdrop-blur-md border-b border-slate-800/90">
-    <div class="rp-seo-wrap px-4 h-16 flex items-center justify-between gap-2 sm:gap-3">
-      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-        <picture class="shrink-0">
-          <source srcset="/icons/logo-mark.webp" type="image/webp" />
-          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ring-1 ring-amber-400/45 object-cover shrink-0" />
-        </picture>
-        <div class="min-w-0">
-          <div class="flex items-center gap-1.5 sm:gap-2">
-            <span class="text-sm sm:text-base font-extrabold text-white whitespace-nowrap">RatePath</span>
-            <span class="hidden sm:inline text-xs font-bold text-amber-400 whitespace-nowrap">• ريت باث</span>
-          </div>
-          <p class="hidden sm:block text-[11px] text-slate-400 truncate" data-ar="تيرمينال أسعار الصرف والذهب والكريبتو" data-en="Live FX, Gold &amp; Crypto Terminal">تيرمينال أسعار الصرف والذهب والكريبتو</p>
-        </div>
-      </a>
-      <div class="flex items-center gap-2 shrink-0">
-        <span id="seo-utc-clock" dir="ltr" class="inline-flex items-center font-mono text-[11px] sm:text-xs text-emerald-300 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg whitespace-nowrap">--:--:-- UTC</span>
-        <button id="seo-lang-toggle" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 hover:border-amber-400/60 text-slate-100 whitespace-nowrap">🇬🇧 English</button>
-      </div>
-    </div>
-  </header>
+<body class="min-h-screen antialiased" data-seo-slug="{spec.slug}" data-base="{spec.base}" data-quote="{spec.quote}" data-mode="{spec.mode}" data-title-ar="{html.escape(spec.title_ar)}" data-title-en="{html.escape(spec.title_en)}">
+{_render_unified_header()}
 
-  <main class="rp-seo-wrap px-4 py-6 sm:py-8">
-    <!-- Hero Live Rate Card -->
-    <section class="rounded-2xl bg-gradient-to-br from-slate-900 via-[#0C1426] to-slate-950 border border-amber-400/35 p-5 sm:p-7 shadow-xl shadow-black/40">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span id="seo-updated-label" data-ar="تحديث مباشر الآن" data-en="Updated live just now">تحديث مباشر الآن</span>
-        </span>
-        <span id="seo-change-badge" dir="ltr" hidden></span>
-      </div>
-
-      <h1 class="text-xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-2.5 flex-wrap">
-        {syp_flag_slot}
-        <span data-ar="{html.escape(spec.h1_ar)}" data-en="{html.escape(spec.h1_en)}">{html.escape(spec.h1_ar)}</span>
-      </h1>
-      <p class="mt-2 text-sm text-slate-300" data-ar="{html.escape(spec.subtitle_ar)}" data-en="{html.escape(spec.subtitle_en)}">{html.escape(spec.subtitle_ar)}</p>
-
-      <div class="mt-5 p-4 sm:p-5 rounded-xl bg-slate-950/75 border border-slate-800 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div dir="ltr" class="text-start">
-          <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold">1 {base_label} =</div>
-          <div id="seo-hero-rate" class="mt-1 text-3xl sm:text-5xl font-extrabold font-mono text-amber-300 tabular-nums">{rate_str} {quote_label}</div>
-          <div id="seo-inverse-rate" class="mt-1 text-xs font-mono text-slate-400 tabular-nums">1 {quote_label} = {inv_str} {base_label}</div>
-        </div>
-        <div class="flex flex-col sm:items-end gap-2">
-          <a href="{bot_cta_url}" target="_blank" rel="noopener noreferrer"
-             class="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-amber-500/20 transition">
-            <span data-ar="🔔 فعّل تنبيه السعر مجاناً على تيليجرام" data-en="🔔 Get Free Instant Telegram Alert">🔔 فعّل تنبيه السعر مجاناً على تيليجرام</span>
-            <bdi dir="ltr" class="font-mono">(@RatePathTerminalBot)</bdi>
-          </a>
-          <a href="/?asset={terminal_asset}"
-             class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-semibold text-xs transition"
-             data-ar="🌐 فتح التيرمينال الكامل ومخططات الأداء"
-             data-en="🌐 Open Full Terminal &amp; Multi-Asset Charts">
-            🌐 فتح التيرمينال الكامل ومخططات الأداء
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Instant Pre-Selected Converter -->
-    <section class="mt-6 rp-seo-grid gap-6">
-      <div class="rp-seo-main rounded-2xl bg-slate-900/85 border border-slate-800 p-5">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <h2 class="text-base sm:text-lg font-bold text-white" data-ar="المحوّل الفوري ({base_label} ↔ {quote_label})" data-en="Instant Converter ({base_label} ↔ {quote_label})">المحوّل الفوري ({base_label} ↔ {quote_label})</h2>
-          <button id="conv-swap" type="button" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">⇄ <span data-ar="عكس" data-en="Swap">عكس</span></button>
-        </div>
-
-        <label for="conv-amount" class="block text-xs text-slate-400 mb-1.5" data-ar="أدخل المبلغ للتحويل الفوري" data-en="Enter amount to convert instantly">أدخل المبلغ للتحويل الفوري</label>
-        <div class="flex items-center gap-2" dir="ltr">
-          <input id="conv-amount" type="number" inputmode="decimal" step="any" min="0" value="1"
-                 class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-400 focus:outline-none font-mono text-lg font-bold text-white" />
-          <span id="conv-from-code" class="px-3.5 py-3 rounded-xl bg-slate-800 border border-slate-700 font-mono text-sm font-extrabold text-amber-300 shrink-0">{base_label}</span>
-        </div>
-
-        <div class="mt-3 flex flex-wrap gap-2" dir="ltr">
-          <button type="button" data-chip-amount="1" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200">1</button>
-          <button type="button" data-chip-amount="10" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200">10</button>
-          <button type="button" data-chip-amount="100" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200">100</button>
-          <button type="button" data-chip-amount="500" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200">500</button>
-          <button type="button" data-chip-amount="1000" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-200">1,000</button>
-        </div>
-
-        <div class="mt-4 p-4 rounded-xl bg-slate-950/90 border border-amber-400/30">
-          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-            <span data-ar="النتيجة الفورية" data-en="Instant Result">النتيجة الفورية</span>
-            <span id="conv-to-code" class="font-mono font-bold text-amber-300" dir="ltr">{quote_label}</span>
-          </div>
-          <div id="conv-output" dir="ltr" class="text-2xl sm:text-3xl font-extrabold font-mono text-emerald-300 tabular-nums">{rate_str} {quote_label}</div>
-          <div id="conv-unit-rate" dir="ltr" class="mt-1 text-xs font-mono text-slate-400 tabular-nums">1 {base_label} = {rate_str} {quote_label}</div>
-        </div>
-      </div>
-
-      <!-- Quick Reference Conversion Table -->
-      <div class="rp-seo-side rounded-2xl bg-slate-900/85 border border-slate-800 p-5">
-        <h2 class="text-base font-bold text-white mb-3" data-ar="جدول التحويل السريع" data-en="Quick Conversion Table">جدول التحويل السريع</h2>
-        <table class="w-full text-start border-collapse">
-          <thead>
-            <tr class="text-xs text-slate-400 border-b border-slate-800">
-              <th id="quick-th-from" class="px-3 py-2 text-start" dir="ltr">{base_label}</th>
-              <th id="quick-th-to" class="px-3 py-2 text-start" dir="ltr">{quote_label}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {"".join(quick_rows)}
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    {_build_metals_table_html(spec, feed, catalog)}
+  <main class="rp-seo-wrap px-3 sm:px-5 py-6 sm:py-8">
+{body_main_html}
 
     <!-- FAQ Section (Matching JSON-LD FAQPage) -->
-    <section class="mt-8">
-      <h2 class="text-lg font-extrabold text-white mb-3" data-ar="الأسئلة الشائعة" data-en="Frequently Asked Questions">الأسئلة الشائعة</h2>
+    <section class="mt-8 space-y-3">
+      <h2 class="text-lg sm:text-xl font-bold rp-text-primary" data-ar="الأسئلة الشائعة" data-en="Frequently Asked Questions">الأسئلة الشائعة</h2>
       <div class="space-y-3">
         {"".join(faqs_html)}
       </div>
     </section>
 
-    <!-- Cross-Links to All High-Intent SEO Pages -->
-    <section class="mt-8 rounded-2xl bg-slate-900/75 border border-slate-800 p-5">
-      <h2 class="text-sm sm:text-base font-bold text-white mb-3" data-ar="أسعار وحاسبات مباشرة أخرى على ريت باث" data-en="More Live Converters &amp; Rates on RatePath">أسعار وحاسبات مباشرة أخرى على ريت باث</h2>
+    <!-- Cross-Links to All Live Pages -->
+    <section class="mt-8 rp-card p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-bold rp-text-primary mb-3.5" data-ar="أسعار وحاسبات أخرى على ريت باث" data-en="More Live Converters on RatePath">أسعار وحاسبات أخرى على ريت باث</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         {"".join(related_links)}
       </div>
     </section>
   </main>
 
-  <footer class="rp-seo-wrap px-4 py-8 mt-6 border-t border-slate-800/80 text-xs text-slate-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-    <p data-ar="⚖️ ريت باث (RatePath) يقدم بيانات سوقية وأدوات تحويل وتنبيهات معلوماتية فقط — ليست نصيحة استثمارية أو مالية." data-en="⚖️ RatePath provides live market data, conversion tools &amp; informational price alerts only — not financial advice.">⚖️ ريت باث (RatePath) يقدم بيانات سوقية وأدوات تحويل وتنبيهات معلوماتية فقط — ليست نصيحة استثمارية أو مالية.</p>
-    <p class="font-mono shrink-0" dir="ltr">ratepathlive.com • {generated_date}</p>
-  </footer>
+{_render_unified_footer()}
 
-  <script type="module" src="/js/seo-pair-page.js?v=22"></script>
+  <script type="module" src="/js/seo-pair-page.js?v={ASSET_VERSION}"></script>
 </body>
 </html>
 """

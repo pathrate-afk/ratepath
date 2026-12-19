@@ -2,16 +2,17 @@
  * RatePath Quant Skills — Edge JS Runtime Helpers (Zero Float Drift, Zero Python Runtime)
  *
  * Powers admin-gated Telegram commands in `functions/api/telegram-webhook.js`:
- * - `/sim <XAUUSD|BTCUSDT>` : reads `ratepath:quant:<SYMBOL>` JSON directly from Upstash Redis (0 AI tokens)
- * - `/sim stats`            : reads `ratepath:quant:calibration:stats` from Upstash Redis (0 AI tokens)
+ * - `/sim <BTCUSDT|XAUUSD|XAGUSD|EURUSD|all|stats>` :
+ *     reads `ratepath:quant:<SYMBOL>` & `ratepath:quant:calibration:stats` directly from Upstash Redis (0 AI tokens)
  * - `/risk <SYMBOL> <BALANCE> <RISK_PCT> <ENTRY> <SL> <TP>` :
- *     exact fixed-point `BigInt` position sizing with 100% decimal parity against Python `RiskSizer`.
+ *     exact 8-decimal fixed-point `BigInt` position sizing with 100% decimal parity against Python `RiskSizer`.
  *
  * Strictly analytical — zero broker execution, zero LLM token spend.
  */
 
 export const QUANT_REDIS_KEY_PREFIX = "ratepath:quant:";
 export const QUANT_CALIBRATION_STATS_KEY = "ratepath:quant:calibration:stats";
+export const QUANT_SUPPORTED_SYMBOLS = Object.freeze(["BTCUSDT", "XAUUSD", "XAGUSD", "EURUSD"]);
 
 export const DISCLAIMER_EN =
   "Analytical & statistical simulation data only — not financial advice or a guarantee of future performance.";
@@ -26,6 +27,8 @@ const MIN_NET_RR_2DP = 120n; // 1.20
 export const QUANT_INSTRUMENT_SPECS = Object.freeze({
   BTCUSDT: Object.freeze({
     symbol: "BTCUSDT",
+    priceDecimals: 2,
+    costDecimals: 4,
     stepDecimals: 4,
     stepSizeStr: "0.0001",
     minQtySteps: 1n, // 0.0001 BTC
@@ -34,28 +37,64 @@ export const QUANT_INSTRUMENT_SPECS = Object.freeze({
     maxLeverage2dp: 300n,
     unitLabel: "BTC",
     feePlusSpreadBps: 12n, // 10 bps fees/slippage + 2 bps spread
-    fixedCost4dp: 0n,
+    fixedCost8: 0n,
   }),
   XAUUSD: Object.freeze({
     symbol: "XAUUSD",
+    priceDecimals: 2,
+    costDecimals: 4,
     stepDecimals: 2,
     stepSizeStr: "0.01",
-    minQtySteps: 1n, // 0.01 lots
+    minQtySteps: 1n, // 0.01 lots = 1 oz
     contractMultiplier: 100n, // 1 standard lot = 100 oz
     maxLeverage: 10n,
     maxLeverage2dp: 1000n,
     unitLabel: "lots",
     feePlusSpreadBps: 0n,
-    fixedCost4dp: 4000n, // $0.30 spread + $0.10 slippage = $0.4000
+    fixedCost8: 40_000_000n, // $0.30 spread + $0.10 slippage = $0.4000
+  }),
+  XAGUSD: Object.freeze({
+    symbol: "XAGUSD",
+    priceDecimals: 3,
+    costDecimals: 4,
+    stepDecimals: 2,
+    stepSizeStr: "0.01",
+    minQtySteps: 1n, // 0.01 lots = 50 oz
+    contractMultiplier: 5000n, // 1 standard lot = 5,000 oz
+    maxLeverage: 10n,
+    maxLeverage2dp: 1000n,
+    unitLabel: "lots",
+    feePlusSpreadBps: 0n,
+    fixedCost8: 4_000_000n, // $0.03 spread + $0.01 slippage = $0.0400
+  }),
+  EURUSD: Object.freeze({
+    symbol: "EURUSD",
+    priceDecimals: 5,
+    costDecimals: 5,
+    stepDecimals: 2,
+    stepSizeStr: "0.01",
+    minQtySteps: 1n, // 0.01 lots = 1,000 EUR
+    contractMultiplier: 100000n, // 1 standard lot = 100,000 EUR
+    maxLeverage: 20n,
+    maxLeverage2dp: 2000n,
+    unitLabel: "lots",
+    feePlusSpreadBps: 0n,
+    fixedCost8: 20_000n, // 1.5 pips (0.00015) + 0.5 pip (0.00005) = 0.00020
   }),
 });
 
 export function normalizeQuantSymbol(rawSymbol) {
-  const s = String(rawSymbol || "")
-    .trim()
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, "");
+  const raw = String(rawSymbol || "").trim();
+  if (!raw) return null;
+  if (/^(ذهب|الذهب)$/.test(raw)) return "XAUUSD";
+  if (/^(فضة|الفضة)$/.test(raw)) return "XAGUSD";
+  if (/^(يورو|اليورو)$/.test(raw)) return "EURUSD";
+  if (/^(بيتكوين|البيتكوين)$/.test(raw)) return "BTCUSDT";
+
+  const s = raw.toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (s === "XAUUSD" || s === "XAU" || s === "GOLD") return "XAUUSD";
+  if (s === "XAGUSD" || s === "XAG" || s === "SILVER") return "XAGUSD";
+  if (s === "EURUSD" || s === "EUR" || s === "EURO") return "EURUSD";
   if (s === "BTCUSDT" || s === "BTCUSD" || s === "BTC" || s === "BITCOIN") return "BTCUSDT";
   return null;
 }
@@ -127,18 +166,49 @@ export function formatScaledBigInt(val, decimals) {
   return `${isNeg ? "-" : ""}${whole.toString()}.${frac}`;
 }
 
-/** Compute exact round-trip spread+fees+slippage cost per unit at 4dp (matching Python `round_trip_cost_per_unit`). */
-export function computeRoundTripCost4dp(spec, entry8) {
-  let bpsCost4dp = 0n;
-  if (spec.feePlusSpreadBps > 0n) {
-    // entry8 is scaled by 10^8; bps divides by 10^4; converting 8dp->4dp divides by another 10^4 => 10^8
-    bpsCost4dp = divRoundHalfUp(entry8 * spec.feePlusSpreadBps, 100_000_000n);
-  }
-  return bpsCost4dp + spec.fixedCost4dp;
+/** Format a raw decimal string strictly to `spec.priceDecimals` (`5` for EURUSD, `3` for XAGUSD, `2` for XAUUSD/BTCUSDT). */
+export function formatPriceForSymbol(rawValue, symbol) {
+  const norm = normalizeQuantSymbol(symbol);
+  const spec = norm ? QUANT_INSTRUMENT_SPECS[norm] : null;
+  if (!spec) return String(rawValue ?? "");
+  const scaled8 = parseDecimalToBigInt(rawValue, DEC_PLACES);
+  if (scaled8 === null) return String(rawValue ?? "");
+  const shift = 10n ** BigInt(DEC_PLACES - spec.priceDecimals);
+  const rounded = divRoundHalfUp(scaled8, shift);
+  return formatScaledBigInt(rounded, spec.priceDecimals);
 }
 
 /**
- * Exact Fixed-Point `BigInt` Risk Sizer — 100% decimal parity with Python `RiskSizer.evaluate`.
+ * Compute exact round-trip spread+fees+slippage per unit quantized to `spec.costDecimals`
+ * (`4` for BTCUSDT/XAUUSD/XAGUSD, `5` for EURUSD) — 100% parity with Python `round_trip_cost_per_unit`.
+ */
+export function computeRoundTripCost(spec, entry8) {
+  let raw8 = spec.fixedCost8;
+  if (spec.feePlusSpreadBps > 0n) {
+    // entry8 * bps / 10000 (keep full precision before quantizing to costDecimals)
+    const bpsNumerator = entry8 * spec.feePlusSpreadBps;
+    const dropFactor = 10n ** BigInt(4 + DEC_PLACES - spec.costDecimals);
+    const bpsAtCostDec = divRoundHalfUp(bpsNumerator, dropFactor);
+    const fixedAtCostDec = divRoundHalfUp(spec.fixedCost8, 10n ** BigInt(DEC_PLACES - spec.costDecimals));
+    const totalAtCostDec = bpsAtCostDec + fixedAtCostDec;
+    return {
+      costAtCostDec: totalAtCostDec,
+      cost8: totalAtCostDec * (10n ** BigInt(DEC_PLACES - spec.costDecimals)),
+      costStr: formatScaledBigInt(totalAtCostDec, spec.costDecimals),
+    };
+  }
+  const shift = 10n ** BigInt(DEC_PLACES - spec.costDecimals);
+  const totalAtCostDec = divRoundHalfUp(raw8, shift);
+  return {
+    costAtCostDec: totalAtCostDec,
+    cost8: totalAtCostDec * shift,
+    costStr: formatScaledBigInt(totalAtCostDec, spec.costDecimals),
+  };
+}
+
+/**
+ * Exact Fixed-Point `BigInt` Risk Sizer — 100% decimal parity with Python `RiskSizer.evaluate`
+ * across BTCUSDT, XAUUSD, XAGUSD (5,000 oz), and EURUSD (100,000 EUR, 5-decimal precision).
  */
 export function evaluateQuantRiskBigInt({
   symbol,
@@ -156,7 +226,7 @@ export function evaluateQuantRiskBigInt({
     return {
       ok: false,
       error: "UNSUPPORTED_SYMBOL",
-      supportedSymbols: Object.keys(QUANT_INSTRUMENT_SPECS),
+      supportedSymbols: [...QUANT_SUPPORTED_SYMBOLS],
     };
   }
   const spec = QUANT_INSTRUMENT_SPECS[normSym];
@@ -179,6 +249,7 @@ export function evaluateQuantRiskBigInt({
   const tp8 = parseDecimalToBigInt(takeProfit, DEC_PLACES);
 
   const zeroQtyStr = formatScaledBigInt(0n, spec.stepDecimals);
+  const zeroCostStr = formatScaledBigInt(0n, spec.costDecimals);
 
   if (
     bal8 === null ||
@@ -197,6 +268,7 @@ export function evaluateQuantRiskBigInt({
     return {
       ok: true,
       symbol: spec.symbol,
+      price_decimals: spec.priceDecimals,
       direction: "INVALID",
       verdict: "BLOCK",
       block_reasons: reasons,
@@ -209,15 +281,13 @@ export function evaluateQuantRiskBigInt({
       actual_risk_usd: "0.00",
       gross_rr: "0.00",
       net_rr: "0.00",
-      cost_per_unit: "0.0000",
+      cost_per_unit: zeroCostStr,
       disclaimer_en: DISCLAIMER_EN,
       disclaimer_ar: DISCLAIMER_AR,
     };
   }
 
-  const cost4dp = computeRoundTripCost4dp(spec, entry8);
-  const cost8 = cost4dp * 10_000n;
-  const costStr = formatScaledBigInt(cost4dp, 4);
+  const { cost8, costStr } = computeRoundTripCost(spec, entry8);
 
   let direction;
   let grossRisk8;
@@ -235,6 +305,7 @@ export function evaluateQuantRiskBigInt({
     return {
       ok: true,
       symbol: spec.symbol,
+      price_decimals: spec.priceDecimals,
       direction: "INVALID",
       verdict: "BLOCK",
       block_reasons: reasons,
@@ -266,12 +337,10 @@ export function evaluateQuantRiskBigInt({
   }
 
   // planned_risk_usd = ROUND_DOWN(balance * risk_pct / 100, 2dp)
-  // bal8 * riskPct8 has 16dp; /100 adds 2dp (18dp); keep 2dp => divide by 10^16 (BigInt `/` truncates toward zero)
   const plannedRisk2dp = (bal8 * riskPct8) / 10_000_000_000_000_000n;
   const riskPerContract8 = netRisk8 * spec.contractMultiplier;
 
-  // raw_qty = (plannedRisk2dp / 10^2) / (riskPerContract8 / 10^8) = (plannedRisk2dp * 10^6) / riskPerContract8
-  // Strictly ROUND_DOWN to stepDecimals (`d`): floor((plannedRisk2dp * 10^(6 + d)) / riskPerContract8)
+  // Strictly ROUND_DOWN to stepDecimals (`d`)
   const qtyScalePow = 10n ** BigInt(6 + spec.stepDecimals);
   const qtySteps = (plannedRisk2dp * qtyScalePow) / riskPerContract8;
   const qtyStr = formatScaledBigInt(qtySteps, spec.stepDecimals);
@@ -280,15 +349,10 @@ export function evaluateQuantRiskBigInt({
     reasons.push(`SIZE_BELOW_MIN_STEP:${qtyStr}<${spec.stepSizeStr}`);
   }
 
-  // notional_usd (2dp, ROUND_HALF_UP) = (qtySteps / 10^d) * contractMultiplier * (entry8 / 10^8)
   const denomNotional = 10n ** BigInt(spec.stepDecimals + DEC_PLACES);
   const notional2dp = divRoundHalfUp(qtySteps * spec.contractMultiplier * entry8 * 100n, denomNotional);
-
-  // effective_leverage (2dp, ROUND_HALF_UP) = (notional2dp / 100) / (bal8 / 10^8)
   const effLev2dp = divRoundHalfUp(notional2dp * SCALE_8, bal8);
   const effLevStr = formatScaledBigInt(effLev2dp, 2);
-
-  // actual_risk_usd (2dp, ROUND_HALF_UP) = (qtySteps / 10^d) * (riskPerContract8 / 10^8)
   const actualRisk2dp = divRoundHalfUp(qtySteps * riskPerContract8 * 100n, denomNotional);
 
   if (effLev2dp > spec.maxLeverage2dp) {
@@ -300,6 +364,7 @@ export function evaluateQuantRiskBigInt({
   return {
     ok: true,
     symbol: spec.symbol,
+    price_decimals: spec.priceDecimals,
     direction,
     verdict,
     block_reasons: reasons,
@@ -319,7 +384,7 @@ export function evaluateQuantRiskBigInt({
 }
 
 // ---------------------------------------------------------------------------
-// Telegram Bilingual HTML Formatters (`/sim`, `/sim stats`, `/risk`)
+// Telegram Bilingual HTML Formatters (`/sim`, `/sim all`, `/sim stats`, `/risk`)
 // ---------------------------------------------------------------------------
 
 function formatDataAge(evaluatedAtUtc, nowSec) {
@@ -351,10 +416,13 @@ export function buildSimUsageHtml() {
     "🧪 <b>RatePath Quant Skills — Admin Preview</b>",
     "<i>أوامر المحاكاة والمعايرة الكمية (للمشرف فقط — 0 توكن AI)</i>",
     "",
-    "• <code>/sim BTCUSDT</code> — Live cached BTC snapshot",
-    "• <code>/sim XAUUSD</code> — Live cached Gold snapshot",
+    "• <code>/sim all</code> — Multi-asset overview (BTC, Gold, Silver, Euro)",
+    "• <code>/sim BTCUSDT</code> (or <code>BTC</code>) — Live Bitcoin snapshot",
+    "• <code>/sim XAUUSD</code> (or <code>GOLD</code>) — Live Gold snapshot",
+    "• <code>/sim XAGUSD</code> (or <code>SILVER</code>) — Live Silver snapshot",
+    "• <code>/sim EURUSD</code> (or <code>EUR</code>) — Live Euro/USD snapshot",
     "• <code>/sim stats</code> — Audited calibration scoreboard",
-    "• <code>/risk XAUUSD 10000 1 2650 2640 2670</code> — Exact BigInt position sizer",
+    "• <code>/risk EURUSD 10000 1 1.08500 1.08200 1.09100</code> — Exact BigInt risk sizer",
   ].join("\n");
 }
 
@@ -366,12 +434,25 @@ export function formatSimSnapshotHtml(symbol, snapshot, nowSec = Math.floor(Date
       `<i>اللقطة الكمية غير متوفرة حالياً في الذاكرة المؤقتة (${escapeHtml(symbol)})</i>`,
       "",
       `• Redis Key: <code>${escapeHtml(key)}</code> (empty or expired TTL 900s)`,
-      symbol === "XAUUSD"
-        ? "• Note: Ensure <code>TWELVEDATA_API_KEY</code> or <code>OANDA_API_KEY</code> is configured and the 15m Quant workflow has run."
+      symbol !== "BTCUSDT"
+        ? "• Note: Ensure <code>TWELVEDATA_API_KEYS</code> / <code>TWELVEDATA_API_KEY</code> or <code>OANDA_API_KEY</code> is configured and markets are open."
         : "• Note: Trigger <code>RatePath Quant Skills Cache &amp; Calibration</code> workflow or wait for the next 15m run.",
       "",
       `ℹ️ <i>${escapeHtml(DISCLAIMER_EN)}</i>`,
       `ℹ️ <i>${escapeHtml(DISCLAIMER_AR)}</i>`,
+    ].join("\n");
+  }
+
+  if (snapshot.market_status === "MARKET_CLOSED" || snapshot.market_regime === "MARKET_CLOSED") {
+    const age = formatDataAge(snapshot.evaluated_at_utc, nowSec);
+    return [
+      `🌙 <b>RatePath Quant Card — ${escapeHtml(symbol)}</b>`,
+      `<b>Status / الحالة:</b> ⏸ MARKET_CLOSED | السوق مغلق (عطلة نهاية الأسبوع)`,
+      "• FX &amp; Metals pause Fri 22:00 UTC → Sun 22:00 UTC to protect API quota (BTCUSDT runs 24/7).",
+      `🕒 <b>Checked / آخر فحص:</b> ${escapeHtml(age.en)} (${escapeHtml(age.ar)})`,
+      "",
+      `ℹ️ <i>${escapeHtml(snapshot.disclaimer_en || DISCLAIMER_EN)}</i>`,
+      `ℹ️ <i>${escapeHtml(snapshot.disclaimer_ar || DISCLAIMER_AR)}</i>`,
     ].join("\n");
   }
 
@@ -394,7 +475,7 @@ export function formatSimSnapshotHtml(symbol, snapshot, nowSec = Math.floor(Date
   ];
 
   if (snapshot.last_price) {
-    lines.push(`<b>Last Price / آخر سعر:</b> <code>${escapeHtml(snapshot.last_price)}</code>`);
+    lines.push(`<b>Last Price / آخر سعر:</b> <code>${escapeHtml(formatPriceForSymbol(snapshot.last_price, symbol))}</code>`);
   }
 
   const ref = snapshot.reference_levels;
@@ -402,9 +483,9 @@ export function formatSimSnapshotHtml(symbol, snapshot, nowSec = Math.floor(Date
     lines.push(
       "",
       `📐 <b>Analytical Levels / المستويات المرجعية (${escapeHtml(dir)}):</b>`,
-      `• Entry / دخول: <code>${escapeHtml(ref.entry)}</code>`,
-      `• Stop / وقف: <code>${escapeHtml(ref.stop_loss)}</code>`,
-      `• Target / هدف: <code>${escapeHtml(ref.take_profit)}</code>` +
+      `• Entry / دخول: <code>${escapeHtml(formatPriceForSymbol(ref.entry, symbol))}</code>`,
+      `• Stop / وقف: <code>${escapeHtml(formatPriceForSymbol(ref.stop_loss, symbol))}</code>`,
+      `• Target / هدف: <code>${escapeHtml(formatPriceForSymbol(ref.take_profit, symbol))}</code>` +
         (ref.atr_4h ? `  (4H ATR: <code>${escapeHtml(ref.atr_4h)}</code>)` : "")
     );
   }
@@ -444,6 +525,46 @@ export function formatSimSnapshotHtml(symbol, snapshot, nowSec = Math.floor(Date
   return lines.join("\n");
 }
 
+export function formatSimAllHtml(snapshotsBySymbol, nowSec = Math.floor(Date.now() / 1000)) {
+  const lines = [
+    "🧪 <b>RatePath Quant Overview — All 4 Assets</b>",
+    "<i>الملخص الكمي الموحد (بيتكوين · ذهب · فضة · يورو) — 0 توكن AI</i>",
+    "",
+  ];
+
+  for (const sym of QUANT_SUPPORTED_SYMBOLS) {
+    const snap = snapshotsBySymbol[sym];
+    if (!snap || typeof snap !== "object") {
+      lines.push(`• <b>${escapeHtml(sym)}</b>: ⚪ <code>NO_CACHE</code> (expired/missing)`);
+      continue;
+    }
+    if (snap.market_status === "MARKET_CLOSED" || snap.market_regime === "MARKET_CLOSED") {
+      lines.push(`• <b>${escapeHtml(sym)}</b>: 🌙 <code>MARKET_CLOSED</code> (weekend)`);
+      continue;
+    }
+    const isHigh = snap.signal_state === "HIGH_CONVICTION";
+    const icon = isHigh ? "🟢" : "⏸";
+    const score = Number.isFinite(Number(snap.conviction_score)) ? Number(snap.conviction_score) : 0;
+    const dir = String(snap.direction || "NONE");
+    const px = snap.last_price ? formatPriceForSymbol(snap.last_price, sym) : "—";
+    const ev = snap.time_machine?.expected_value_r ? `EV ${snap.time_machine.expected_value_r}R` : "no EV";
+    const age = formatDataAge(snap.evaluated_at_utc, nowSec);
+    lines.push(
+      `• <b>${escapeHtml(sym)}</b> (${escapeHtml(px)}): ${icon} <code>${escapeHtml(snap.signal_state)}</code> ` +
+        `| <code>${escapeHtml(dir)}</code> | <code>${score}/100</code> | <code>${escapeHtml(ev)}</code> (${escapeHtml(age.en)})`
+    );
+  }
+
+  lines.push(
+    "",
+    "📌 Tap <code>/sim BTCUSDT</code>, <code>/sim XAUUSD</code>, <code>/sim XAGUSD</code>, or <code>/sim EURUSD</code> for full card.",
+    "",
+    `ℹ️ <i>${escapeHtml(DISCLAIMER_EN)}</i>`,
+    `ℹ️ <i>${escapeHtml(DISCLAIMER_AR)}</i>`
+  );
+  return lines.join("\n");
+}
+
 export function formatSimStatsHtml(stats) {
   if (!stats || typeof stats !== "object") {
     return [
@@ -464,9 +585,14 @@ export function formatSimStatsHtml(stats) {
   const hitTp = Number(stats.hit_tp_count || 0);
   const hitSl = Number(stats.hit_sl_count || 0);
   const expired = Number(stats.expired_count || 0);
-  const winRate = stats.tp_hit_rate_pct !== null && stats.tp_hit_rate_pct !== undefined ? `${stats.tp_hit_rate_pct}%` : "— (awaiting graded)";
-  const avgEv = stats.avg_realized_r !== null && stats.avg_realized_r !== undefined ? `${stats.avg_realized_r}R` : "—";
-  const cumR = stats.cumulative_r !== null && stats.cumulative_r !== undefined ? `${stats.cumulative_r}R` : "0.0000R";
+  const winRate =
+    stats.tp_hit_rate_pct !== null && stats.tp_hit_rate_pct !== undefined
+      ? `${stats.tp_hit_rate_pct}%`
+      : "— (awaiting graded)";
+  const avgEv =
+    stats.avg_realized_r !== null && stats.avg_realized_r !== undefined ? `${stats.avg_realized_r}R` : "—";
+  const cumR =
+    stats.cumulative_r !== null && stats.cumulative_r !== undefined ? `${stats.cumulative_r}R` : "0.0000R";
 
   return [
     "📊 <b>RatePath Quant Calibration — Audited Stats</b>",
@@ -492,6 +618,8 @@ export function buildRiskUsageHtml() {
     "",
     "Examples / أمثلة:",
     "• <code>/risk XAUUSD 10000 1 2650 2640 2670</code>",
+    "• <code>/risk XAGUSD 10000 1 31.250 30.750 32.250</code>",
+    "• <code>/risk EURUSD 10000 1 1.08500 1.08200 1.09100</code>",
     "• <code>/risk BTCUSDT 5000 1 68000 67000 70000</code>",
   ].join("\n");
 }
@@ -500,7 +628,7 @@ export function formatRiskResultHtml(res) {
   if (!res || !res.ok) {
     return [
       "⚠️ <b>Unsupported Symbol / رمز غير مدعوم</b>",
-      "Supported: <code>XAUUSD</code>, <code>BTCUSDT</code>",
+      "Supported: <code>BTCUSDT</code>, <code>XAUUSD</code>, <code>XAGUSD</code>, <code>EURUSD</code>",
       "",
       buildRiskUsageHtml(),
     ].join("\n");
@@ -518,7 +646,7 @@ export function formatRiskResultHtml(res) {
     `• Leverage / الرافعة الفعلية: <code>${escapeHtml(res.effective_leverage)}x</code> (Max: <code>${escapeHtml(res.max_leverage)}x</code>)`,
     `• Planned Risk / المخاطرة المخططة: <code>$${escapeHtml(res.planned_risk_usd)}</code>`,
     `• Actual Risk / المخاطرة الفعلية: <code>$${escapeHtml(res.actual_risk_usd)}</code>`,
-    `• Net R:R / صافي العائد للمخاطرة: <code>${escapeHtml(res.net_rr)}</code> (Gross: <code>${escapeHtml(res.gross_rr)}</code> · Cost/u: <code>$${escapeHtml(res.cost_per_unit)}</code>)`,
+    `• Net R:R / صافي العائد للمخاطرة: <code>${escapeHtml(res.net_rr)}</code> (Gross: <code>${escapeHtml(res.gross_rr)}</code> · Cost/u: <code>${escapeHtml(res.cost_per_unit)}</code>)`,
   ];
 
   if (Array.isArray(res.block_reasons) && res.block_reasons.length > 0) {
@@ -548,6 +676,7 @@ export function parseQuantCommand(rawText) {
     const arg = String(simMatch[1] || "").trim();
     if (!arg) return { command: "sim", subcommand: "usage" };
     if (/^stats?$/i.test(arg)) return { command: "sim", subcommand: "stats" };
+    if (/^(all|الكل)$/i.test(arg)) return { command: "sim", subcommand: "all" };
     const sym = normalizeQuantSymbol(arg.split(/\s+/)[0]);
     if (!sym) return { command: "sim", subcommand: "invalid_symbol", rawArg: arg };
     return { command: "sim", subcommand: "snapshot", symbol: sym };
@@ -574,6 +703,17 @@ export function parseQuantCommand(rawText) {
   }
 
   return null;
+}
+
+function parseRedisJson(raw) {
+  if (typeof raw === "string" && raw.trim()) {
+    try {
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+  return raw && typeof raw === "object" ? raw : null;
 }
 
 /**
@@ -608,40 +748,35 @@ export async function handleAdminQuantCommand({
     if (parsed.subcommand === "invalid_symbol") {
       const msg =
         `⚠️ <b>Unsupported Symbol:</b> <code>${escapeHtml(parsed.rawArg)}</code>\n` +
-        `Use <code>/sim BTCUSDT</code>, <code>/sim XAUUSD</code>, or <code>/sim stats</code>.`;
+        `Use <code>/sim BTCUSDT</code>, <code>/sim XAUUSD</code>, <code>/sim XAGUSD</code>, <code>/sim EURUSD</code>, <code>/sim all</code>, or <code>/sim stats</code>.`;
       await sendReplyFn(chatId, msg, env, fetchImpl);
       return { handled: true, mode: "quant_sim_invalid_symbol" };
     }
     if (parsed.subcommand === "stats") {
       const rawStats = await upstashCmdFn(env, ["GET", QUANT_CALIBRATION_STATS_KEY], fetchImpl);
-      let statsObj = null;
-      if (typeof rawStats === "string" && rawStats.trim()) {
-        try {
-          statsObj = JSON.parse(rawStats);
-        } catch {
-          statsObj = null;
-        }
-      } else if (rawStats && typeof rawStats === "object") {
-        statsObj = rawStats;
-      }
+      const statsObj = parseRedisJson(rawStats);
       const html = formatSimStatsHtml(statsObj);
       await sendReplyFn(chatId, html, env, fetchImpl);
       return { handled: true, mode: "quant_sim_stats", hasStats: Boolean(statsObj) };
     }
+    if (parsed.subcommand === "all") {
+      const entries = await Promise.all(
+        QUANT_SUPPORTED_SYMBOLS.map(async (sym) => {
+          const raw = await upstashCmdFn(env, ["GET", `${QUANT_REDIS_KEY_PREFIX}${sym}`], fetchImpl);
+          return [sym, parseRedisJson(raw)];
+        })
+      );
+      const mapObj = Object.fromEntries(entries);
+      const html = formatSimAllHtml(mapObj, nowSec);
+      await sendReplyFn(chatId, html, env, fetchImpl);
+      const hits = entries.filter(([, v]) => Boolean(v)).length;
+      return { handled: true, mode: "quant_sim_all", cacheHits: hits };
+    }
 
-    // `/sim <XAUUSD|BTCUSDT>`
+    // `/sim <BTCUSDT|XAUUSD|XAGUSD|EURUSD>`
     const key = `${QUANT_REDIS_KEY_PREFIX}${parsed.symbol}`;
     const rawSnap = await upstashCmdFn(env, ["GET", key], fetchImpl);
-    let snapObj = null;
-    if (typeof rawSnap === "string" && rawSnap.trim()) {
-      try {
-        snapObj = JSON.parse(rawSnap);
-      } catch {
-        snapObj = null;
-      }
-    } else if (rawSnap && typeof rawSnap === "object") {
-      snapObj = rawSnap;
-    }
+    const snapObj = parseRedisJson(rawSnap);
     const html = formatSimSnapshotHtml(parsed.symbol, snapObj, nowSec);
     await sendReplyFn(chatId, html, env, fetchImpl);
     return {

@@ -210,7 +210,8 @@ class CalibrationRecord:
             if self.entry > 0
             else Decimal("0.0000")
         )
-        asset_key = "XAU" if self.symbol == "XAUUSD" else "BTC"
+        asset_key_map = {"XAUUSD": "XAU", "XAGUSD": "XAG", "EURUSD": "EUR", "BTCUSDT": "BTC"}
+        asset_key = asset_key_map.get(self.symbol, self.symbol)
         bias_label = "bullish" if self.direction == "LONG" else "bearish"
         outcome_ar_map = {
             "HIT_TP": "تحقق الهدف (HIT_TP)",

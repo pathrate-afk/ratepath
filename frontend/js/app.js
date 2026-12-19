@@ -48,6 +48,7 @@ import {
 } from "./affiliates.js";
 import { createAssetDetailController } from "./asset-detail.js";
 import { createQuantAndBotController } from "./quant_and_bot.js";
+import { formatLocalTime } from "./site-chrome.js";
 import {
   FALLBACK_CATALOG_SNAPSHOT,
   FALLBACK_FEED_SNAPSHOT,
@@ -71,6 +72,7 @@ const STORAGE_KEYS = {
   CATALOG_CACHE: "ratepath_cached_catalog_v1",
   PREV_FEED: "ratepath_prev_feed_v1",
   ALERTS: "ratepath_vip_alerts_v1",
+  WATCHLIST_STARS: "ratepath_watchlist_stars_v1",
 };
 
 const DEFAULT_FEED_ENDPOINTS = [
@@ -130,13 +132,7 @@ function resolveInitialLang() {
   } catch {
     // Ignore storage failures
   }
-  const langs = Array.isArray(navigator.languages) && navigator.languages.length
-    ? navigator.languages
-    : [navigator.language || ""];
-  if (langs.some((l) => String(l || "").toLowerCase().startsWith("ar"))) {
-    return "ar";
-  }
-  return "en";
+  return "ar";
 }
 
 const state = {
@@ -185,6 +181,19 @@ const state = {
   authSession: null,
   pendingOtpEmail: "",
   visitorCountry: "GLOBAL",
+  expandedMobileIds: new Set(),
+  sessionPrevFeed: null,
+  lastVisitDismissed: false,
+  settingsMenuOpen: false,
+  starredIds: (() => {
+    try {
+      const raw = localStorage.getItem("ratepath_watchlist_stars_v1");
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+    } catch {
+      return new Set();
+    }
+  })(),
 };
 
 function escapeHtml(value) {
@@ -404,6 +413,7 @@ async function fetchJsonWithTimeout(url, timeoutMs = 4500) {
 function bootstrapInitialSnapshot() {
   let cachedFeed = null;
   let cachedCatalog = null;
+  let prevFeed = null;
   try {
     const rawF = localStorage.getItem(STORAGE_KEYS.FEED_CACHE);
     if (rawF) cachedFeed = JSON.parse(rawF);
@@ -416,7 +426,14 @@ function bootstrapInitialSnapshot() {
   } catch {
     // Ignore storage errors
   }
+  try {
+    const rawP = localStorage.getItem(STORAGE_KEYS.PREV_FEED);
+    if (rawP) prevFeed = JSON.parse(rawP);
+  } catch {
+    // Ignore storage errors
+  }
 
+  state.sessionPrevFeed = prevFeed;
   state.feed = cachedFeed || FALLBACK_FEED_SNAPSHOT;
   state.catalogFeed = cachedCatalog || FALLBACK_CATALOG_SNAPSHOT;
   state.feedFromCache = true;
@@ -424,18 +441,8 @@ function bootstrapInitialSnapshot() {
   recomputeAndRenderAll();
 }
 
-function startLiveUtcClock() {
-  const renderClock = () => {
-    const el = document.getElementById("last-updated-time");
-    if (!el) return;
-    const now = new Date();
-    const hh = String(now.getUTCHours()).padStart(2, "0");
-    const mm = String(now.getUTCMinutes()).padStart(2, "0");
-    const ss = String(now.getUTCSeconds()).padStart(2, "0");
-    el.textContent = `${hh}:${mm}:${ss} UTC`;
-  };
-  renderClock();
-  setInterval(renderClock, 1000);
+function formatCurrentLocalTime(lang = state.lang) {
+  return formatLocalTime(new Date(), lang);
 }
 
 async function fetchCatalogFeed() {
@@ -537,10 +544,18 @@ async function fetchLiveFeed() {
   } else {
     try {
       const existingCached = localStorage.getItem(STORAGE_KEYS.FEED_CACHE);
-      if (existingCached && existingCached !== JSON.stringify(loadedFeed)) {
+      const loadedStr = JSON.stringify(loadedFeed);
+      if (existingCached && existingCached !== loadedStr) {
         localStorage.setItem(STORAGE_KEYS.PREV_FEED, existingCached);
+        if (!state.sessionPrevFeed) {
+          try {
+            state.sessionPrevFeed = JSON.parse(existingCached);
+          } catch {
+            // Ignore corrupt prior cache
+          }
+        }
       }
-      localStorage.setItem(STORAGE_KEYS.FEED_CACHE, JSON.stringify(loadedFeed));
+      localStorage.setItem(STORAGE_KEYS.FEED_CACHE, loadedStr);
       localStorage.setItem(STORAGE_KEYS.FEED_FETCHED_AT, String(Date.now()));
     } catch {
       // Ignore storage quota errors
@@ -603,6 +618,16 @@ function applyLanguageAttributes() {
     btnAr.setAttribute("aria-pressed", isAr ? "true" : "false");
   }
 
+  const settingsBtn = document.getElementById("btn-header-settings");
+  if (settingsBtn) {
+    settingsBtn.setAttribute("aria-label", isAr ? "إعدادات العرض والمزامنة" : "Display and sync settings");
+    settingsBtn.setAttribute("title", isAr ? "الإعدادات" : "Settings");
+  }
+  const dismissLastVisitBtn = document.getElementById("btn-dismiss-last-visit");
+  if (dismissLastVisitBtn) {
+    dismissLastVisitBtn.setAttribute("aria-label", isAr ? "إغلاق" : "Dismiss");
+  }
+
   renderDailyHabitPill(state.latestQuantData);
   renderWakeLockButton();
 }
@@ -613,46 +638,74 @@ function renderDailyHabitPill(quantData = state.latestQuantData) {
   const hour = new Date().getHours();
   const isEvening = hour >= 18 || hour < 5;
   const icon = isEvening ? "🌙" : "☀️";
-  const prefix = isAr
-    ? isEvening
-      ? "ملخص المساء:"
-      : "ملخص اليوم:"
-    : isEvening
-    ? "Evening summary:"
-    : "Today's summary:";
 
-  const signals = Array.isArray(state.latestQuantData?.signals) ? state.latestQuantData.signals : [];
-  const byAsset = Object.fromEntries(signals.map((s) => [String(s.asset || "").toUpperCase(), s]));
-  const xauBias = byAsset.XAU?.bias || "neutral";
-  const activeMoves = signals.filter((s) => s.bias === "bullish" || s.bias === "bearish").length;
+  const sypItem = state.catalog?.byId?.SYP;
+  const g21Item = state.catalog?.byId?.GRAM_21K;
+  const btcItem = state.catalog?.byId?.BTC;
+  const parts = [];
 
-  let tone = isAr
-    ? "السوق هادئ ومستقر في أغلب العملات والذهب."
-    : "Markets are calm and moving steadily today.";
-  if (xauBias === "bullish" && activeMoves <= 3) {
-    tone = isAr
-      ? "الذهب يميل للارتفاع الهادئ والعملات مستقرة اليوم."
-      : "Gold edges gently higher while major currencies stay calm.";
-  } else if (xauBias === "bearish" && activeMoves <= 3) {
-    tone = isAr
-      ? "هدوء وتراجع طفيف بالذهب مع تماسك الدولار والعملات."
-      : "Gold cools slightly while the US dollar holds steady.";
-  } else if (activeMoves >= 4) {
-    tone = isAr
-      ? "حركة نشطة اليوم — راجع الأسعار اللحظية قبل التحويل."
-      : "Active market moves today — check live rates before converting.";
+  if (sypItem) {
+    const sypPricing = computeRowPricingModel(sypItem);
+    const sypChg = parseRealChange24h(sypItem.change24hPct);
+    if (sypChg !== null && Math.abs(sypChg) >= 0.15) {
+      const sign = sypChg > 0 ? "+" : "";
+      parts.push(
+        isAr
+          ? `الليرة السورية ${sign}${sypChg.toFixed(1)}% (${sypPricing.midDisplay} ل.س)`
+          : `Syrian Pound ${sign}${sypChg.toFixed(1)}% (${sypPricing.midDisplay} SYP)`
+      );
+    } else if (sypPricing.midNum > 0) {
+      parts.push(
+        isAr
+          ? `الليرة السورية مستقرة عند ${sypPricing.midDisplay} ل.س`
+          : `Syrian Pound steady at ${sypPricing.midDisplay} SYP`
+      );
+    }
   }
 
-  const fullText = `${prefix} ${tone}`;
-  for (const [iconId, textId] of [
-    ["daily-habit-icon", "daily-habit-text"],
-    ["daily-habit-icon-mobile", "daily-habit-text-mobile"],
-  ]) {
-    const ic = document.getElementById(iconId);
-    const tx = document.getElementById(textId);
-    if (ic) ic.textContent = icon;
-    if (tx) tx.textContent = fullText;
+  if (g21Item) {
+    const g21Pricing = computeRowPricingModel(g21Item);
+    const g21Chg = parseRealChange24h(g21Item.change24hPct);
+    if (g21Chg !== null && Math.abs(g21Chg) >= 0.05) {
+      const sign = g21Chg > 0 ? "+" : "";
+      parts.push(
+        isAr
+          ? `الذهب ${sign}${g21Chg.toFixed(1)}% (عيار 21 عند ${g21Pricing.midDisplay})`
+          : `Gold ${sign}${g21Chg.toFixed(1)}% (21K at ${g21Pricing.midDisplay})`
+      );
+    } else if (g21Pricing.midNum > 0) {
+      parts.push(
+        isAr
+          ? `الذهب عيار 21 عند ${g21Pricing.midDisplay} للغرام`
+          : `Gold 21K at ${g21Pricing.midDisplay}/g`
+      );
+    }
   }
+
+  if (btcItem) {
+    const btcChg = parseRealChange24h(btcItem.change24hPct);
+    if (btcChg !== null && Math.abs(btcChg) >= 0.1) {
+      const sign = btcChg > 0 ? "+" : "";
+      parts.push(
+        isAr
+          ? `بيتكوين ${sign}${btcChg.toFixed(1)}% اليوم`
+          : `Bitcoin ${sign}${btcChg.toFixed(1)}% today`
+      );
+    }
+  }
+
+  const fullText = parts.length
+    ? isAr
+      ? parts.join("، ")
+      : parts.join(", ")
+    : isAr
+    ? "أسعار العملات والذهب محدثة ومستقرة اليوم."
+    : "Live currency and gold rates are steady today.";
+
+  const ic = document.getElementById("daily-habit-icon");
+  const tx = document.getElementById("daily-habit-text");
+  if (ic) ic.textContent = icon;
+  if (tx) tx.textContent = fullText;
 }
 
 function renderStatusAndTopTicker() {
@@ -690,10 +743,8 @@ function renderStatusAndTopTicker() {
       ? "inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30"
       : "inline-flex items-center gap-1.5 px-2 sm:px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0 bg-amber-500/10 text-amber-300 border border-amber-500/30";
   }
-  if (updatedEl && !updatedEl.dataset.clockBound) {
-    updatedEl.dataset.clockBound = "1";
-    const now = new Date();
-    updatedEl.textContent = `${String(now.getUTCHours()).padStart(2, "0")}:${String(now.getUTCMinutes()).padStart(2, "0")}:${String(now.getUTCSeconds()).padStart(2, "0")} UTC`;
+  if (updatedEl) {
+    updatedEl.textContent = formatCurrentLocalTime(state.lang);
   }
 
   const tickerContainer = document.getElementById("top-live-ticker");
@@ -756,6 +807,11 @@ function applyTheme(theme = state.theme) {
   const iconEl = document.getElementById("theme-toggle-icon");
   if (iconEl) {
     iconEl.textContent = normalized === "dark" ? "☀️" : "🌙";
+  }
+  const labelEl = document.getElementById("theme-toggle-label");
+  if (labelEl) {
+    const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+    labelEl.textContent = normalized === "dark" ? t.menuThemeLight : t.menuThemeDark;
   }
   const btn = document.getElementById("btn-toggle-theme");
   if (btn) {
@@ -1340,7 +1396,7 @@ function computeRowPricingModel(item) {
 
 function getAssetEverydaySubtitle(item) {
   const isAr = state.lang === "ar";
-  if (item.id === "SYP") return isAr ? "سوق رسمي" : "Official market";
+  if (item.id === "SYP") return isAr ? "سعر السوق الموازي – SP-Today" : "Parallel market – SP-Today";
   if (item.category === "gold") {
     if (item.unitTag === "g") return isAr ? "للغرام الواحد" : "Per 1 gram";
     return isAr ? "للأونصة العالمية" : "Per troy ounce";
@@ -1407,7 +1463,181 @@ function renderInteractiveConverter() {
   }
 }
 
+function parseRealChange24h(raw) {
+  if (raw === null || raw === undefined) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  const num = Number(s.replace(/[^0-9.+-]/g, ""));
+  return Number.isFinite(num) ? num : null;
+}
+
+function renderChange24hBadge(item, isAr) {
+  const num = parseRealChange24h(item?.change24hPct);
+  if (num === null) {
+    return `<span class="rp-chg-flat inline-flex items-center justify-end text-xs font-bold tabular-nums" dir="ltr" aria-label="${isAr ? "لا تتوفر بيانات 24 ساعة" : "24h change unavailable"}">—</span>`;
+  }
+  const absStr = Math.abs(num).toFixed(2);
+  if (num > 0) {
+    return `<span class="rp-chg-up inline-flex items-center justify-center px-2 py-0.5 text-[11px] sm:text-xs font-extrabold tabular-nums whitespace-nowrap" dir="ltr" aria-label="${isAr ? "ارتفاع" : "Up"} ${absStr}%">▲ ${absStr}%</span>`;
+  }
+  if (num < 0) {
+    return `<span class="rp-chg-down inline-flex items-center justify-center px-2 py-0.5 text-[11px] sm:text-xs font-extrabold tabular-nums whitespace-nowrap" dir="ltr" aria-label="${isAr ? "انخفاض" : "Down"} ${absStr}%">▼ ${absStr}%</span>`;
+  }
+  return `<span class="rp-chg-flat inline-flex items-center justify-end text-[11px] sm:text-xs font-bold tabular-nums whitespace-nowrap" dir="ltr">0.00%</span>`;
+}
+
+function extractSparklinePoints(item) {
+  const candidates = [
+    item?.history7d,
+    state.feed?.history_7d?.[item?.id],
+    state.feed?.history?.[item?.id],
+    state.catalogFeed?.history_7d?.[item?.id],
+    state.catalogFeed?.history?.[item?.id],
+  ];
+  const cachedDetail = state.chartHistoryCache.get(`${item?.id}:${state.lang}`)?.payload;
+  if (Array.isArray(cachedDetail?.timeframes?.["1w"]?.series)) {
+    candidates.push(cachedDetail.timeframes["1w"].series);
+  }
+  for (const raw of candidates) {
+    if (!Array.isArray(raw) || raw.length < 3) continue;
+    const nums = raw
+      .map((p) => (typeof p === "object" && p !== null ? Number(p.v ?? p.close ?? p.price) : Number(p)))
+      .filter((n) => Number.isFinite(n) && n > 0);
+    if (nums.length >= 3) return nums;
+  }
+  return null;
+}
+
+function renderSparklineSvg(points) {
+  if (!Array.isArray(points) || points.length < 3) return "";
+  const w = 60;
+  const h = 20;
+  const pad = 2;
+  const min = Math.min(...points);
+  const max = Math.max(...points);
+  const span = max - min || 1;
+  const stepX = (w - pad * 2) / (points.length - 1);
+  const coords = points
+    .map((val, idx) => {
+      const x = (pad + idx * stepX).toFixed(1);
+      const y = (h - pad - ((val - min) / span) * (h - pad * 2)).toFixed(1);
+      return `${x},${y}`;
+    })
+    .join(" ");
+  const delta = points[points.length - 1] - points[0];
+  const stroke =
+    delta > 0 ? "var(--dir-up-text)" : delta < 0 ? "var(--dir-down-text)" : "var(--text-secondary)";
+  return `<svg width="60" height="20" viewBox="0 0 60 20" class="rp-sparkline" aria-hidden="true"><polyline fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" points="${coords}" /></svg>`;
+}
+
+function getWatchlistIdSet() {
+  const customIds = Object.keys(state.workspace?.added_custom_assets || {});
+  const out = new Set(customIds);
+  for (const id of state.starredIds || []) out.add(id);
+  return out;
+}
+
+function saveStarredIds() {
+  try {
+    localStorage.setItem(STORAGE_KEYS.WATCHLIST_STARS, JSON.stringify([...state.starredIds]));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function renderFeedFreshness() {
+  const dot = document.getElementById("feed-freshness-dot");
+  const textEl = document.getElementById("feed-freshness-text");
+  if (!dot || !textEl) return;
+
+  const generatedMs = Date.parse(state.feed?.meta?.generated_at || "");
+  const fetchedMs = Number(localStorage.getItem(STORAGE_KEYS.FEED_FETCHED_AT) || 0);
+  const refMs = Number.isFinite(generatedMs) ? generatedMs : fetchedMs > 0 ? fetchedMs : Date.now();
+  const ageMin = Math.max(0, Math.floor((Date.now() - refMs) / 60000));
+  const isStale = ageMin > 15;
+
+  dot.className = isStale ? "rp-fresh-dot rp-fresh-dot-stale" : "rp-fresh-dot rp-fresh-dot-live";
+  const isAr = state.lang === "ar";
+  if (ageMin < 1) {
+    textEl.textContent = isAr ? "آخر تحديث: قبل أقل من دقيقة" : "Updated less than 1 min ago";
+  } else {
+    textEl.textContent = isAr ? `آخر تحديث: قبل ${ageMin} دقيقة` : `Updated ${ageMin} min ago`;
+  }
+}
+
+function renderSinceLastVisitStrip() {
+  const strip = document.getElementById("since-last-visit-strip");
+  const itemsEl = document.getElementById("since-last-visit-items");
+  if (!strip || !itemsEl) return;
+
+  if (state.lastVisitDismissed || !state.sessionPrevFeed || !state.catalog) {
+    strip.classList.add("hidden");
+    return;
+  }
+
+  let currFeedCatalog = null;
+  let prevCatalog = null;
+  try {
+    const customAssets = state.workspace?.added_custom_assets || {};
+    currFeedCatalog = buildAssetCatalog(state.feed, null, customAssets);
+    prevCatalog = buildAssetCatalog(state.sessionPrevFeed, null, customAssets);
+  } catch {
+    strip.classList.add("hidden");
+    return;
+  }
+
+  const watchlistSet = getWatchlistIdSet();
+  const defaultFocus = ["SYP", "GRAM_21K", "TRY"];
+  const candidateIds =
+    watchlistSet.size > 0
+      ? [...watchlistSet, ...defaultFocus].filter((id, idx, arr) => id !== "USD" && arr.indexOf(id) === idx)
+      : defaultFocus;
+
+  const moves = [];
+  for (const id of candidateIds) {
+    const currItem = currFeedCatalog?.byId?.[id] || state.catalog.byId[id];
+    const prevItem = prevCatalog?.byId?.[id];
+    if (!currItem || !prevItem) continue;
+    const currMid = computeRowPricingModel(currItem).midNum;
+    const prevMid = computeRowPricingModel(prevItem).midNum;
+    if (!Number.isFinite(currMid) || !Number.isFinite(prevMid) || prevMid <= 0) continue;
+    const pct = ((currMid - prevMid) / prevMid) * 100;
+    if (!Number.isFinite(pct) || Math.abs(pct) < 0.01) continue;
+    moves.push({ id, item: state.catalog.byId[id] || currItem, pct });
+  }
+
+  moves.sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct));
+  const topMoves = moves.slice(0, 3);
+  if (topMoves.length === 0) {
+    strip.classList.add("hidden");
+    return;
+  }
+
+  const isAr = state.lang === "ar";
+  itemsEl.innerHTML = topMoves
+    .map(({ id, item, pct }) => {
+      const isUp = pct > 0;
+      const cls = isUp ? "rp-chg-up" : "rp-chg-down";
+      const arrow = isUp ? "▲ +" : "▼ -";
+      const label =
+        id === "SYP"
+          ? isAr ? "دولار/ل.س" : "USD/SYP"
+          : id === "TRY"
+          ? isAr ? "دولار/ل.ت" : "USD/TRY"
+          : id === "GRAM_21K"
+          ? isAr ? "ذهب 21K" : "Gold 21K"
+          : getLocalizedAssetName(item);
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold ${cls}"><span>${escapeHtml(label)}</span><bdi dir="ltr" class="tabular-nums">${arrow}${Math.abs(pct).toFixed(2)}%</bdi></span>`;
+    })
+    .join("");
+  strip.classList.remove("hidden");
+}
+
 function buildCandlestickChartSvg(series, asset) {
+  if (!Array.isArray(series) || series.length < 3) return null;
+  const rawVals = series.map((p) => Number(p.v ?? p.close ?? p.price)).filter((n) => Number.isFinite(n) && n > 0);
+  if (rawVals.length < 3) return null;
+
   const w = 520;
   const h = 192;
   const padL = 8;
@@ -1417,40 +1647,18 @@ function buildCandlestickChartSvg(series, asset) {
   const chartW = w - padL - padR;
   const chartH = h - padT - padB;
 
-  const baseSpot = Number(String(asset?.spotDisplay || "100").replace(/[^0-9.]/g, "")) || 100;
-  const chgPct = Number(String(asset?.change24hPct || "0.35").replace(/[^0-9.-]/g, "")) || 0.35;
-  const seed = hashStringSeed(`${asset?.id || "XAU"}-${state.selectedChartTf}`);
-
-  // Build 26 OHLC candles from real server series (when available) or deterministic live-anchored fallback
-  const candleCount = 26;
+  const candleCount = Math.min(26, rawVals.length);
   const closes = [];
-  if (Array.isArray(series) && series.length >= 6) {
-    const vals = series.map((p) => Number(p.v ?? p.close ?? p.price)).filter(Number.isFinite);
-    for (let i = 0; i < candleCount; i += 1) {
-      const idx = Math.min(vals.length - 1, Math.round((i / (candleCount - 1)) * (vals.length - 1)));
-      closes.push(vals[idx]);
-    }
-  } else {
-    const vol = asset?.category === "crypto" ? 0.018 : asset?.category === "gold" ? 0.008 : 0.005;
-    const tfScale = state.selectedChartTf === "1y" ? 3.5 : state.selectedChartTf === "1m" ? 2.1 : state.selectedChartTf === "1w" ? 1.4 : 1;
-    let cur = baseSpot * (1 - (chgPct / 100) * tfScale);
-    for (let i = 0; i < candleCount; i += 1) {
-      const drift = (baseSpot - cur) / Math.max(2, candleCount - i);
-      const jitter = (Math.sin((seed % 89) + i * 1.15) * 0.65 + Math.cos((seed % 47) + i * 2.1) * 0.35) * baseSpot * vol * 0.45;
-      cur = i === candleCount - 1 ? baseSpot : Math.max(baseSpot * 0.5, cur + drift + jitter);
-      closes.push(cur);
-    }
+  for (let i = 0; i < candleCount; i += 1) {
+    const idx = Math.min(rawVals.length - 1, Math.round((i / (candleCount - 1)) * (rawVals.length - 1)));
+    closes.push(rawVals[idx]);
   }
 
   const candles = closes.map((c, i) => {
-    const o = i === 0 ? c * (1 - (chgPct >= 0 ? 0.0015 : -0.0015)) : closes[i - 1];
-    const bodySpan = Math.abs(c - o) || c * 0.0018;
-    const wickUp = bodySpan * (0.45 + ((seed + i * 13) % 7) * 0.14);
-    const wickDn = bodySpan * (0.42 + ((seed + i * 19) % 7) * 0.14);
-    const hi = Math.max(o, c) + wickUp;
-    const lo = Math.max(0.000001, Math.min(o, c) - wickDn);
-    const volRatio = 0.25 + ((seed + i * 29) % 10) * 0.075;
-    return { o, h: hi, l: lo, c, up: c >= o, volRatio };
+    const o = i === 0 ? c : closes[i - 1];
+    const hi = Math.max(o, c);
+    const lo = Math.max(0.000001, Math.min(o, c));
+    return { o, h: hi, l: lo, c, up: c >= o };
   });
 
   const minP = Math.min(...candles.map((c) => c.l));
@@ -1474,7 +1682,7 @@ function buildCandlestickChartSvg(series, asset) {
     })
     .join("");
 
-  // Smooth EMA-5 moving average overlay line
+  // Smooth moving average overlay line
   const maCoords = candles.map((_c, i) => {
     const slice = candles.slice(Math.max(0, i - 3), i + 1);
     const avg = slice.reduce((s, item) => s + item.c, 0) / slice.length;
@@ -1482,7 +1690,6 @@ function buildCandlestickChartSvg(series, asset) {
     return `${x},${yOf(avg).toFixed(1)}`;
   });
 
-  // Candlesticks + Volume histogram bars
   const candleEls = candles
     .map((c, i) => {
       const cx = padL + i * step + step / 2;
@@ -1493,10 +1700,7 @@ function buildCandlestickChartSvg(series, asset) {
       const yC = yOf(c.c);
       const bodyTop = Math.min(yO, yC);
       const bodyH = Math.max(2, Math.abs(yC - yO));
-      const volH = Math.max(4, c.volRatio * 24);
-      const volY = h - 8 - volH;
       return `
-        <rect x="${(cx - barW / 2).toFixed(1)}" y="${volY.toFixed(1)}" width="${barW.toFixed(1)}" height="${volH.toFixed(1)}" rx="1" fill="${color}" opacity="0.22" />
         <line x1="${cx.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${color}" stroke-width="1.25" />
         <rect x="${(cx - barW / 2).toFixed(1)}" y="${bodyTop.toFixed(1)}" width="${barW.toFixed(1)}" height="${bodyH.toFixed(1)}" rx="1.2" fill="${color}" />
       `;
@@ -1550,24 +1754,43 @@ function renderSelectedPairChart(hydrateRemote = false) {
     null;
 
   const built = buildCandlestickChartSvg(tfSeries, asset);
-  chartBox.innerHTML = built.svg;
+  if (built) {
+    chartBox.innerHTML = built.svg;
+    chartBox.classList.remove("hidden");
+  } else {
+    chartBox.innerHTML = "";
+    chartBox.classList.add("hidden");
+  }
 
   const priceEl = document.getElementById("chart-pair-price");
   const chgEl = document.getElementById("chart-pair-change");
   const ohlcEl = document.getElementById("chart-pair-ohlc");
 
-  if (priceEl) priceEl.textContent = asset.spotDisplay || built.ohlc.c;
+  if (priceEl) priceEl.textContent = asset.spotDisplay || built?.ohlc?.c || "—";
 
-  const pctNum = Number(String(asset.change24hPct && asset.change24hPct !== "0.00" ? asset.change24hPct : built.ohlc.pct).replace(/[^0-9.-]/g, "")) || 0;
+  const realPct = parseRealChange24h(asset.change24hPct);
+  const pctNum = realPct !== null ? realPct : built ? parseRealChange24h(built.ohlc.pct) : null;
   if (chgEl) {
-    const isUp = pctNum >= 0;
-    chgEl.textContent = `${isUp ? "▲ +" : "▼ "}${pctNum.toFixed(2)}%`;
-    chgEl.className = isUp
-      ? "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
-      : "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30";
+    if (pctNum === null) {
+      chgEl.textContent = "—";
+      chgEl.className = "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold rp-chg-flat";
+    } else if (pctNum > 0) {
+      chgEl.textContent = `▲ +${pctNum.toFixed(2)}%`;
+      chgEl.className = "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold rp-chg-up";
+    } else if (pctNum < 0) {
+      chgEl.textContent = `▼ ${pctNum.toFixed(2)}%`;
+      chgEl.className = "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold rp-chg-down";
+    } else {
+      chgEl.textContent = "0.00%";
+      chgEl.className = "px-2 py-0.5 rounded-md text-[11px] font-mono font-bold rp-chg-flat";
+    }
   }
   if (ohlcEl) {
-    ohlcEl.innerHTML = `<span>O <strong class="text-slate-200">${escapeHtml(built.ohlc.o)}</strong></span><span>H <strong class="text-emerald-300">${escapeHtml(built.ohlc.h)}</strong></span><span>L <strong class="text-rose-400">${escapeHtml(built.ohlc.l)}</strong></span><span>C <strong class="text-slate-200">${escapeHtml(built.ohlc.c)}</strong></span>`;
+    if (built) {
+      ohlcEl.innerHTML = `<span>O <strong class="rp-text-primary">${escapeHtml(built.ohlc.o)}</strong></span><span>H <strong style="color:var(--dir-up-text)">${escapeHtml(built.ohlc.h)}</strong></span><span>L <strong style="color:var(--dir-down-text)">${escapeHtml(built.ohlc.l)}</strong></span><span>C <strong class="rp-text-primary">${escapeHtml(built.ohlc.c)}</strong></span>`;
+    } else {
+      ohlcEl.textContent = "—";
+    }
   }
 
   document.querySelectorAll(".chart-tf-btn").forEach((btn) => {
@@ -1646,9 +1869,16 @@ function renderConversionMatrix() {
   renderInteractiveConverter();
 
   // Never render the nonsensical `USD $1.00 / $1.00` row in the rates table (keep USD in calculator dropdowns only)
-  const visibleAssets = activeAssets.filter(
+  const filteredAssets = activeAssets.filter(
     (item) => item.id !== "USD" && (state.workspaceFilter === "all" || item.category === state.workspaceFilter)
   );
+
+  // Watchlist first: user custom-added / starred assets always render at the top of the table with a subtle ★
+  const watchlistSet = getWatchlistIdSet();
+  const visibleAssets = [
+    ...filteredAssets.filter((item) => watchlistSet.has(item.id)),
+    ...filteredAssets.filter((item) => !watchlistSet.has(item.id)),
+  ];
 
   const wsGrid = document.getElementById("grid-workspace");
   const boardHead = document.getElementById("rates-board-head");
@@ -1663,14 +1893,17 @@ function renderConversionMatrix() {
 
   if (visibleAssets.length === 0) {
     wsGrid.innerHTML = "";
+    wsGrid.className = "";
     wsGrid.dataset.renderSig = "empty";
     emptyBox?.classList.remove("hidden");
     return;
   }
   emptyBox?.classList.add("hidden");
 
-  const sigKey = `${state.lang}|${state.baseAssetId}|${state.amount}|${state.workspaceFilter}|${isEdit}|${visibleAssets
-    .map((a) => `${a.id}:${a.spotDisplay || ""}:${a.buyRate || ""}:${a.sellRate || ""}`)
+  const expandedSig = [...state.expandedMobileIds].sort().join(",");
+  const starredSig = [...watchlistSet].sort().join(",");
+  const sigKey = `${state.lang}|${state.baseAssetId}|${state.amount}|${state.workspaceFilter}|${isEdit}|${expandedSig}|${starredSig}|${visibleAssets
+    .map((a) => `${a.id}:${a.spotDisplay || ""}:${a.buyRate || ""}:${a.sellRate || ""}:${a.change24hPct ?? ""}:${extractSparklinePoints(a)?.length || 0}`)
     .join(",")}`;
   if (wsGrid.dataset.renderSig === sigKey) {
     return;
@@ -1678,17 +1911,30 @@ function renderConversionMatrix() {
   wsGrid.dataset.renderSig = sigKey;
 
   const isAr = state.lang === "ar";
-  wsGrid.className = isEdit ? "p-2 space-y-2" : "";
+  const t = TRANSLATIONS[state.lang] || TRANSLATIONS.en;
+  wsGrid.className = isEdit
+    ? "p-2 space-y-2"
+    : state.workspaceFilter === "all" && visibleAssets.length >= 15
+    ? "min-h-[1088px]"
+    : "";
 
   wsGrid.innerHTML = visibleAssets
     .map((item) => {
       const isBase = item.id === state.baseAssetId;
+      const isWatchlist = watchlistSet.has(item.id);
+      const isExpanded = !isEdit && state.expandedMobileIds.has(item.id);
       const localizedName = getLocalizedAssetName(item);
       const subtitle = getAssetEverydaySubtitle(item);
       const pricing = computeRowPricingModel(item);
       const { midNum, buyNum, sellNum, midDisplay, buyDisplay, sellDisplay, isUsdPriced, isStrongFiat } = pricing;
       const localTag = formatLocalUnitTag(item, isAr);
       const perUsdFormatted = isUsdPriced ? midDisplay : `${midDisplay} ${localTag}`;
+      const change24hHtml = renderChange24hBadge(item, isAr);
+      const sparkPoints = extractSparklinePoints(item);
+      const sparkSvg = renderSparklineSvg(sparkPoints);
+      const starHtml = isWatchlist
+        ? `<span class="rp-watchlist-star" title="${isAr ? "في قائمتي" : "In watchlist"}" aria-label="${isAr ? "في قائمتي" : "In watchlist"}">★</span>`
+        : "";
 
       const prevNum = state.lastRenderedRates[item.id];
       let tickFlashCls = "";
@@ -1699,15 +1945,15 @@ function renderConversionMatrix() {
 
       // Subtle everyday helper line under reference price (old SYP conversion, per-gram, or unit label)
       let perUsdHelper = "";
-      let mobileHelper = "";
+      let oldSypExpandedNote = "";
       if (item.id === "SYP" && Number.isFinite(midNum) && midNum > 0) {
         const oldSypStr = Math.round(midNum * 100).toLocaleString("en-US");
         perUsdHelper = isAr
           ? `<span class="block text-[11px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> ل.س قديمة</span>`
           : `<span class="block text-[11px] rp-text-secondary tabular-nums">= <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> old SYP</span>`;
-        mobileHelper = isAr
-          ? `<span class="sm:hidden block text-[10px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> ل.س قديمة</span>`
-          : `<span class="sm:hidden block text-[10px] rp-text-secondary tabular-nums">= <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> old SYP</span>`;
+        oldSypExpandedNote = isAr
+          ? `<span class="text-[11px] rp-text-secondary tabular-nums">تعادل <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> ل.س قديمة</span>`
+          : `<span class="text-[11px] rp-text-secondary tabular-nums">= <bdi dir="ltr">${escapeHtml(oldSypStr)}</bdi> old SYP</span>`;
       } else if (item.category === "gold") {
         const unitSub =
           item.unitTag === "g"
@@ -1726,7 +1972,7 @@ function renderConversionMatrix() {
 
       const editStripHtml = isEdit
         ? `
-          <div class="col-span-12 flex items-center justify-between gap-2 pb-2 mb-1 border-b rp-border-soft" dir="ltr">
+          <div style="grid-column: 1 / -1;" class="flex items-center justify-between gap-2 pb-2 mb-1 border-b rp-border-soft" dir="ltr">
             <span class="rp-drag-handle inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-xs font-bold select-none"
               data-ws-drag-handle="${escapeHtml(item.id)}" title="Drag to reorder">⋮⋮</span>
             <div class="inline-flex items-center gap-1.5">
@@ -1743,51 +1989,97 @@ function renderConversionMatrix() {
         `
         : "";
 
+      const mobileExpandHtml = isExpanded
+        ? `
+          <div class="rp-mobile-expand sm:hidden flex flex-wrap items-center justify-between gap-2 text-xs" data-mobile-expanded-panel="${escapeHtml(item.id)}">
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold rp-text-secondary">${escapeHtml(t.colBuy)}:</span>
+                <span class="rp-quote-cell text-xs font-bold tabular-nums" dir="ltr">${escapeHtml(buyDisplay)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] font-bold rp-text-secondary">${escapeHtml(t.colSell)}:</span>
+                <span class="rp-quote-cell text-xs font-bold tabular-nums" dir="ltr">${escapeHtml(sellDisplay)}</span>
+              </div>
+              ${sparkSvg}
+              ${oldSypExpandedNote}
+            </div>
+            <button type="button" data-open-detail="${escapeHtml(item.id)}"
+              class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold cursor-pointer whitespace-nowrap">
+              ${escapeHtml(t.mobileDetailsBtn)}
+            </button>
+          </div>
+        `
+        : "";
+
       return `
         <div data-ws-card="${escapeHtml(item.id)}"
           data-mid-val="${escapeHtml(String(midNum))}"
           data-buy-val="${escapeHtml(String(buyNum))}"
           data-sell-val="${escapeHtml(String(sellNum))}"
           data-active-base="${isBase ? "true" : "false"}"
-          ${isEdit ? 'draggable="true"' : `data-select-asset="${escapeHtml(item.id)}" role="button" tabindex="0"`}
-          class="rp-board-row grid grid-cols-12 items-center gap-2 px-3 sm:px-4 py-3 sm:py-3.5 select-none min-h-[60px] ${
+          data-watchlist="${isWatchlist ? "true" : "false"}"
+          data-expanded="${isExpanded ? "true" : "false"}"
+          ${isEdit ? 'draggable="true"' : `data-select-asset="${escapeHtml(item.id)}" role="button" tabindex="0" aria-expanded="${isExpanded ? "true" : "false"}"`}
+          class="rp-board-row rp-rates-grid px-3 sm:px-4 py-3 select-none ${
             isEdit ? "rp-edit-row" : "cursor-pointer"
           }">
           ${editStripHtml}
-          <!-- Col 1: Currency & Asset -->
-          <div class="col-span-6 sm:col-span-4 flex items-center gap-2 sm:gap-3 min-w-0">
+          <!-- Col 1: Currency & Asset (Flag, 2-Line Wrap Name, optional ★, Subtitle) -->
+          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
             ${renderAssetIconBadge(item)}
             <div class="min-w-0">
-              <div class="flex items-center gap-1.5 min-w-0">
-                <span class="text-xs sm:text-sm font-extrabold rp-text-primary truncate">${escapeHtml(localizedName)}</span>
-                <span class="hidden md:inline text-[11px] font-bold rp-text-secondary shrink-0" dir="ltr">${escapeHtml(item.code)}</span>
+              <div class="flex items-start gap-1.5 min-w-0">
+                ${starHtml}
+                <span class="text-sm sm:text-[15px] font-bold rp-text-primary rp-asset-name">${escapeHtml(localizedName)}</span>
+                <span class="hidden md:inline text-xs font-bold rp-text-secondary shrink-0 mt-0.5" dir="ltr">${escapeHtml(item.code)}</span>
               </div>
-              <span class="block text-[11px] rp-text-secondary truncate">${escapeHtml(subtitle)}</span>
-              ${mobileHelper}
+              <span class="block text-xs rp-text-secondary leading-snug mt-0.5">${escapeHtml(subtitle)}</span>
             </div>
           </div>
 
-          <!-- Col 2: Per $1 USD (Desktop / Tablet) -->
-          <div class="hidden sm:block sm:col-span-3 text-end min-w-0">
-            <span class="inline-block text-xs sm:text-sm font-bold rp-text-primary tabular-nums truncate max-w-full ${tickFlashCls}" dir="ltr">
-              ${escapeHtml(perUsdFormatted)}
-            </span>
+          <!-- Mobile (<640px) Compact Col: Big Mid Price + 24h Direction Only -->
+          <div class="sm:hidden flex items-center justify-end gap-2 shrink-0">
+            <div class="flex flex-col items-end gap-0.5">
+              <span class="text-[15px] font-extrabold rp-text-primary tabular-nums leading-tight ${tickFlashCls}" dir="ltr">
+                ${escapeHtml(perUsdFormatted)}
+              </span>
+              ${change24hHtml}
+            </div>
+            ${isEdit ? "" : `<span class="rp-row-chevron" aria-hidden="true">▾</span>`}
+          </div>
+
+          <!-- Desktop Col 2: Price / Per $1 + Inline 7-Day Sparkline (60x20, hidden if < 3 pts) -->
+          <div class="hidden sm:block text-end min-w-0">
+            <div class="inline-flex items-center justify-end gap-2 max-w-full">
+              ${sparkSvg}
+              <span class="inline-block text-sm font-extrabold rp-text-primary tabular-nums truncate ${tickFlashCls}" dir="ltr">
+                ${escapeHtml(perUsdFormatted)}
+              </span>
+            </div>
             ${perUsdHelper}
           </div>
 
-          <!-- Col 3: Buy Pill -->
-          <div class="col-span-3 sm:col-span-2 flex justify-end min-w-0">
-            <span class="rp-pill-buy inline-flex items-center justify-center px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-[13px] font-extrabold tabular-nums truncate max-w-full" dir="ltr">
+          <!-- Desktop Col 3: 24h Direction (ONLY column with red/green semantic color) -->
+          <div class="hidden sm:flex justify-end min-w-0" data-col="change24h">
+            ${change24hHtml}
+          </div>
+
+          <!-- Desktop Col 4: Neutral Muted Buy -->
+          <div class="hidden sm:flex justify-end min-w-0" data-col="buy">
+            <span class="rp-quote-cell text-xs sm:text-[13px] font-semibold tabular-nums truncate max-w-full" dir="ltr">
               ${escapeHtml(buyDisplay)}
             </span>
           </div>
 
-          <!-- Col 4: Sell Pill -->
-          <div class="col-span-3 sm:col-span-3 flex justify-end min-w-0">
-            <span class="rp-pill-sell inline-flex items-center justify-center px-1.5 sm:px-2.5 py-1 text-[11px] sm:text-[13px] font-extrabold tabular-nums truncate max-w-full" dir="ltr">
+          <!-- Desktop Col 5: Neutral Muted Sell -->
+          <div class="hidden sm:flex justify-end min-w-0" data-col="sell">
+            <span class="rp-quote-cell text-xs sm:text-[13px] font-semibold tabular-nums truncate max-w-full" dir="ltr">
               ${escapeHtml(sellDisplay)}
             </span>
           </div>
+
+          ${mobileExpandHtml}
         </div>
         ${
           item.id === "USDT" && !isEdit
@@ -1938,7 +2230,7 @@ function renderVerifiedNews() {
         })
         .join("");
 
-      const pubShort = `${(item.published_at || "").slice(0, 16).replace("T", " ")} UTC`;
+      const pubShort = item.published_at ? formatLocalTime(item.published_at, state.lang, { includeDate: true }) : "";
 
       return `
         <article class="p-4 rounded-xl bg-slate-900/75 border border-slate-800/90 hover:border-slate-700 transition-colors space-y-3">
@@ -2429,7 +2721,7 @@ function renderAssetPickerResults() {
       spotDisplay: isRemoteFiat ? rc.units_per_usd : rc.price_usd || "0",
       pairLabel: isRemoteFiat ? `USD/${rc.code || rc.symbol}` : `${rc.symbol}/USD`,
       logoUrl: rc.logo_url || "",
-      change24hPct: rc.change_24h_pct || "0.00",
+      change24hPct: rc.change_24h_pct ?? null,
       cmcId: rc.cmc_id ?? null,
       cmcRank: rc.rank ?? null,
       _remoteDescriptor: rc,
@@ -2462,8 +2754,8 @@ function renderAssetPickerResults() {
           ? `1 USD = ${item.spotDisplay} ${item.code}`
           : `$${item.spotDisplay}`;
       const chgBadge =
-        item.change24hPct && item.change24hPct !== "0.00"
-          ? `<span class="text-[10px] font-bold tabular-nums" style="color: ${item.change24hPct.startsWith("-") ? "var(--pill-sell-text)" : "var(--pill-buy-text)"}" dir="ltr">${escapeHtml(item.change24hPct)}%</span>`
+        parseRealChange24h(item.change24hPct) !== null
+          ? renderChange24hBadge(item, state.lang === "ar")
           : "";
       const rankTag = item.cmcRank
         ? `<span class="text-[10px] rp-text-secondary tabular-nums" dir="ltr">#${Number(item.cmcRank)}</span>`
@@ -2517,8 +2809,12 @@ function renderAuthSyncState() {
   if (dot) {
     dot.classList.toggle("hidden", !signedIn);
   }
+  const settingsSyncDot = document.getElementById("header-settings-sync-dot");
+  if (settingsSyncDot) {
+    settingsSyncDot.classList.toggle("hidden", !signedIn);
+  }
   if (btnLabel) {
-    btnLabel.textContent = signedIn ? t.btnEmailSynced : t.btnEmailSync;
+    btnLabel.textContent = signedIn ? t.menuSyncActive || t.btnEmailSynced : t.menuSyncWorkspace || t.btnEmailSync;
   }
   if (noticeEl) {
     noticeEl.classList.toggle("hidden", configured);
@@ -2537,6 +2833,7 @@ function renderAuthSyncState() {
 }
 
 function openAuthSyncModal() {
+  setSettingsMenuOpen(false);
   const modal = document.getElementById("modal-auth-sync");
   if (!modal) return;
   renderAuthSyncState();
@@ -2704,12 +3001,24 @@ const quantBotController = createQuantAndBotController({
   },
 });
 
+function setSettingsMenuOpen(open) {
+  state.settingsMenuOpen = Boolean(open);
+  const menu = document.getElementById("header-settings-menu");
+  const trigger = document.getElementById("btn-header-settings");
+  if (menu) menu.classList.toggle("hidden", !state.settingsMenuOpen);
+  if (trigger) trigger.setAttribute("aria-expanded", state.settingsMenuOpen ? "true" : "false");
+}
+
 function recomputeAndRenderAll() {
   applyLanguageAttributes();
+  applyTheme(state.theme);
   applyLanguageAwareTelegramLinks(state.lang);
   populateAssetSelectors();
   renderStatusAndTopTicker();
+  renderFeedFreshness();
+  renderSinceLastVisitStrip();
   renderConversionMatrix();
+  renderDailyHabitPill();
   renderSelectedPairChart(false);
   renderContextualAffiliateCta();
   renderNativeAffiliateSlot();
@@ -2822,8 +3131,20 @@ function bindEvents() {
   document.getElementById("btn-converter-quote-cta")?.addEventListener("click", openQuoteCardModal);
   document.getElementById("btn-converter-alert-cta")?.addEventListener("click", openVipAlertsModal);
 
+  document.getElementById("btn-header-settings")?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    setSettingsMenuOpen(!state.settingsMenuOpen);
+    triggerTelegramHaptic("light");
+  });
+
+  document.getElementById("btn-dismiss-last-visit")?.addEventListener("click", () => {
+    state.lastVisitDismissed = true;
+    document.getElementById("since-last-visit-strip")?.classList.add("hidden");
+  });
+
   document.getElementById("btn-toggle-theme")?.addEventListener("click", () => {
     applyTheme(state.theme === "dark" ? "light" : "dark");
+    setSettingsMenuOpen(false);
     triggerTelegramHaptic("light");
   });
 
@@ -2897,9 +3218,17 @@ function bindEvents() {
 
   // Event delegation for workspace controls, asset selection, picker toggles & alerts
   document.addEventListener("click", (e) => {
+    if (state.settingsMenuOpen && !e.target.closest("#header-settings-wrap")) {
+      setSettingsMenuOpen(false);
+    }
+
     const pinBtn = e.target.closest("[data-ws-pin]");
     if (pinBtn) {
       const id = pinBtn.getAttribute("data-ws-pin");
+      if (id) {
+        state.starredIds.add(id);
+        saveStarredIds();
+      }
       commitWorkspaceChange(pinAssetToTop(state.workspace, id));
       triggerTelegramHaptic("light");
       return;
@@ -2924,6 +3253,10 @@ function bindEvents() {
     const removeBtn = e.target.closest("[data-ws-remove]");
     if (removeBtn) {
       const id = removeBtn.getAttribute("data-ws-remove");
+      if (id && state.starredIds.has(id)) {
+        state.starredIds.delete(id);
+        saveStarredIds();
+      }
       commitWorkspaceChange(removeAssetFromWorkspace(state.workspace, id), {
         toastMsg: state.lang === "ar" ? "تمت إزالة البطاقة من واجهتك" : "Card removed from workspace",
       });
@@ -2950,7 +3283,7 @@ function bindEvents() {
           name_ar: localItem?.nameAr || id,
           price_usd: localItem?.category !== "fiat" ? localItem?.spotDisplay : null,
           units_per_usd: localItem?.category === "fiat" ? localItem?.spotDisplay : null,
-          change_24h_pct: localItem?.change24hPct || "0.00",
+          change_24h_pct: localItem?.change24hPct ?? null,
           logo_url: localItem?.logoUrl || "",
           rank: localItem?.cmcRank ?? null,
           category: localItem?.category || "crypto",
@@ -2972,9 +3305,32 @@ function bindEvents() {
       return;
     }
 
+    const detailBtn = e.target.closest("[data-open-detail]");
+    if (detailBtn) {
+      e.stopPropagation();
+      const targetId = detailBtn.getAttribute("data-open-detail");
+      if (targetId) {
+        state.selectedChartAssetId = targetId;
+        setActiveBaseAsset(targetId);
+        renderSelectedPairChart(true);
+        assetDetailController.open(targetId);
+      }
+      return;
+    }
+
     const assetTrigger = e.target.closest("[data-select-asset]");
     if (assetTrigger && !state.editMode) {
       const clickedId = assetTrigger.getAttribute("data-select-asset");
+      if (window.matchMedia("(max-width: 639px)").matches) {
+        if (state.expandedMobileIds.has(clickedId)) {
+          state.expandedMobileIds.delete(clickedId);
+        } else {
+          state.expandedMobileIds.add(clickedId);
+        }
+        renderConversionMatrix();
+        triggerTelegramHaptic("light");
+        return;
+      }
       state.selectedChartAssetId = clickedId;
       setActiveBaseAsset(clickedId);
       renderSelectedPairChart(true);
@@ -2999,6 +3355,8 @@ function bindEvents() {
   });
 
   const handleResetWorkspace = () => {
+    state.starredIds.clear();
+    saveStarredIds();
     commitWorkspaceChange(resetWorkspaceDefaults(), {
       rebuildCatalog: true,
       toastMsg:
@@ -3351,9 +3709,18 @@ function bindEvents() {
 
   document.getElementById("btn-close-pbot-modal")?.addEventListener("click", closePersonalBotModal);
 
-  // Close modals on Escape or backdrop click
+  // Close modals on Escape or backdrop click + keyboard row activation
   document.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !state.editMode) {
+      const row = e.target?.closest?.("[data-select-asset]");
+      if (row && e.target === row) {
+        e.preventDefault();
+        row.click();
+        return;
+      }
+    }
     if (e.key === "Escape") {
+      setSettingsMenuOpen(false);
       closeQuoteCardModal();
       closeVipAlertsModal();
       closePersonalBotModal();
@@ -3384,7 +3751,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   enableAsyncGoogleFonts();
   applyTheme(state.theme);
   detectAndApplyDeviceProfile();
-  startLiveUtcClock();
   initTelegramMiniApp();
   registerServiceWorker();
   applyMonetizationConfigDom();
@@ -3435,4 +3801,5 @@ document.addEventListener("DOMContentLoaded", async () => {
   await fetchLiveFeed();
   await Promise.allSettled([geoPromise, initCloudAndTelegramSync()]);
   setInterval(fetchLiveFeed, 30000);
+  setInterval(renderFeedFreshness, 30000);
 });

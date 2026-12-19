@@ -110,3 +110,51 @@ def test_asset_detail_modal_markup_and_csp_safety() -> None:
         assert idx != -1, f"Missing input #{input_id}"
         snippet = html_src[idx : idx + 300]
         assert 'aria-label="' in snippet, f"Input #{input_id} missing aria-label"
+
+
+def test_pegged_fx_sanitization_and_strict_news_filtering() -> None:
+    """Verify pegged currency outlier removal (JS + Python) and strict asset-matched news filtering."""
+    from backend.seed_history import normalize_pegged_fx_series
+
+    raw_sar = [
+        {"t": 1, "v": 3.6146},
+        {"t": 2, "v": 3.7501},
+        {"t": 3, "v": 3.7919},
+        {"t": 4, "v": 3.7504},
+        {"t": 5, "v": 3.6213},
+    ]
+    cleaned_py = normalize_pegged_fx_series("SAR", raw_sar)
+    assert [p["v"] for p in cleaned_py] == [3.7501, 3.7504]
+
+    res = _run_node(
+        """
+        import { getPegInfo, sanitizePeggedSeries, matchesAssetKeywords, resolveYahooSpec } from './functions/api/asset-detail.js';
+
+        const sarPeg = getPegInfo('SAR');
+        const eurPeg = getPegInfo('EUR');
+        const cleaned = sanitizePeggedSeries([
+          { t: 1, v: 3.6146 },
+          { t: 2, v: 3.7502 },
+          { t: 3, v: 3.7919 },
+          { t: 4, v: 3.7508 },
+        ], 'SAR');
+        const sypSpec = resolveYahooSpec('SYP', 'SYP', 'fiat');
+        const sypMatchesSyria = matchesAssetKeywords('سعر الليرة السورية اليوم في دمشق', ['سوري', 'دمشق', 'syp']);
+        const sypRejectsJpy = matchesAssetKeywords('USD/JPY climbs ahead of Bank of Japan rate decision', ['syria', 'syrian', 'syp']);
+
+        console.log(JSON.stringify({
+          sarPegBadgeAr: sarPeg?.badge_ar,
+          eurPeg,
+          cleanedVals: cleaned.map((p) => p.v),
+          sypLabelAr: sypSpec.unitLabelAr,
+          sypMatchesSyria,
+          sypRejectsJpy,
+        }));
+        """
+    )
+    assert res["sarPegBadgeAr"] == "مربوط بالدولار عند 3.75"
+    assert res["eurPeg"] is None
+    assert res["cleanedVals"] == [3.7502, 3.7508]
+    assert res["sypLabelAr"] == "سعر السوق الموازي – SP-Today"
+    assert res["sypMatchesSyria"] is True
+    assert res["sypRejectsJpy"] is False

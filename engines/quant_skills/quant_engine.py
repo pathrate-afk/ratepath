@@ -26,7 +26,7 @@ DISCLAIMER_AR: str = (
 )
 
 # Fixed-point integer scaling factors for ultra-fast, zero-float 10,000-path simulation
-PX_SCALE: int = 10_000        # 0.0001 price precision
+PX_SCALE: int = 1_000_000     # 0.000001 price precision (exact for 5dp EURUSD & 3dp XAGUSD)
 RET_SCALE: int = 1_000_000    # 1 ppm (0.0001%) return precision
 R_SCALE: int = 10_000         # 0.0001 R precision
 
@@ -46,7 +46,8 @@ class InstrumentSpec:
     contract_multiplier: Decimal
     max_leverage: Decimal
     unit_label: str
-    # Round-trip cost model: bps-based (crypto) OR fixed USD/unit spread+slippage (gold)
+    price_decimals: int = 2
+    # Round-trip cost model: bps-based (crypto) OR fixed USD/unit spread+slippage (metals/FX)
     fee_bps_round_trip: Decimal = Decimal("0")
     spread_bps: Decimal = Decimal("0")
     spread_usd: Decimal = Decimal("0")
@@ -63,6 +64,7 @@ INSTRUMENT_SPECS: dict[str, InstrumentSpec] = {
         contract_multiplier=Decimal("1"),
         max_leverage=Decimal("3"),
         unit_label="BTC",
+        price_decimals=2,
         fee_bps_round_trip=Decimal("10"),  # 10 bps round-trip fees + slippage
         spread_bps=Decimal("2"),           # + 2 bps realistic bid/ask spread
     ),
@@ -75,8 +77,35 @@ INSTRUMENT_SPECS: dict[str, InstrumentSpec] = {
         contract_multiplier=Decimal("100"),  # 1 standard lot = 100 troy oz (0.01 lot = 1 oz)
         max_leverage=Decimal("10"),
         unit_label="lots",
+        price_decimals=2,
         spread_usd=Decimal("0.30"),          # $0.30 spread
         slippage_usd=Decimal("0.10"),        # + $0.10 slippage
+    ),
+    "XAGUSD": InstrumentSpec(
+        symbol="XAGUSD",
+        max_staleness_sec=900,
+        max_bar_spike_pct=Decimal("8.0"),
+        step_size=Decimal("0.01"),
+        min_qty=Decimal("0.01"),
+        contract_multiplier=Decimal("5000"),  # 1 standard lot = 5,000 oz (0.01 lot = 50 oz)
+        max_leverage=Decimal("10"),
+        unit_label="lots",
+        price_decimals=3,
+        spread_usd=Decimal("0.03"),           # $0.03 spread
+        slippage_usd=Decimal("0.01"),         # + $0.01 slippage
+    ),
+    "EURUSD": InstrumentSpec(
+        symbol="EURUSD",
+        max_staleness_sec=900,
+        max_bar_spike_pct=Decimal("4.0"),
+        step_size=Decimal("0.01"),
+        min_qty=Decimal("0.01"),
+        contract_multiplier=Decimal("100000"),  # 1 standard lot = 100,000 EUR (0.01 lot = 1,000 EUR)
+        max_leverage=Decimal("20"),
+        unit_label="lots",
+        price_decimals=5,
+        spread_usd=Decimal("0.00015"),          # 1.5 pips spread
+        slippage_usd=Decimal("0.00005"),        # + 0.5 pip slippage
     ),
 }
 
@@ -88,11 +117,26 @@ def get_instrument_spec(symbol: str) -> InstrumentSpec:
     return INSTRUMENT_SPECS[sym]
 
 
+def price_quant(spec: InstrumentSpec) -> Decimal:
+    """Return exact quantization quantum for an instrument's price precision (2dp, 3dp, or 5dp)."""
+    return Decimal("1").scaleb(-spec.price_decimals)
+
+
+def cost_quant(spec: InstrumentSpec) -> Decimal:
+    """Return exact quantization quantum for per-unit cost precision (`max(4, price_decimals)`)."""
+    return Decimal("1").scaleb(-max(4, spec.price_decimals))
+
+
+def format_price(value: Decimal, spec: InstrumentSpec) -> str:
+    """Format a Decimal price strictly to `spec.price_decimals` without truncation."""
+    return str(value.quantize(price_quant(spec), rounding=ROUND_HALF_UP))
+
+
 def round_trip_cost_per_unit(spec: InstrumentSpec, entry: Decimal) -> Decimal:
-    """Compute realistic round-trip spread + fees + slippage per 1 base unit (1 BTC or 1 oz XAU)."""
+    """Compute realistic round-trip spread + fees + slippage per 1 base unit (1 BTC, 1 oz, or 1 EUR)."""
     bps_cost = (entry * (spec.fee_bps_round_trip + spec.spread_bps)) / Decimal("10000")
     fixed_cost = spec.spread_usd + spec.slippage_usd
-    return (bps_cost + fixed_cost).quantize(QUANT_4DP, rounding=ROUND_HALF_UP)
+    return (bps_cost + fixed_cost).quantize(cost_quant(spec), rounding=ROUND_HALF_UP)
 
 
 # ---------------------------------------------------------------------------
@@ -653,7 +697,7 @@ class RiskSizer:
                 actual_risk_usd=Decimal("0.00"),
                 gross_rr=Decimal("0.00"),
                 net_rr=Decimal("0.00"),
-                cost_per_unit=Decimal("0.0000"),
+                cost_per_unit=Decimal("0").quantize(cost_quant(spec)),
             )
 
         if take_profit > entry > stop_loss:

@@ -12,9 +12,9 @@ on:
         default: false
         type: boolean
       symbols:
-        description: "Comma-separated symbols (default: BTCUSDT,XAUUSD)"
+        description: "Comma-separated symbols (default: BTCUSDT,XAUUSD,XAGUSD,EURUSD)"
         required: false
-        default: "BTCUSDT,XAUUSD"
+        default: "BTCUSDT,XAUUSD,XAGUSD,EURUSD"
         type: string
   schedule:
     - cron: "*/15 * * * *"
@@ -53,10 +53,11 @@ jobs:
           UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          TWELVEDATA_API_KEYS: ${{ secrets.TWELVEDATA_API_KEYS }}
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
           OANDA_API_KEY: ${{ secrets.OANDA_API_KEY }}
           QUANT_DRY_RUN: ${{ inputs.dry_run || false }}
-          QUANT_SYMBOLS: ${{ inputs.symbols || 'BTCUSDT,XAUUSD' }}
+          QUANT_SYMBOLS: ${{ inputs.symbols || 'BTCUSDT,XAUUSD,XAGUSD,EURUSD' }}
         run: |
           if [ "${QUANT_DRY_RUN}" = "true" ]; then
             python -m engines.quant_skills.run_quant_cycle --dry-run --symbols "${QUANT_SYMBOLS}"

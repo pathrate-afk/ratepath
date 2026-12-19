@@ -1,24 +1,18 @@
 /**
- * RatePath (ريت باث) — CSP-Safe Controller for Pricing, Terms, Privacy & Refund Pages.
- * Powers instant EN/AR switching, dual NOWPayments checkout (Card Visa/MC/Apple Pay + Direct USDT),
- * and automatic `?checkout=card` deep links from `@RatePathTerminalBot`.
+ * RatePath (ريت باث) — Unified CSP-Safe Controller for Pricing, Legal (Terms/Privacy/Refund) & 404 Pages.
+ *
+ * - URL-first language resolution (Arabic default; stored preference never overrides URL language).
+ * - Unified Light/Dark theme + ⚙️ settings menu via `site-chrome.js`.
+ * - Dynamic localized `<title>` (Arabic titles on Arabic pages, English on English pages).
+ * - Full NOWPayments checkout (Direct USDT & 300+ crypto) + Telegram deep-link support.
  */
 
 import { MONETIZATION_CONFIG } from "../monetization.config.js";
-
-const LS_LANG_KEY = "ratepath_lang";
-
-function detectInitialLang() {
-  try {
-    const q = (new URLSearchParams(window.location.search).get("lang") || "").toLowerCase();
-    if (q === "ar" || q === "en") return q;
-    const saved = (localStorage.getItem(LS_LANG_KEY) || "").toLowerCase();
-    if (saved === "ar" || saved === "en") return saved;
-  } catch {
-    // Default English
-  }
-  return "en";
-}
+import {
+  bindSiteSettingsMenu,
+  enableAsyncGoogleFonts,
+  resolveUrlFirstLang,
+} from "./site-chrome.js";
 
 function showPageToast(msg) {
   const el = document.getElementById("rp-page-toast");
@@ -30,32 +24,6 @@ function showPageToast(msg) {
   showPageToast._timer = window.setTimeout(() => {
     el.classList.add("opacity-0", "pointer-events-none", "translate-y-3");
   }, 4500);
-}
-
-function applyLang(lang) {
-  const isAr = lang === "ar";
-  document.documentElement.lang = isAr ? "ar" : "en";
-  document.documentElement.dir = isAr ? "rtl" : "ltr";
-  try {
-    localStorage.setItem(LS_LANG_KEY, isAr ? "ar" : "en");
-  } catch {
-    // Ignore storage errors
-  }
-
-  document.querySelectorAll("[data-en][data-ar]").forEach((node) => {
-    node.textContent = isAr ? node.getAttribute("data-ar") : node.getAttribute("data-en");
-  });
-  document.querySelectorAll("[data-placeholder-en][data-placeholder-ar]").forEach((node) => {
-    node.setAttribute(
-      "placeholder",
-      isAr ? node.getAttribute("data-placeholder-ar") : node.getAttribute("data-placeholder-en")
-    );
-  });
-
-  const toggleBtn = document.getElementById("page-lang-toggle");
-  if (toggleBtn) {
-    toggleBtn.textContent = isAr ? "🇬🇧 English" : "🇸🇦 العربية";
-  }
 }
 
 async function launchNowPaymentsCheckout(planTier, paymentMethod, lang, btnEl) {
@@ -113,8 +81,55 @@ async function launchNowPaymentsCheckout(planTier, paymentMethod, lang, btnEl) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  let currentLang = detectInitialLang();
-  applyLang(currentLang);
+  enableAsyncGoogleFonts();
+  let currentLang = resolveUrlFirstLang("ar");
+  const settingsCtrl = bindSiteSettingsMenu({ getLang: () => currentLang });
+
+  const applyLang = (lang, { syncUrl = false } = {}) => {
+    const isAr = lang !== "en";
+    currentLang = isAr ? "ar" : "en";
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = isAr ? "rtl" : "ltr";
+
+    const nextTitle = document.body.getAttribute(isAr ? "data-title-ar" : "data-title-en");
+    if (nextTitle) document.title = nextTitle;
+
+    document.querySelectorAll("[data-en][data-ar]").forEach((node) => {
+      node.textContent = isAr ? node.getAttribute("data-ar") : node.getAttribute("data-en");
+    });
+    document.querySelectorAll("[data-placeholder-en][data-placeholder-ar]").forEach((node) => {
+      node.setAttribute(
+        "placeholder",
+        isAr ? node.getAttribute("data-placeholder-ar") : node.getAttribute("data-placeholder-en")
+      );
+    });
+
+    const btnEn = document.getElementById("btn-lang-en");
+    const btnAr = document.getElementById("btn-lang-ar");
+    if (btnEn && btnAr) {
+      btnEn.setAttribute("data-active", !isAr ? "true" : "false");
+      btnEn.setAttribute("aria-pressed", !isAr ? "true" : "false");
+      btnAr.setAttribute("data-active", isAr ? "true" : "false");
+      btnAr.setAttribute("aria-pressed", isAr ? "true" : "false");
+    }
+
+    if (syncUrl) {
+      try {
+        const nextUrl = new URL(window.location.href);
+        nextUrl.searchParams.set("lang", currentLang);
+        window.history.replaceState({}, "", nextUrl.toString());
+      } catch {
+        // Ignore history API restrictions
+      }
+    }
+
+    settingsCtrl.refreshLabels();
+  };
+
+  applyLang(currentLang, { syncUrl: false });
+
+  document.getElementById("btn-lang-en")?.addEventListener("click", () => applyLang("en", { syncUrl: true }));
+  document.getElementById("btn-lang-ar")?.addEventListener("click", () => applyLang("ar", { syncUrl: true }));
 
   // Pre-fill Telegram ID from deep link (?tg=123456)
   const params = new URLSearchParams(window.location.search);
@@ -123,11 +138,6 @@ document.addEventListener("DOMContentLoaded", () => {
   if (tgInput && tgParam) {
     tgInput.value = tgParam;
   }
-
-  document.getElementById("page-lang-toggle")?.addEventListener("click", () => {
-    currentLang = currentLang === "ar" ? "en" : "ar";
-    applyLang(currentLang);
-  });
 
   const secondaryMethod = MONETIZATION_CONFIG?.vipPayments?.cardCheckoutEnabled ? "card" : "crypto";
 
@@ -145,7 +155,7 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  // Auto-open NOWPayments hosted invoice if launched from Telegram Bot deep link (?checkout=crypto or ?checkout=card)
+  // Auto-open NOWPayments hosted invoice if launched from Telegram Bot deep link
   const autoCheckout = params.get("checkout");
   if (autoCheckout === "crypto" || autoCheckout === "card") {
     const requestedPlan =

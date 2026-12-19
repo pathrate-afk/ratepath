@@ -1,89 +1,127 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Privacy Policy | RatePath (ريت باث)</title>
-  <meta name="description" content="Privacy Policy for RatePath (ratepathlive.com) — how we collect, use, and protect minimal account and alert data." />
+  <title>سياسة الخصوصية | ريت باث (RatePath)</title>
+  <meta name="description" content="سياسة الخصوصية لمنصة ريت باث (ratepathlive.com) — كيف نحمي بياناتك والحد الأدنى الذي نجمعه." />
+  <meta name="theme-color" content="#F5F4EF" />
   <link rel="canonical" href="https://ratepathlive.com/privacy/" />
+  <link rel="alternate" hreflang="ar" href="https://ratepathlive.com/privacy/?lang=ar" />
+  <link rel="alternate" hreflang="en" href="https://ratepathlive.com/privacy/?lang=en" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="stylesheet" href="/styles/tailwind.min.css?v=27" />
-  <link rel="stylesheet" href="/styles/terminal.css?v=27" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="/styles/tailwind.min.css?v=20261218_v1" />
+  <link rel="stylesheet" href="/styles/terminal.css?v=20261218_v1" />
 </head>
-<body class="bg-[#060B14] text-slate-100 min-h-screen antialiased">
-  <header class="sticky top-0 z-40 bg-[#070C17]/95 backdrop-blur-md border-b border-slate-800/90">
-    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-2.5">
-        <picture>
-          <source srcset="/icons/logo-mark.webp" type="image/webp" />
-          <img src="/icons/logo-mark.png" alt="RatePath" width="36" height="36" class="w-9 h-9 rounded-xl ring-1 ring-emerald-400/40 object-cover" />
+<body class="min-h-screen antialiased"
+  data-title-ar="سياسة الخصوصية | ريت باث (RatePath)"
+  data-title-en="Privacy Policy | RatePath (ريت باث)">
+  <header class="rp-header sticky top-0 z-40">
+    <div class="rp-legal-wrap px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
+        <picture class="shrink-0">
+          <source srcset="/icons/logo-mark-80.webp 80w, /icons/logo-mark.webp 256w" sizes="36px" type="image/webp" />
+          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
         </picture>
-        <span class="text-base font-extrabold text-white">RatePath</span>
+        <div class="min-w-0">
+          <span class="text-sm sm:text-base font-bold rp-text-primary whitespace-nowrap" data-ar="ريت باث" data-en="RatePath">ريت باث</span>
+          <span class="text-xs font-bold rp-text-accent hidden sm:inline whitespace-nowrap" data-ar="• RatePath" data-en="• ريت باث">• RatePath</span>
+        </div>
       </a>
-      <div class="flex items-center gap-2">
-        <a href="/pricing/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 hover:border-slate-600 text-slate-200" data-en="Pricing" data-ar="الأسعار">Pricing</a>
-        <button id="page-lang-toggle" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-100">🇸🇦 العربية</button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" data-active="false" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">EN</button>
+          <button id="btn-lang-ar" type="button" data-active="true" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">عربي</button>
+        </div>
+
+        <div id="header-settings-wrap" class="relative">
+          <button id="btn-header-settings" type="button" aria-label="إعدادات العرض" title="الإعدادات"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="header-settings-menu"
+            class="rp-btn-secondary inline-flex items-center justify-center w-9 h-9 rounded-xl shrink-0 cursor-pointer">
+            <span aria-hidden="true" class="text-sm leading-none">⚙️</span>
+          </button>
+          <div id="header-settings-menu" role="menu" aria-labelledby="btn-header-settings"
+            class="hidden rp-settings-menu absolute end-0 mt-2 p-1.5 z-50 space-y-1">
+            <button id="btn-toggle-theme" type="button" role="menuitem" class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+                <span id="theme-toggle-label" data-ar="الوضع المسائي الداكن" data-en="Dark Mode">الوضع المسائي الداكن</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <a href="/pricing/" class="rp-btn-secondary inline-flex items-center px-3 h-9 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap"
+          data-ar="الباقات" data-en="Pricing">الباقات</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 py-10 space-y-6 text-sm text-slate-300 leading-relaxed">
-    <div class="space-y-2 border-b border-slate-800 pb-5">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-white" data-en="Privacy Policy" data-ar="سياسة الخصوصية">Privacy Policy</h1>
-      <p class="text-xs text-slate-400" data-en="Last updated: December 5, 2026 • Domain: ratepathlive.com" data-ar="آخر تحديث: 5 ديسمبر 2026 • النطاق: ratepathlive.com">Last updated: December 5, 2026 • Domain: ratepathlive.com</p>
-    </div>
+  <main class="rp-legal-wrap px-3 sm:px-5 py-8 sm:py-10">
+    <article class="rp-card p-6 sm:p-8 space-y-6 text-base rp-text-secondary leading-relaxed">
+      <div class="space-y-2 border-b rp-border-soft pb-5">
+        <h1 class="text-2xl sm:text-3xl font-bold rp-text-primary" data-ar="سياسة الخصوصية" data-en="Privacy Policy">سياسة الخصوصية</h1>
+        <p class="text-sm rp-text-secondary" data-ar="آخر تحديث: 18 ديسمبر 2026 • النطاق: ratepathlive.com" data-en="Last updated: December 18, 2026 • Domain: ratepathlive.com">آخر تحديث: 18 ديسمبر 2026 • النطاق: ratepathlive.com</p>
+      </div>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="1. Data We Collect" data-ar="1. البيانات التي نجمعها">1. Data We Collect</h2>
-      <p data-en="You can browse the RatePath currency converter without creating an account. If you opt into workspace sync, Telegram alerts, or paid plans, we store only the minimal data required: optional email address (for login/sync and receipts), numeric Telegram user ID (to deliver requested alerts and VIP invite links), your saved asset watchlist, preferred language/theme, and subscription status metadata (order ID, plan tier, expiry date)."
-         data-ar="يمكنك استخدام محول العملات في ريت باث دون إنشاء حساب. عند اختيارك مزامنة القائمة أو تنبيهات تيليجرام أو الاشتراك المدفوع، نحتفظ بالحد الأدنى فقط: البريد الإلكتروني (اختياري للمزامنة والفواتير)، معرّف تيليجرام الرقمي (لإرسال التنبيهات ورابط دعوة VIP)، قائمة الأصول المحفوظة، اللغة المفضلة، وحالة الاشتراك وتاريخ انتهائه.">
-        You can browse the RatePath currency converter without creating an account. If you opt into workspace sync, Telegram alerts, or paid plans, we store only the minimal data required: optional email address (for login/sync and receipts), numeric Telegram user ID (to deliver requested alerts and VIP invite links), your saved asset watchlist, preferred language/theme, and subscription status metadata (order ID, plan tier, expiry date).
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="1. البيانات التي نجمعها" data-en="1. Data We Collect">1. البيانات التي نجمعها</h2>
+        <p data-ar="يمكنك استخدام محول العملات في ريت باث دون إنشاء حساب. عند اختيارك مزامنة القائمة أو تنبيهات تيليجرام أو الاشتراك المدفوع، نحتفظ بالحد الأدنى فقط: البريد الإلكتروني (اختياري للمزامنة والفواتير)، معرّف تيليجرام الرقمي (لإرسال التنبيهات ورابط دعوة VIP)، قائمة الأصول المحفوظة، اللغة المفضلة، وحالة الاشتراك وتاريخ انتهائه."
+           data-en="You can browse the RatePath currency converter without creating an account. If you opt into workspace sync, Telegram alerts, or paid plans, we store only minimal data: optional email address, numeric Telegram user ID, your saved watchlist, preferred language/theme, and subscription status metadata.">
+          يمكنك استخدام محول العملات في ريت باث دون إنشاء حساب. عند اختيارك مزامنة القائمة أو تنبيهات تيليجرام أو الاشتراك المدفوع، نحتفظ بالحد الأدنى فقط: البريد الإلكتروني (اختياري للمزامنة والفواتير)، معرّف تيليجرام الرقمي (لإرسال التنبيهات ورابط دعوة VIP)، قائمة الأصول المحفوظة، اللغة المفضلة، وحالة الاشتراك وتاريخ انتهائه.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="2. Payment Processing (Zero Card Storage)" data-ar="2. معالجة المدفوعات (لا نخزّن بيانات البطاقة)">2. Payment Processing (Zero Card Storage)</h2>
-      <p data-en="RatePath NEVER sees, collects, or stores private wallet keys, credit card numbers, CVV, or bank credentials. All cryptocurrency payments (USDT &amp; 300+ coins, plus any optional fiat on-ramp checkout when enabled) are processed securely by NOWPayments and its licensed gateway partners."
-         data-ar="لا تطّلع ريت باث أبداً ولا تجمع ولا تخزّن مفاتيح محافظك الخاصة أو بيانات بطاقتك البنكية. تتم معالجة جميع مدفوعات العملات الرقمية (USDT وأكثر من 300 عملة، وأي بوابة بطاقات عند تفعيلها) بأمان عبر NOWPayments وشركائها المرخّصين.">
-        RatePath NEVER sees, collects, or stores private wallet keys, credit card numbers, CVV, or bank credentials. All cryptocurrency payments (USDT &amp; 300+ coins, plus any optional fiat on-ramp checkout when enabled) are processed securely by NOWPayments and its licensed gateway partners.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="2. معالجة المدفوعات (لا نخزّن بيانات البطاقة)" data-en="2. Payment Processing (Zero Card Storage)">2. معالجة المدفوعات (لا نخزّن بيانات البطاقة)</h2>
+        <p data-ar="لا تطّلع ريت باث أبداً ولا تجمع ولا تخزّن مفاتيح محافظك الخاصة أو بيانات بطاقتك البنكية. تتم معالجة جميع مدفوعات العملات الرقمية (USDT وأكثر من 300 عملة) بأمان عبر NOWPayments."
+           data-en="RatePath never sees, collects, or stores private wallet keys, credit card numbers, CVV, or bank credentials. All cryptocurrency payments (USDT &amp; 300+ coins) are processed securely by NOWPayments.">
+          لا تطّلع ريت باث أبداً ولا تجمع ولا تخزّن مفاتيح محافظك الخاصة أو بيانات بطاقتك البنكية. تتم معالجة جميع مدفوعات العملات الرقمية (USDT وأكثر من 300 عملة) بأمان عبر NOWPayments.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="3. Infrastructure &amp; Third-Party Processors" data-ar="3. البنية التحتية ومزوّدو الخدمة">3. Infrastructure &amp; Third-Party Processors</h2>
-      <p data-en="We use Cloudflare Pages (edge hosting &amp; privacy-preserving web analytics), Supabase (database &amp; optional email authentication), Upstash Redis (low-latency alert caching), Telegram Bot API (alert delivery), and NOWPayments (card fiat on-ramp &amp; USDT billing). We do NOT sell or rent your personal data to advertisers or data brokers."
-         data-ar="نستخدم Cloudflare Pages (الاستضافة والأمان)، و Supabase (قاعدة البيانات والمزامنة الاختيارية)، و Upstash Redis (تخزين مؤقت سريع للتنبيهات)، و Telegram Bot API (إرسال الإشعارات)، و NOWPayments (الدفع بالبطاقات و USDT). نحن لا نبيع أو نؤجّر بياناتك الشخصية لأي طرف ثالث.">
-        We use Cloudflare Pages (edge hosting &amp; privacy-preserving web analytics), Supabase (database &amp; optional email authentication), Upstash Redis (low-latency alert caching), Telegram Bot API (alert delivery), and NOWPayments (card fiat on-ramp &amp; USDT billing). We do NOT sell or rent your personal data to advertisers or data brokers.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="3. البنية التحتية ومزوّدو الخدمة" data-en="3. Infrastructure &amp; Third-Party Processors">3. البنية التحتية ومزوّدو الخدمة</h2>
+        <p data-ar="نستخدم Cloudflare Pages (الاستضافة والأمان)، و Supabase (قاعدة البيانات والمزامنة الاختيارية)، و Upstash Redis (تخزين مؤقت سريع للتنبيهات)، و Telegram Bot API (إرسال الإشعارات)، و NOWPayments (الدفع بالعملات الرقمية). نحن لا نبيع أو نؤجّر بياناتك الشخصية لأي طرف ثالث."
+           data-en="We use Cloudflare Pages (hosting &amp; security), Supabase (database &amp; optional email sync), Upstash Redis (low-latency alert caching), Telegram Bot API (notifications), and NOWPayments (crypto billing). We never sell or rent your personal data.">
+          نستخدم Cloudflare Pages (الاستضافة والأمان)، و Supabase (قاعدة البيانات والمزامنة الاختيارية)، و Upstash Redis (تخزين مؤقت سريع للتنبيهات)، و Telegram Bot API (إرسال الإشعارات)، و NOWPayments (الدفع بالعملات الرقمية). نحن لا نبيع أو نؤجّر بياناتك الشخصية لأي طرف ثالث.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="4. Local Browser Storage" data-ar="4. التخزين المحلي في المتصفح">4. Local Browser Storage</h2>
-      <p data-en="RatePath uses browser localStorage and an offline-capable Service Worker strictly to remember your selected language (AR/EN), theme, customized watchlist layout, and cached exchange rates for offline viewing."
-         data-ar="تستخدم ريت باث التخزين المحلي (localStorage) و Service Worker فقط لحفظ اللغة المختارة والمظهر وقائمة الأصول المخصّصة وأحدث الأسعار لتسريع الفتح والعمل عند انقطاع الإنترنت.">
-        RatePath uses browser localStorage and an offline-capable Service Worker strictly to remember your selected language (AR/EN), theme, customized watchlist layout, and cached exchange rates for offline viewing.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="4. التخزين المحلي في المتصفح" data-en="4. Local Browser Storage">4. التخزين المحلي في المتصفح</h2>
+        <p data-ar="تستخدم ريت باث التخزين المحلي (localStorage) و Service Worker فقط لحفظ المظهر وقائمة الأصول المخصّصة وأحدث الأسعار لتسريع الفتح والعمل عند انقطاع الإنترنت."
+           data-en="RatePath uses browser localStorage and an offline-capable Service Worker strictly to remember your theme, customized watchlist layout, and cached exchange rates for instant paint and offline viewing.">
+          تستخدم ريت باث التخزين المحلي (localStorage) و Service Worker فقط لحفظ المظهر وقائمة الأصول المخصّصة وأحدث الأسعار لتسريع الفتح والعمل عند انقطاع الإنترنت.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="5. Your Rights &amp; Data Deletion" data-ar="5. حقوقك وحذف البيانات">5. Your Rights &amp; Data Deletion</h2>
-      <p data-en="You may request access, export, correction, or complete deletion of your stored email, watchlist, and Telegram alert profile at any time by emailing ahamowi@gmail.com or messaging @RatePathTerminalBot. Requests are honored within 7 business days."
-         data-ar="يحق لك في أي وقت طلب الاطلاع على بياناتك أو تصحيحها أو حذف بريدك الإلكتروني وقائمة متابعتك ومعرّف تيليجرام بالكامل عبر مراسلة ahamowi@gmail.com أو @RatePathTerminalBot، ويتم التنفيذ خلال 7 أيام عمل.">
-        You may request access, export, correction, or complete deletion of your stored email, watchlist, and Telegram alert profile at any time by emailing ahamowi@gmail.com or messaging @RatePathTerminalBot. Requests are honored within 7 business days.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="5. حقوقك وحذف البيانات" data-en="5. Your Rights &amp; Data Deletion">5. حقوقك وحذف البيانات</h2>
+        <p data-ar="يحق لك في أي وقت طلب الاطلاع على بياناتك أو تصحيحها أو حذف بريدك الإلكتروني وقائمة متابعتك ومعرّف تيليجرام بالكامل عبر مراسلة ahamowi@gmail.com أو @RatePathTerminalBot، ويتم التنفيذ خلال 7 أيام عمل."
+           data-en="You may request access, export, correction, or complete deletion of your stored email, watchlist, and Telegram alert profile at any time by emailing ahamowi@gmail.com or messaging @RatePathTerminalBot. Requests are honored within 7 business days.">
+          يحق لك في أي وقت طلب الاطلاع على بياناتك أو تصحيحها أو حذف بريدك الإلكتروني وقائمة متابعتك ومعرّف تيليجرام بالكامل عبر مراسلة ahamowi@gmail.com أو @RatePathTerminalBot، ويتم التنفيذ خلال 7 أيام عمل.
+        </p>
+      </section>
+    </article>
   </main>
 
-  <footer class="max-w-4xl mx-auto px-4 py-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-    <span>© 2026 RatePath (ratepathlive.com)</span>
-    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4">
-      <a href="/" class="hover:text-white">Home</a>
-      <a href="/pricing/" class="hover:text-white">Pricing</a>
-      <a href="/terms/" class="hover:text-white">Terms</a>
-      <a href="/refund/" class="hover:text-white">Refund Policy</a>
+  <footer class="rp-legal-wrap px-3 sm:px-5 py-7 border-t rp-border-soft text-xs sm:text-sm rp-text-secondary flex flex-wrap items-center justify-between gap-3">
+    <span>© 2026 RatePath • ratepathlive.com</span>
+    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4 font-bold">
+      <a href="/" class="rp-text-primary hover:underline" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+      <a href="/pricing/" class="hover:underline" data-ar="الباقات" data-en="Pricing">الباقات</a>
+      <a href="/terms/" class="hover:underline" data-ar="الشروط" data-en="Terms">الشروط</a>
+      <a href="/refund/" class="hover:underline" data-ar="الاسترداد" data-en="Refund">الاسترداد</a>
     </nav>
   </footer>
 
-  <script type="module" src="/js/pricing-page.js?v=27"></script>
+  <script type="module" src="/js/pricing-page.js?v=20261218_v1"></script>
 </body>
 </html>

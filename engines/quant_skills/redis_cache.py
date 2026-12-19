@@ -24,12 +24,14 @@ from typing import Any, Callable, Mapping, Sequence
 
 from .conviction_gate import ConvictionDecision
 from .provider import MarketSnapshot
+from .quant_engine import format_price, get_instrument_spec
 
 QUANT_REDIS_KEY_PREFIX: str = "ratepath:quant:"
 DEFAULT_SNAPSHOT_TTL_SEC: int = 900
 DEFAULT_HTTP_TIMEOUT_SEC: int = 5
 SNAPSHOT_SCHEMA_VERSION: str = "quant_snapshot_v1"
-QUANT_USER_AGENT: str = "RatePath-QuantSkills/1.0 (server)"
+QUANT_USER_AGENT: str = "RatePath-QuantSkills/1.1 (server)"
+SUPPORTED_QUANT_SYMBOLS: tuple[str, ...] = ("BTCUSDT", "XAUUSD", "XAGUSD", "EURUSD")
 
 PLACEHOLDER_TOKENS: frozenset[str] = frozenset(
     {"", "placeholder", "none", "null", "changeme", "your_api_key_here"}
@@ -138,9 +140,11 @@ def build_cached_snapshot_payload(
     """Serialize a `ConvictionDecision` into a compact, JS-friendly Redis JSON payload."""
     now_ts = int(cached_at_utc) if cached_at_utc is not None else int(time.time())
     base = decision.to_dict()
+    spec = get_instrument_spec(decision.symbol)
 
     last_price: str | None = None
     data_source: str = "unknown"
+    market_status: str = "OPEN"
     derivatives_payload: dict[str, Any] = {
         "funding_rate": None,
         "open_interest": None,
@@ -150,10 +154,11 @@ def build_cached_snapshot_payload(
 
     if snapshot is not None:
         data_source = snapshot.source
+        market_status = getattr(snapshot, "market_status", "OPEN")
         if snapshot.candles_15m:
-            last_price = str(snapshot.candles_15m[-1].close)
+            last_price = format_price(snapshot.candles_15m[-1].close, spec)
         elif snapshot.candles_1h:
-            last_price = str(snapshot.candles_1h[-1].close)
+            last_price = format_price(snapshot.candles_1h[-1].close, spec)
         deriv = snapshot.derivatives
         derivatives_payload = {
             "funding_rate": str(deriv.funding_rate) if deriv.funding_rate is not None else None,
@@ -165,6 +170,8 @@ def build_cached_snapshot_payload(
     base.update(
         {
             "schema_version": SNAPSHOT_SCHEMA_VERSION,
+            "market_status": market_status,
+            "price_decimals": spec.price_decimals,
             "data_source": data_source,
             "last_price": last_price,
             "derivatives": derivatives_payload,

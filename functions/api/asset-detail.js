@@ -41,6 +41,54 @@ const FETCH_HEADERS = {
 
 const TROY_OZ_GRAMS = 31.1034768;
 
+/**
+ * Official USD-pegged currencies (GCC + Jordan).
+ * Upstream Yahoo Finance FX feeds (`SAR=X`, `QAR=X`, `BHD=X`, `OMR=X`) frequently emit
+ * corrupted off-peg prints (>1-4% away from the official central-bank peg).
+ * We sanitize outliers outside the strict +/-0.5% peg band and suppress meaningless EMA/RSI noise.
+ */
+export const USD_PEGGED_CURRENCIES = Object.freeze({
+  SAR: { peg: 3.75, label: "3.75", bandPct: 0.5 },
+  AED: { peg: 3.6725, label: "3.6725", bandPct: 0.5 },
+  QAR: { peg: 3.64, label: "3.64", bandPct: 0.5 },
+  BHD: { peg: 0.376, label: "0.376", bandPct: 0.5 },
+  OMR: { peg: 0.3845, label: "0.3845", bandPct: 0.5 },
+  JOD: { peg: 0.709, label: "0.709", bandPct: 0.5 },
+});
+
+export function getPegInfo(codeRaw) {
+  const code = String(codeRaw || "").trim().toUpperCase();
+  const cfg = USD_PEGGED_CURRENCIES[code];
+  if (!cfg) return null;
+  return {
+    is_pegged: true,
+    peg_currency: "USD",
+    peg_rate: cfg.peg,
+    peg_label: cfg.label,
+    band_pct: cfg.bandPct,
+    badge_ar: `مربوط بالدولار عند ${cfg.label}`,
+    badge_en: `Pegged to USD at ${cfg.label}`,
+  };
+}
+
+export function sanitizePeggedSeries(points, codeRaw, fallbackWindowMs = null) {
+  const cfg = USD_PEGGED_CURRENCIES[String(codeRaw || "").trim().toUpperCase()];
+  if (!cfg) return Array.isArray(points) ? points : [];
+  const maxDev = cfg.peg * (cfg.bandPct / 100);
+  const clean = (Array.isArray(points) ? points : []).filter(
+    (p) => p && Number.isFinite(p.v) && Math.abs(p.v - cfg.peg) <= maxDev
+  );
+  if (clean.length >= 2) return clean;
+  if (fallbackWindowMs && fallbackWindowMs > 0) {
+    const now = Date.now();
+    return [
+      { t: now - fallbackWindowMs, v: cfg.peg },
+      { t: now, v: cfg.peg },
+    ];
+  }
+  return clean;
+}
+
 const KNOWN_CRYPTO_CODES = new Set([
   "BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "PEPE", "TON", "SUI",
   "TRX", "LTC", "AVAX", "LINK", "SHIB", "DOT", "UNI", "XLM", "XMR", "BCH",
@@ -75,8 +123,8 @@ export function resolveYahooSpec(idRaw, codeRaw, categoryRaw) {
     return {
       ticker: null,
       scale: 1,
-      unitLabelEn: "SP-Today Market Rate (SYP)",
-      unitLabelAr: "سعر السوق الحر (SP-Today)",
+      unitLabelEn: "Parallel market – SP-Today",
+      unitLabelAr: "سعر السوق الموازي – SP-Today",
       skipYahoo: true,
     };
   }
@@ -277,22 +325,67 @@ const ASSET_FILTER_KEYWORDS_AR = {
   USD: ["دولار", "الفيدرالي", "أمريك", "سندات", "usd", "dxy"],
   EUR: ["يورو", "أوروب", "المركزي الأوروبي", "eur"],
   GBP: ["إسترليني", "استرليني", "بريطاني", "إنجلترا", "gbp"],
-  SAR: ["سعود", "الريال", "أرامكو", "تاسي", "sar"],
-  AED: ["إمارات", "دبي", "أبوظبي", "الدرهم", "aed"],
-  EGP: ["مصر", "الجنيه المصري", "القاهرة", "egp"],
-  TRY: ["ترك", "الليرة التركية", "أنقرة", "try"],
-  SYP: ["سوري", "دمشق", "الليرة السورية", "syp"],
+  SAR: ["سعود", "الريال السعودي", "أرامكو", "تاسي", "ساما", "الرياض", "sar"],
+  AED: ["إمارات", "دبي", "أبوظبي", "الدرهم الإماراتي", "aed"],
+  QAR: ["قطر", "الدوحة", "الريال القطري", "qar"],
+  BHD: ["بحرين", "البحرين", "المنامة", "الدينار البحريني", "bhd"],
+  OMR: ["عُمان", "سلطنة عمان", "مسقط", "الريال العماني", "omr"],
+  JOD: ["الأردن", "أردن", "عمّان", "الدينار الأردني", "jod"],
+  EGP: ["مصر", "الجنيه المصري", "القاهرة", "البنك المركزي المصري", "egp"],
+  TRY: ["ترك", "الليرة التركية", "أنقرة", "إسطنبول", "try"],
+  SYP: ["سوري", "سوريا", "دمشق", "حلب", "الليرة السورية", "المصرف المركزي السوري", "syp"],
   XAU_OZ: ["ذهب", "الذهب", "الأونصة", "سبائك", "xau", "gold"],
   GRAM_24K: ["ذهب", "الذهب", "الأونصة", "xau", "gold"],
   GRAM_21K: ["ذهب", "الذهب", "الأونصة", "xau", "gold"],
   GRAM_18K: ["ذهب", "الذهب", "الأونصة", "xau", "gold"],
   XAG_OZ: ["فضة", "الفضة", "معادن", "xag", "silver"],
   XAG_GRAM: ["فضة", "الفضة", "معادن", "xag", "silver"],
-  BTC: ["بيتكوين", "بتكوين", "btc", "bitcoin", "كريبتو"],
+  BTC: ["بيتكوين", "بتكوين", "btc", "bitcoin"],
   ETH: ["إيثيريوم", "ايثيريوم", "eth", "ethereum"],
   SOL: ["سولانا", "sol", "solana"],
+  USDT: ["تيثر", "usdt", "tether", "العملات المستقرة"],
   XRP: ["ريبل", "xrp", "ripple"],
 };
+
+const ASSET_FILTER_KEYWORDS_EN = {
+  USD: ["dollar", "fed", "federal reserve", "dxy", "treasury", "usd"],
+  EUR: ["euro", "ecb", "eurozone", "eur/usd", "eur"],
+  GBP: ["pound", "sterling", "bank of england", "uk economy", "gbp"],
+  SAR: ["saudi", "riyal", "aramco", "riyadh", "sama", "sar"],
+  AED: ["uae", "dubai", "abu dhabi", "dirham", "aed"],
+  QAR: ["qatar", "doha", "qatari riyal", "qar"],
+  BHD: ["bahrain", "bahraini dinar", "manama", "bhd"],
+  OMR: ["oman", "omani rial", "muscat", "omr"],
+  JOD: ["jordan", "jordanian dinar", "amman", "jod"],
+  EGP: ["egypt", "egyptian pound", "cairo", "egp"],
+  TRY: ["turkey", "turkish", "lira", "ankara", "tcmb", "try"],
+  SYP: ["syria", "syrian", "damascus", "syrian pound", "syp"],
+  XAU_OZ: ["gold", "bullion", "xau", "precious metal"],
+  GRAM_24K: ["gold", "bullion", "xau"],
+  GRAM_21K: ["gold", "bullion", "xau"],
+  GRAM_18K: ["gold", "bullion", "xau"],
+  XAG_OZ: ["silver", "xag"],
+  XAG_GRAM: ["silver", "xag"],
+  BTC: ["bitcoin", "btc"],
+  ETH: ["ethereum", "ether", "eth"],
+  SOL: ["solana", "sol"],
+  USDT: ["tether", "usdt", "stablecoin"],
+  XRP: ["ripple", "xrp"],
+};
+
+export function matchesAssetKeywords(title, keywords) {
+  const low = String(title || "").toLowerCase();
+  if (!low || !Array.isArray(keywords) || keywords.length === 0) return false;
+  return keywords.some((kw) => {
+    const k = String(kw || "").trim().toLowerCase();
+    if (k.length < 2) return false;
+    // Use word-boundary matching for short 2-3 char ASCII codes so "sar" doesn't match "necessary" or "try" match "country"
+    if (/^[a-z0-9]{2,4}$/.test(k)) {
+      return new RegExp(`(^|[^a-z0-9])${k}([^a-z0-9]|$)`, "i").test(low);
+    }
+    return low.includes(k);
+  });
+}
 
 async function fetchRssArticles(url, defaultSource) {
   try {
@@ -363,10 +456,17 @@ async function fetchTargetedAssetNews(id, code, nameHint, lang) {
   const isAr = lang === "ar";
   const isCrypto = KNOWN_CRYPTO_CODES.has(code);
   const isMetal = id.startsWith("XAU") || id.startsWith("GRAM_") || id.startsWith("XAG");
+  const isSyp = id === "SYP" || code === "SYP";
 
   if (isAr) {
-    // 1. Cloudflare-proven reliable Arabic financial RSS feeds (Investing AR + CoinTelegraph AR + SkyNews Business)
-    const arSources = isCrypto
+    // 1. Targeted Arabic RSS feeds (never dump unrelated currencies if no article matches)
+    const arSources = isSyp
+      ? [
+          ["https://news.google.com/rss/search?q=%D8%A7%D9%84%D9%84%D9%8A%D8%B1%D8%A9+%D8%A7%D9%84%D8%B3%D9%88%D8%B1%D9%8A%D8%A9+OR+%D8%A7%D9%84%D8%A7%D9%82%D8%AA%D8%B5%D8%A7%D8%AF+%D8%A7%D9%84%D8%B3%D9%88%D8%B1%D9%8A&hl=ar&gl=SY&ceid=SY:ar", "أخبار سوريا الاقتصادية"],
+          ["https://www.skynewsarabia.com/rss/v1/business.xml", "سكاي نيوز اقتصاد"],
+          ["https://sa.investing.com/rss/news_1.rss", "Investing عملات"],
+        ]
+      : isCrypto
       ? [
           ["https://sa.investing.com/rss/news_301.rss", "Investing كريبتو"],
           ["https://ar.cointelegraph.com/rss", "كوين تليغراف عربي"],
@@ -386,44 +486,48 @@ async function fetchTargetedAssetNews(id, code, nameHint, lang) {
 
     const batches = await Promise.all(arSources.map(([u, s]) => fetchRssArticles(u, s)));
     const allAr = batches.flat();
-    const kws = [
+    const kwsAr = [
       ...(ASSET_FILTER_KEYWORDS_AR[id] || ASSET_FILTER_KEYWORDS_AR[code] || []),
       code.toLowerCase(),
       String(nameHint || "").toLowerCase(),
     ].filter((k) => k && k.length >= 2);
 
-    const exactMatches = allAr.filter((it) => {
-      const low = it.title.toLowerCase();
-      return kws.some((k) => low.includes(k));
-    });
-
-    const chosen = exactMatches.length >= 2 ? exactMatches : [...exactMatches, ...allAr];
+    const exactMatches = allAr.filter((it) => matchesAssetKeywords(it.title, kwsAr));
     const seen = new Set();
     const dedup = [];
-    for (const item of chosen) {
-      const k = item.title.slice(0, 55);
+    for (const item of exactMatches) {
+      const k = item.title.toLowerCase().slice(0, 55);
       if (seen.has(k)) continue;
       seen.add(k);
       dedup.push(item);
       if (dedup.length >= 5) break;
     }
-    if (dedup.length > 0) return dedup;
+    return dedup;
   }
 
-  // English (or Arabic fallback): Yahoo Finance Search using clean keyword (NEVER raw `DX-Y.NYB` or `BTC-USD`) + CoinTelegraph/CNBC RSS
+  // English: Strictly filtered Yahoo Search News + RSS (zero unrelated fallback headlines)
   const yahooQuery = CLEAN_YAHOO_NEWS_QUERIES[id] || CLEAN_YAHOO_NEWS_QUERIES[code] || `${nameHint || code} ${code} price`;
-  const [yItems, rssFallback] = await Promise.all([
+  const enRssUrl = isSyp
+    ? "https://news.google.com/rss/search?q=Syrian+pound+OR+Syria+economy+currency&hl=en-US&gl=US&ceid=US:en"
+    : isCrypto
+    ? "https://cointelegraph.com/rss"
+    : "https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258";
+  const enRssLabel = isSyp ? "Syria Economy News" : isCrypto ? "CoinTelegraph" : "CNBC Economy";
+
+  const [yItems, rssItems] = await Promise.all([
     fetchYahooSearchNews(yahooQuery),
-    isCrypto
-      ? fetchRssArticles("https://cointelegraph.com/rss", "CoinTelegraph")
-      : fetchRssArticles("https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258", "CNBC Economy"),
+    fetchRssArticles(enRssUrl, enRssLabel),
   ]);
 
-  if (yItems.length >= 2) return yItems.slice(0, 5);
+  const kwsEn = [
+    ...(ASSET_FILTER_KEYWORDS_EN[id] || ASSET_FILTER_KEYWORDS_EN[code] || []),
+    code.toLowerCase(),
+    String(nameHint || "").toLowerCase(),
+  ].filter((k) => k && k.length >= 2);
 
-  const kwEn = [code.toLowerCase(), String(nameHint || "").toLowerCase()].filter((k) => k && k.length >= 2);
-  const filteredRss = rssFallback.filter((it) => kwEn.some((k) => it.title.toLowerCase().includes(k)));
-  const merged = [...yItems, ...(filteredRss.length ? filteredRss : rssFallback)];
+  const matchedYahoo = yItems.filter((it) => matchesAssetKeywords(it.title, kwsEn));
+  const matchedRss = rssItems.filter((it) => matchesAssetKeywords(it.title, kwsEn));
+  const merged = [...matchedYahoo, ...matchedRss];
   const seenEn = new Set();
   return merged
     .filter((it) => {
@@ -435,11 +539,17 @@ async function fetchTargetedAssetNews(id, code, nameHint, lang) {
     .slice(0, 5);
 }
 
-function buildBilingualAnalysis({ unitLabelAr, unitLabelEn, timeframes, rsi14, ema20, ema50, spTodayMode }) {
+function buildBilingualAnalysis({ unitLabelAr, unitLabelEn, timeframes, rsi14, ema20, ema50, spTodayMode, pegInfo }) {
+  if (pegInfo?.is_pegged) {
+    return {
+      ar: `هذه العملة مربوطة رسمياً بالدولار الأمريكي عند ${pegInfo.peg_label}. تتحرك ضمن نطاق ضيق جداً حول سعر الربط الرسمي، لذا لا تنطبق عليها مؤشرات الزخم المتقلبة (EMA/RSI).`,
+      en: `This currency is officially pegged to the US Dollar at ${pegInfo.peg_label}. It trades tightly around its peg band, so momentum indicators (EMA/RSI) are omitted.`,
+    };
+  }
   if (spTodayMode) {
     return {
-      ar: "تُعرض الليرة السورية وفق السعر الفعلي المتداول في السوق عبر SP-Today وليس السعر المصرفي الرسمي. يمكنك استخدام الحاسبة أدناه للتحويل الفوري ومتابعة آخر الأخبار الاقتصادية المرتبطة بها.",
-      en: "The Syrian Pound (SYP) tracks live street pricing via SP-Today rather than official bank charts. Use the converter below for exact calculations and review the latest related economic headlines.",
+      ar: "تُعرض الليرة السورية وفق سعر السوق الموازي عبر SP-Today. يمكنك استخدام الحاسبة أدناه للتحويل الفوري ومتابعة الأخبار الاقتصادية المرتبطة بها.",
+      en: "The Syrian Pound (SYP) tracks live parallel-market pricing via SP-Today. Use the converter below for instant calculations and check related headlines when available.",
     };
   }
 
@@ -510,6 +620,7 @@ export async function onRequestGet(context) {
   const lang = String(url.searchParams.get("lang") || "ar").toLowerCase() === "en" ? "en" : "ar";
 
   const spec = resolveYahooSpec(id, code, category);
+  const pegInfo = getPegInfo(code);
   let activeTicker = spec.ticker;
 
   let hourlyPts = [];
@@ -536,6 +647,12 @@ export async function onRequestGet(context) {
     }
   }
 
+  // Filter corrupted Yahoo off-peg ticks (e.g. SAR=X 3.61-3.79 garbage bars) for pegged currencies
+  if (pegInfo) {
+    hourlyPts = sanitizePeggedSeries(hourlyPts, code, 24 * 3600 * 1000);
+    dailyPts = sanitizePeggedSeries(dailyPts, code, 365 * 24 * 3600 * 1000);
+  }
+
   const nowMs = Date.now();
   const cutoff1d = nowMs - 24 * 3600 * 1000;
   const cutoff1w = nowMs - 7 * 24 * 3600 * 1000;
@@ -554,16 +671,16 @@ export async function onRequestGet(context) {
   const pts1y = dailyPts;
 
   const timeframes = {
-    "1d": summarizeWindow(pts1d),
-    "1w": summarizeWindow(pts1w),
-    "1m": summarizeWindow(pts1m),
-    "1y": summarizeWindow(pts1y),
+    "1d": summarizeWindow(pegInfo ? sanitizePeggedSeries(pts1d, code, 24 * 3600 * 1000) : pts1d),
+    "1w": summarizeWindow(pegInfo ? sanitizePeggedSeries(pts1w, code, 7 * 24 * 3600 * 1000) : pts1w),
+    "1m": summarizeWindow(pegInfo ? sanitizePeggedSeries(pts1m, code, 30 * 24 * 3600 * 1000) : pts1m),
+    "1y": summarizeWindow(pegInfo ? sanitizePeggedSeries(pts1y, code, 365 * 24 * 3600 * 1000) : pts1y),
   };
 
   const dailyVals = dailyPts.map((p) => p.v);
-  const rsiRaw = computeRsi(dailyVals, 14);
-  const ema20Raw = computeEma(dailyVals, 20);
-  const ema50Raw = computeEma(dailyVals, 50);
+  const rsiRaw = pegInfo ? null : computeRsi(dailyVals, 14);
+  const ema20Raw = pegInfo ? null : computeEma(dailyVals, 20);
+  const ema50Raw = pegInfo ? null : computeEma(dailyVals, 50);
   const rsi14 = rsiRaw !== null ? Number(rsiRaw.toFixed(1)) : null;
   const ema20 = ema20Raw !== null ? roundPrice(ema20Raw) : null;
   const ema50 = ema50Raw !== null ? roundPrice(ema50Raw) : null;
@@ -577,6 +694,7 @@ export async function onRequestGet(context) {
     ema20,
     ema50,
     spTodayMode: spec.skipYahoo,
+    pegInfo,
   });
 
   const resp = new Response(
@@ -587,12 +705,13 @@ export async function onRequestGet(context) {
       unit_label_ar: spec.unitLabelAr,
       unit_label_en: spec.unitLabelEn,
       sp_today_mode: Boolean(spec.skipYahoo),
+      peg_info: pegInfo,
       timeframes,
       technicals: {
         rsi14,
         ema20,
         ema50,
-        trend: ema20 && ema50 ? (ema20 > ema50 ? "up" : "down") : "neutral",
+        trend: pegInfo ? "pegged" : ema20 && ema50 ? (ema20 > ema50 ? "up" : "down") : "neutral",
       },
       analysis,
       headlines,
