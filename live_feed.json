@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "platform": "RatePath",
+    "platform_ar": "ريت باث",
+    "schema_version": "1.0.0",
+    "generated_at": "2026-12-19T17:48:31Z",
+    "ai_mode": "deterministic_fallback",
+    "status": "healthy"
+  },
+  "fiat": {
+    "base": "USD",
+    "updated_at": "2026-12-19T17:48:30Z",
+    "source": "open.er-api.com",
+    "rates": {
+      "EUR": {
+        "units_per_usd": "0.9353",
+        "usd_per_unit": "1.0692",
+        "pair_label": "EUR/USD",
+        "display_rate": "1.0692"
+      },
+      "GBP": {
+        "units_per_usd": "0.7826",
+        "usd_per_unit": "1.2778",
+        "pair_label": "GBP/USD",
+        "display_rate": "1.2778"
+      },
+      "TRY": {
+        "units_per_usd": "51.3974",
+        "usd_per_unit": "0.0195",
+        "pair_label": "USD/TRY",
+        "display_rate": "51.3974"
+      },
+      "SAR": {
+        "units_per_usd": "3.7500",
+        "usd_per_unit": "0.2667",
+        "pair_label": "USD/SAR",
+        "display_rate": "3.7500"
+      },
+      "AED": {
+        "units_per_usd": "3.6725",
+        "usd_per_unit": "0.2723",
+        "pair_label": "USD/AED",
+        "display_rate": "3.6725"
+      },
+      "EGP": {
+        "units_per_usd": "54.1451",
+        "usd_per_unit": "0.0185",
+        "pair_label": "USD/EGP",
+        "display_rate": "54.1451"
+      },
+      "SYP": {
+        "units_per_usd": "146.0000",
+        "usd_per_unit": "0.0068",
+        "pair_label": "USD/SYP",
+        "display_rate": "146.0000"
+      }
+    }
+  },
+  "gold": {
+    "currency": "USD",
+    "troy_ounce_grams": "31.1034768",
+    "updated_at": "2026-12-19T17:48:30Z",
+    "source": "swissquote_xau_bbo",
+    "screen_vs_real_spread_pct": "0.60",
+    "prices": {
+      "XAU_OZ": "3657.85",
+      "GRAM_24K": "117.60",
+      "GRAM_21K": "102.90",
+      "GRAM_18K": "88.20"
+    }
+  },
+  "crypto": {
+    "quote_currency": "USD",
+    "updated_at": "2026-12-19T17:48:30Z",
+    "assets": {
+      "BTC": {
+        "symbol": "BTC",
+        "spot_price": "46816.20",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "0.00006628",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "0.00005300",
+          "net_spread": "0.00001328",
+          "spread_bps": "0.13",
+          "annualized_spread_pct": "1.45",
+          "arbitrage_signal": "short_okx_long_bitget"
+        }
+      },
+      "ETH": {
+        "symbol": "ETH",
+        "spot_price": "1543.17",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "0.00005746",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "0.00009800",
+          "net_spread": "-0.00004054",
+          "spread_bps": "0.41",
+          "annualized_spread_pct": "4.44",
+          "arbitrage_signal": "short_bitget_long_okx"
+        }
+      },
+      "SOL": {
+        "symbol": "SOL",
+        "spot_price": "59.48",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "0.00008438",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "0.00004400",
+          "net_spread": "0.00004038",
+          "spread_bps": "0.40",
+          "annualized_spread_pct": "4.42",
+          "arbitrage_signal": "short_okx_long_bitget"
+        }
+      }
+    }
+  },
+  "news": [
+    {
+      "id": "rp-1616b2ffe856051b",
+      "published_at": "2026-12-19T15:01:03Z",
+      "source_name": "Decrypt",
+      "source_url": "https://decrypt.co/385513/base-arbitrum-quantum-proof-crypto-wallets-2027",
+      "en": {
+        "title": "Base and Arbitrum Race to Quantum-Proof Your Crypto Wallet by 2027",
+        "summary": "Ethereum scaling networks Base and Arbitrum are pushing for quantum-resistant upgrades. Here's how the networks are approaching it.",
+        "macro_thesis": "Positive Move in Digital Currencies: Fresh buying interest reported by Decrypt is supporting Bitcoin and major digital currencies today."
+      },
+      "ar": {
+        "title": "ريت باث | تحرك إيجابي في العملات الرقمية — قراءة في تقرير المصدر المالي (Decrypt)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Decrypt) بعنوان: «Base and Arbitrum Race to Quantum-Proof Your Crypto Wallet by 2027». يأتي هذا التطور بينما يتداول الذهب قرب 3657.85 دولار للأونصة والبيتكوين قرب 46816.20 دولار اليوم.",
+        "macro_thesis": "تعكس أخبار Decrypt طلباً إيجابياً وملحوظاً على بيتكوين والعملات الرقمية الرئيسية اليوم."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bullish",
+        "ETH": "bullish",
+        "SOL": "bullish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-3014613a2c7b25e1",
+      "published_at": "2026-12-19T14:12:22Z",
+      "source_name": "Investing Commodities",
+      "source_url": "https://www.investing.com/news/commodities-news/three-injured-fire-breaks-out-at-enterprise-in-drone-attacks-on-southern-russia-authorities-say-5096341",
+      "en": {
+        "title": "Ukraine says it hit oil refinery in southern Russia while three injured in drone attacks",
+        "summary": "Ukraine says it hit oil refinery in southern Russia while three injured in drone attacks",
+        "macro_thesis": "Calm & Steady Market: Latest updates from Investing Commodities suggest calm, steady movement across currencies and gold today while markets wait for new economic data."
+      },
+      "ar": {
+        "title": "ريت باث | استقرار وهدوء في السوق — قراءة في تقرير المصدر المالي (Investing Commodities)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Investing Commodities) بعنوان: «Ukraine says it hit oil refinery in southern Russia while three injured in drone attacks». يأتي هذا التطور بينما يتداول الذهب قرب 3657.85 دولار للأونصة والبيتكوين قرب 46816.20 دولار اليوم.",
+        "macro_thesis": "تشير التطورات الاقتصادية من Investing Commodities إلى حركة هادئة ومستقرة في العملات والذهب اليوم بانتظار بيانات اقتصادية جديدة."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-e918916563e30c49",
+      "published_at": "2026-12-19T09:18:22Z",
+      "source_name": "Investing.com",
+      "source_url": "https://www.investing.com/news/economy-news/us-treasury-lifts-sanctions-on-six-companies-and-nine-tankers-5096374",
+      "en": {
+        "title": "US Treasury lifts sanctions on six companies and nine tankers",
+        "summary": "US Treasury lifts sanctions on six companies and nine tankers",
+        "macro_thesis": "Higher Demand for Gold & Safety: Cautious headlines from Investing.com are encouraging savers and markets to lean toward gold and US dollar cash for safety."
+      },
+      "ar": {
+        "title": "ريت باث | إقبال متزايد على الذهب والملاذات الآمنة — قراءة في تقرير إنفستينج (Investing.com)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من إنفستينج (Investing.com) بعنوان: «US Treasury lifts sanctions on six companies and nine tankers». يأتي هذا التطور بينما يتداول الذهب قرب 3657.85 دولار للأونصة والبيتكوين قرب 46816.20 دولار اليوم.",
+        "macro_thesis": "تدفع أجواء الحذر الواردة عبر إنفستينج (Investing.com) المتعاملين نحو زيادة الإقبال على الذهب والدولار كخيار أكثر أماناً."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "bullish",
+        "EUR": "bearish",
+        "GBP": "bearish",
+        "XAU": "bullish",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 80,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-fda47808212fde9f",
+      "published_at": "2026-12-19T05:56:06Z",
+      "source_name": "Investing Crypto",
+      "source_url": "https://www.investing.com/news/cryptocurrency-news/bitcoin-trades-above-47k-as-custody-risks-reshape-crypto-market-5096248",
+      "en": {
+        "title": "Bitcoin trades above $47k as custody risks reshape crypto market",
+        "summary": "Bitcoin trades above $47k as custody risks reshape crypto market",
+        "macro_thesis": "Positive Move in Digital Currencies: Fresh buying interest reported by Investing Crypto is supporting Bitcoin and major digital currencies today."
+      },
+      "ar": {
+        "title": "ريت باث | تحرك إيجابي في العملات الرقمية — قراءة في تقرير المصدر المالي (Investing Crypto)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Investing Crypto) بعنوان: «Bitcoin trades above $47k as custody risks reshape crypto market». يأتي هذا التطور بينما يتداول الذهب قرب 3657.85 دولار للأونصة والبيتكوين قرب 46816.20 دولار اليوم.",
+        "macro_thesis": "تعكس أخبار Investing Crypto طلباً إيجابياً وملحوظاً على بيتكوين والعملات الرقمية الرئيسية اليوم."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bullish",
+        "ETH": "bullish",
+        "SOL": "bullish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-02ca4996a1cd184b",
+      "published_at": "2026-12-18T21:09:22Z",
+      "source_name": "CoinTelegraph",
+      "source_url": "https://cointelegraph.com/news/texas-adopts-new-power-grid-fees-bitcoin-miners-ai-data-centers?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "en": {
+        "title": "Texas adopts new power grid fees for Bitcoin miners, AI data centers",
+        "summary": "The rules could drive up electricity costs for large power users, despite opposition from the Trump family-backed mining company American Bitcoin.",
+        "macro_thesis": "Positive Move in Digital Currencies: Fresh buying interest reported by CoinTelegraph is supporting Bitcoin and major digital currencies today."
+      },
+      "ar": {
+        "title": "ريت باث | تحرك إيجابي في العملات الرقمية — قراءة في تقرير المصدر المالي (CoinTelegraph)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (CoinTelegraph) بعنوان: «Texas adopts new power grid fees for Bitcoin miners, AI data centers». يأتي هذا التطور بينما يتداول الذهب قرب 3657.85 دولار للأونصة والبيتكوين قرب 46816.20 دولار اليوم.",
+        "macro_thesis": "تعكس أخبار CoinTelegraph طلباً إيجابياً وملحوظاً على بيتكوين والعملات الرقمية الرئيسية اليوم."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bullish",
+        "ETH": "bullish",
+        "SOL": "bullish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    }
+  ]
+}
