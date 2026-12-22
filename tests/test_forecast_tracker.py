@@ -13,6 +13,7 @@ import httpx
 
 from backend.agents.contracts import AgentReport, OrchestratorDecision, StrategistBrief
 from backend.agents.forecast_tracker import (
+    ELIGIBLE_FORECAST_PAIRS,
     FORECAST_ASSET_SPECS,
     ForecastLedgerStore,
     build_vip_forecast_payload,
@@ -275,6 +276,7 @@ def test_vip_only_forecast_disclaimer_shadow_separation_and_reply_on_hit(tmp_pat
                 client=client,
                 dry_run=False,
                 local_evo_path=evo_tmp,
+                eligible_pairs={("XAU", "short_term_scalp"), ("XAG", "short_term_scalp")},
             )
             # XAU & XAG are high-conviction VIP; XRP is logged silently as shadow!
             assert res["vip_published"] == 2
@@ -809,3 +811,53 @@ console.log("STRATEGIST_EXPECTANCY_OK");
     proc = subprocess.run([node_bin, "--input-type=module", "-e", js], capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
     assert "STRATEGIST_EXPECTANCY_OK" in proc.stdout
+
+
+def test_empty_eligible_pairs_forces_shadow_only_zero_vip_posts(tmp_path: Path) -> None:
+    """Default ELIGIBLE_FORECAST_PAIRS is empty -> process_swarm_forecasts sends ZERO VIP posts and logs shadow."""
+    assert ELIGIBLE_FORECAST_PAIRS == frozenset()
+
+    sent_tg: list[dict[str, Any]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if "api.telegram.org" in str(request.url):
+            sent_tg.append(json.loads(request.content.decode("utf-8")))
+            return httpx.Response(200, json={"ok": True, "result": {"message_id": 999}})
+        return httpx.Response(404, text="not mocked")
+
+    cfg = _make_settings(live_tg=True, live_redis=False)
+    ledger = ForecastLedgerStore(
+        settings=cfg,
+        local_ledger_path=tmp_path / "forecasts_shadow.tmp.json",
+        local_cooldown_path=tmp_path / "cooldowns_shadow.tmp.json",
+    )
+    reports = _sample_reports_with_extended_quant()
+    decision = _sample_decision()
+    live_feed = {
+        "gold": {"prices": {"XAU_OZ": "3600.00"}},
+        "fiat": {"rates": {"EUR": {"usd_per_unit": "1.0850"}, "GBP": {"usd_per_unit": "1.2700"}}},
+        "crypto": {"assets": {"BTC": {"spot_price": "92000.00"}, "ETH": {"spot_price": "3200.00"}, "SOL": {"spot_price": "190.00"}}},
+    }
+    catalog = {"metals": {"XAG_OZ": {"price_usd": "43.50"}}, "crypto": [{"symbol": "XRP", "price_usd": "2.4500"}]}
+
+    async def _run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            res = await process_swarm_forecasts(
+                reports,
+                decision,
+                live_feed=live_feed,
+                catalog_feed=catalog,
+                settings=cfg,
+                ledger=ledger,
+                client=client,
+                dry_run=False,
+                local_evo_path=tmp_path / "evo_shadow.tmp.json",
+            )
+            assert res["vip_published"] == 0
+            assert len(sent_tg) == 0
+            assert res["shadow_recorded"] == 3  # XAU, XAG (demoted to shadow) + XRP (shadow)
+            saved = await ledger.load_forecasts(client=client)
+            assert len(saved) == 3
+            assert all(r["mode"] == "shadow" and r["is_shadow"] is True for r in saved)
+
+    asyncio.run(_run())

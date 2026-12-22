@@ -107,6 +107,10 @@ SHADOW_COOLDOWN_SECONDS: int = 21600     # 6 hours per asset for short-term shad
 SHADOW_LONG_COOLDOWN_SECONDS: int = 172800  # 48 hours per asset for long-term shadow training
 MAX_VIP_FORECASTS_PER_CYCLE: int = 2
 MAX_ACTIVE_LEDGER_SIZE: int = 120
+
+# Strict allow-list of (ASSET_SYMBOL, HORIZON) pairs eligible to publish to VIP channels.
+# Empty by default: all directional forecasts run in shadow mode (logged & graded, zero VIP posts).
+ELIGIBLE_FORECAST_PAIRS: frozenset[tuple[str, str]] = frozenset()
 FORECAST_MATURITY_HOURS: int = 24
 FORECAST_EXPIRY_HOURS: int = 48
 LONG_TERM_DEFAULT_MATURITY_HOURS: int = 240
@@ -1579,6 +1583,7 @@ async def process_swarm_forecasts(
     client: httpx.AsyncClient | None = None,
     dry_run: bool = False,
     local_evo_path: Path = LOCAL_EVOLUTION_STATE_PATH,
+    eligible_pairs: frozenset[tuple[str, str]] | set[tuple[str, str]] | None = None,
 ) -> dict[str, Any]:
     """Run full forecast loop inside Lane-2 Swarm: evaluate active -> publish VIP -> log Shadow."""
     enforce_utf8_runtime()
@@ -1643,13 +1648,10 @@ async def process_swarm_forecasts(
     owns_client = client is None
     http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(12))
 
+    active_eligible = ELIGIBLE_FORECAST_PAIRS if eligible_pairs is None else eligible_pairs
     try:
-        # 2a. Publish High-Conviction Forecasts to VIP Channels ONLY & capture `message_id`
+        # 2a. Publish High-Conviction Forecasts to VIP Channels ONLY if (asset, horizon) is eligible
         for cand in vip_cands:
-            if vip_published_count >= MAX_VIP_FORECASTS_PER_CYCLE:
-                # Overflow high-conviction candidates still train silently in shadow mode
-                shadow_cands.append(cand)
-                continue
             sym = str(cand["asset"]).upper()
             horizon: ForecastHorizon = (
                 "long_term_invest"
@@ -1657,6 +1659,14 @@ async def process_swarm_forecasts(
                 else "short_term_scalp"
             )
             key = (sym, horizon)
+            if key not in active_eligible:
+                # Shadow-only until (asset, horizon) earns explicit eligibility
+                shadow_cands.append(cand)
+                continue
+            if vip_published_count >= MAX_VIP_FORECASTS_PER_CYCLE:
+                # Overflow high-conviction candidates still train silently in shadow mode
+                shadow_cands.append(cand)
+                continue
             if key in active_vip_keys:
                 continue
 
