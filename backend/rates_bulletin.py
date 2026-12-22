@@ -79,8 +79,8 @@ TRACKED_ASSET_SPECS: tuple[AssetDisplaySpec, ...] = (
     AssetDisplaySpec("XAG_OZ", "gold", "⚪", "Silver Ounce (XAG)", "أونصة الفضة", "$", "", "", QUANT_2DP, FX_GOLD_SYP_THRESHOLD_PCT),
     # World & Arab FX + SP-Today SYP (>= 0.50% move)
     AssetDisplaySpec("SYP", "fiat", "🟢", "SYP", "الليرة السورية", "", " SYP", " ل.س", QUANT_2DP, FX_GOLD_SYP_THRESHOLD_PCT),
-    AssetDisplaySpec("EUR", "fiat", "💶", "Euro (USD/EUR)", "اليورو", "", "", "", QUANT_4DP, FX_GOLD_SYP_THRESHOLD_PCT),
-    AssetDisplaySpec("GBP", "fiat", "💷", "British Pound (USD/GBP)", "الجنيه الإسترليني", "", "", "", QUANT_4DP, FX_GOLD_SYP_THRESHOLD_PCT),
+    AssetDisplaySpec("EUR", "fiat", "💶", "Euro (EUR/USD)", "اليورو (EUR/USD)", "", "", "", QUANT_4DP, FX_GOLD_SYP_THRESHOLD_PCT),
+    AssetDisplaySpec("GBP", "fiat", "💷", "British Pound (GBP/USD)", "الجنيه الإسترليني (GBP/USD)", "", "", "", QUANT_4DP, FX_GOLD_SYP_THRESHOLD_PCT),
     AssetDisplaySpec("TRY", "fiat", "💱", "Turkish Lira (USD/TRY)", "الليرة التركية", "", " TRY", " ل.ت", QUANT_2DP, FX_GOLD_SYP_THRESHOLD_PCT),
     AssetDisplaySpec("EGP", "fiat", "💱", "Egyptian Pound (USD/EGP)", "الجنيه المصري", "", " EGP", " ج.م", QUANT_2DP, FX_GOLD_SYP_THRESHOLD_PCT),
     AssetDisplaySpec("SAR", "fiat", "💱", "Saudi Riyal (USD/SAR)", "الريال السعودي", "", " SAR", " ر.س", QUANT_4DP, FX_GOLD_SYP_THRESHOLD_PCT),
@@ -145,12 +145,25 @@ def extract_tracked_rates(
     fiat_rates = feed_payload.get("fiat", {}).get("rates", {})
     for f_key in ("EUR", "GBP", "TRY", "EGP", "SAR", "AED"):
         entry = fiat_rates.get(f_key, {})
-        raw = entry.get("units_per_usd") if isinstance(entry, dict) else None
-        if raw is not None:
-            try:
-                rates[f_key] = parse_strict_decimal(raw, field_name=f"bulletin.{f_key}")
-            except Exception as exc:
-                log.warning("backend.rates_bulletin.extract_tracked_rates failed: %s", exc)
+        if not isinstance(entry, dict):
+            continue
+        try:
+            if f_key in ("EUR", "GBP"):
+                raw = entry.get("display_rate") or entry.get("usd_per_unit")
+                if raw is not None:
+                    rates[f_key] = parse_strict_decimal(raw, field_name=f"bulletin.{f_key}")
+                elif entry.get("units_per_usd") is not None:
+                    inv = parse_strict_decimal(entry["units_per_usd"], field_name=f"bulletin.{f_key}.inv")
+                    if inv > Decimal("0"):
+                        with localcontext() as ctx:
+                            ctx.prec = 28
+                            rates[f_key] = Decimal("1") / inv
+            else:
+                raw = entry.get("units_per_usd")
+                if raw is not None:
+                    rates[f_key] = parse_strict_decimal(raw, field_name=f"bulletin.{f_key}")
+        except Exception as exc:
+            log.warning("backend.rates_bulletin.extract_tracked_rates failed: %s", exc)
 
     # SYP: enforce strict new-SYP sanity range (50 < rate < 500) so bank numbers can NEVER leak
     syp_raw = None

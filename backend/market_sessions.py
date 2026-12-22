@@ -176,8 +176,8 @@ def build_session_brief_payload(
 
     fx_lines: list[str] = []
     fx_specs = (
-        ("EUR", "اليورو (EUR)", "Euro (USD/EUR)", QUANT_4DP, ""),
-        ("GBP", "الإسترليني (GBP)", "Pound (USD/GBP)", QUANT_4DP, ""),
+        ("EUR", "اليورو (EUR/USD)", "Euro (EUR/USD)", QUANT_4DP, ""),
+        ("GBP", "الجنيه الإسترليني (GBP/USD)", "Pound (GBP/USD)", QUANT_4DP, ""),
         ("TRY", "الليرة التركية", "Turkish Lira (TRY)", QUANT_2DP, " TRY"),
         ("EGP", "الجنيه المصري", "Egyptian Pound (EGP)", QUANT_2DP, " EGP"),
         ("SAR", "الريال السعودي", "Saudi Riyal (SAR)", QUANT_4DP, " SAR"),

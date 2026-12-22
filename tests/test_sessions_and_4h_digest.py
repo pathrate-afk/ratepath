@@ -110,3 +110,58 @@ def test_4h_exclusive_digest_slots_movers_and_noise_blocker() -> None:
         assert "القناعة" not in msg
         assert "كل 4 ساعات" not in msg
         assert "4-Hour" not in msg
+
+
+def test_eur_gbp_unit_consistency_in_sessions_and_bulletin() -> None:
+    """EUR & GBP must display USD per 1 EUR/GBP (e.g. 1.0699), never inverted units_per_usd (0.9347)."""
+    from decimal import Decimal
+    from backend.rates_bulletin import (
+        build_rates_bulletin_payload,
+        detect_significant_rate_movers,
+        extract_tracked_rates,
+    )
+
+    feed = make_valid_feed_payload()
+    feed["fiat"]["rates"]["EUR"] = {
+        "units_per_usd": "0.9347",
+        "usd_per_unit": "1.0699",
+        "pair_label": "EUR/USD",
+        "display_rate": "1.0699",
+    }
+    feed["fiat"]["rates"]["GBP"] = {
+        "units_per_usd": "0.7852",
+        "usd_per_unit": "1.2736",
+        "pair_label": "GBP/USD",
+        "display_rate": "1.2736",
+    }
+
+    # 1. Market sessions briefing (AR & EN)
+    sess_ar = build_session_brief_payload("me_open", feed, chat_id="@AR", lang="ar", is_vip=True)["text"]
+    sess_en = build_session_brief_payload("me_open", feed, chat_id="@EN", lang="en", is_vip=True)["text"]
+    assert "اليورو (EUR/USD)" in sess_ar
+    assert "1.0699" in sess_ar
+    assert "0.9347" not in sess_ar
+    assert "الجنيه الإسترليني (GBP/USD)" in sess_ar
+    assert "1.2736" in sess_ar
+    assert "0.7852" not in sess_ar
+    assert "Euro (EUR/USD)" in sess_en
+    assert "1.0699" in sess_en
+    assert "USD/EUR" not in sess_en
+    assert "Pound (GBP/USD)" in sess_en
+    assert "1.2736" in sess_en
+    assert "USD/GBP" not in sess_en
+
+    # 2. Change-only rates bulletin
+    curr = extract_tracked_rates(feed)
+    assert curr["EUR"] == Decimal("1.0699")
+    assert curr["GBP"] == Decimal("1.2736")
+    prev = dict(curr)
+    prev["EUR"] = Decimal("1.0500")
+    movers = detect_significant_rate_movers(curr, prev)
+    bul_ar = build_rates_bulletin_payload(movers, chat_id="@AR", lang="ar")["text"]
+    bul_en = build_rates_bulletin_payload(movers, chat_id="@EN", lang="en")["text"]
+    assert "اليورو (EUR/USD)" in bul_ar
+    assert "1.0699" in bul_ar
+    assert "0.9347" not in bul_ar
+    assert "Euro (EUR/USD)" in bul_en
+    assert "1.0699" in bul_en

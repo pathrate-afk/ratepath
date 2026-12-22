@@ -125,8 +125,17 @@ def resolve_price_from_feeds(
         fiat_entry = ((catalog_feed or {}).get("fiat", {}) or {}).get(sym) or (
             ((live_feed or {}).get("fiat", {}) or {}).get("rates", {}) or {}
         ).get(sym)
-        if isinstance(fiat_entry, dict) and fiat_entry.get("units_per_usd"):
-            return parse_strict_decimal(str(fiat_entry["units_per_usd"]), field_name=f"tracker.{sym}")
+        if isinstance(fiat_entry, dict):
+            if sym in ("EUR", "GBP"):
+                raw_fx = fiat_entry.get("usd_per_unit") or fiat_entry.get("display_rate")
+                if raw_fx:
+                    return parse_strict_decimal(str(raw_fx), field_name=f"tracker.{sym}")
+                if fiat_entry.get("units_per_usd"):
+                    u = parse_strict_decimal(str(fiat_entry["units_per_usd"]), field_name=f"tracker.{sym}.inv")
+                    if u > Decimal("0"):
+                        return Decimal("1") / u
+            elif fiat_entry.get("units_per_usd"):
+                return parse_strict_decimal(str(fiat_entry["units_per_usd"]), field_name=f"tracker.{sym}")
 
     # Crypto lookup
     live_c = (((live_feed or {}).get("crypto", {}) or {}).get("assets", {}) or {}).get(sym)
@@ -224,13 +233,22 @@ class BatchPriceCache:
             if not isinstance(fiat_map, dict):
                 continue
             for code, entry in fiat_map.items():
-                if not isinstance(entry, dict) or not entry.get("units_per_usd"):
+                if not isinstance(entry, dict):
                     continue
                 try:
                     sym = str(code).strip().upper()
-                    snapshot[sym] = parse_strict_decimal(
-                        str(entry["units_per_usd"]), field_name=f"batch.fiat.{sym}"
-                    )
+                    if sym in ("EUR", "GBP"):
+                        raw_fx = entry.get("usd_per_unit") or entry.get("display_rate")
+                        if raw_fx:
+                            snapshot[sym] = parse_strict_decimal(str(raw_fx), field_name=f"batch.fiat.{sym}")
+                        elif entry.get("units_per_usd"):
+                            u = parse_strict_decimal(str(entry["units_per_usd"]), field_name=f"batch.fiat.{sym}.inv")
+                            if u > Decimal("0"):
+                                snapshot[sym] = Decimal("1") / u
+                    elif entry.get("units_per_usd"):
+                        snapshot[sym] = parse_strict_decimal(
+                            str(entry["units_per_usd"]), field_name=f"batch.fiat.{sym}"
+                        )
                 except Exception:
                     continue
 

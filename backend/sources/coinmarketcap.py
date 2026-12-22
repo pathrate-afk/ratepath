@@ -701,8 +701,12 @@ def build_catalog_feed_payload(
             "symbol": symbol,
             "units_per_usd": format_decimal(units, QUANT_4DP),
             "usd_per_unit": format_decimal(usd_per_unit, inv_quant),
-            "pair_label": "USD/USD" if code == "USD" else f"USD/{code}",
-            "display_rate": "1.0000" if code == "USD" else format_decimal(units, QUANT_4DP),
+            "pair_label": "USD/USD" if code == "USD" else (f"{code}/USD" if code in ("EUR", "GBP") else f"USD/{code}"),
+            "display_rate": (
+                "1.0000"
+                if code == "USD"
+                else (format_decimal(usd_per_unit, inv_quant) if code in ("EUR", "GBP") else format_decimal(units, QUANT_4DP))
+            ),
         }
         if code == "SYP" and syp_sp_today:
             entry["source"] = "sp-today"
