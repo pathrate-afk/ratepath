@@ -167,7 +167,8 @@ async function sendTelegramMessage(chatId, text, botToken, fetchImpl = fetch, re
   }
 }
 
-export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch) {
+/** `isClaim`: a paid web order is being linked to its buyer's Telegram, so deliver it without re-extending it. */
+export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, { isClaim = false } = {}) {
   const orderId = String(ipnPayload?.order_id || "").trim();
   const paymentStatus = String(ipnPayload?.payment_status || "").trim().toLowerCase();
   const paymentId = ipnPayload?.payment_id != null ? String(ipnPayload.payment_id) : null;
@@ -211,6 +212,7 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch) 
 
   // Idempotency guard: if already fulfilled for this order, skip duplicate fulfillment
   if (
+    !isClaim &&
     existingRow &&
     COMPLETED_STATUSES.has(String(existingRow.payment_status || "")) &&
     (existingRow.invite_link_issued || existingRow.expires_at)
@@ -245,7 +247,11 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch) 
 
   const durationDays = parsedMeta.durationDays || SUBSCRIPTION_DAYS;
   if (isPaid) {
-    expiresAt = new Date(Date.now() + durationDays * 86400 * 1000).toISOString();
+    if (!isClaim || !expiresAt) {
+      // Early renewals keep the days the customer already paid for
+      const baseMs = Math.max(Date.now(), Date.parse(cachedRedisProfile?.expires_at || "") || 0);
+      expiresAt = new Date(baseMs + durationDays * 86400 * 1000).toISOString();
+    }
     const targetVipChannel =
       (lang === "en" ? env?.TELEGRAM_VIP_CHANNEL_EN : env?.TELEGRAM_VIP_CHANNEL_AR) ||
       env?.VIP_CHANNEL_ID ||
@@ -260,7 +266,8 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch) 
     const patchBody = {
       payment_status: paymentStatus || "waiting",
       payment_id: paymentId || existingRow?.payment_id || null,
-      telegram_user_id: tgUserId,
+      // Omitted when unknown so a claim made meanwhile is not erased
+      ...(tgUserId ? { telegram_user_id: tgUserId } : {}),
       invite_link_issued: inviteLink,
       expires_at: expiresAt,
     };
@@ -501,7 +508,7 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch) 
     }
 
     const adminId = String(env?.ADMIN_TELEGRAM_ID || env?.ADMIN_CHAT_ID || "").trim();
-    if (adminId && adminId.toLowerCase() !== "placeholder") {
+    if (!isClaim && adminId && adminId.toLowerCase() !== "placeholder") {
       const adminMsg =
         `💰 <b>New RatePath USDT Payment Confirmed!</b>\n` +
         `• Plan: <code>${resolvedTier}</code>\n` +

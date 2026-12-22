@@ -34,13 +34,21 @@ from backend.config import (
     sanitize_syria_flag_emoji,
 )
 from backend.math_engine import loads_decimal_json, parse_strict_decimal
-from backend.telegram_bot import _esc, _send_telegram_payload, normalize_preserve_newlines
+from backend.telegram_bot import (
+    _esc,
+    _send_telegram_payload,
+    claim_public_daily_slot,
+    normalize_preserve_newlines,
+)
 import logging
 
 log = logging.getLogger(__name__)
 
 LOCAL_DIGEST4H_STATE_PATH: Path = WORKSPACE_ROOT / "backend" / "digest_4h_state.tmp.json"
 DEFILLAMA_STABLECOINS_URL: str = "https://stablecoins.llama.fi/stablecoins?includePrices=true"
+# Public channels receive only the 2 daily digest slots corresponding to ~08:00 and ~16:00 UTC+3
+# (04:00-04:55 UTC = 07:00-07:55 UTC+3 and 12:00-12:55 UTC = 15:00-15:55 UTC+3; also accept 05/13 UTC).
+PUBLIC_DIGEST_UTC_HOURS: frozenset[int] = frozenset({4, 5, 12, 13})
 
 _HSPACE_RE = re.compile(r"[ \t]+")
 _HTML_TAG_RE = re.compile(r"<[^>]+>")
@@ -467,6 +475,7 @@ async def maybe_broadcast_4h_digest(
     now_utc: datetime | None = None,
     use_llm: bool = True,
     local_state_path: Path = LOCAL_DIGEST4H_STATE_PATH,
+    public_cap_state_path: Path | None = None,
 ) -> dict[str, Any]:
     """Run every 4 hours: collect whale/USDT/crypto/corporate wires and dispatch Public + VIP digests."""
     enforce_utf8_runtime()
@@ -504,10 +513,23 @@ async def maybe_broadcast_4h_digest(
             ("public_ar", "ar", False),
             ("vip_ar", "ar", True),
         )
+        cap_path = public_cap_state_path or local_state_path.with_name("public_daily_cap.tmp.json")
         for key, lang_code, is_vip_ch in dispatch_specs:
             chat_id = targets.get(key)
             if not chat_id:
                 continue
+            if not is_vip_ch:
+                if dt.hour not in PUBLIC_DIGEST_UTC_HOURS:
+                    continue
+                allowed, _cnt = await claim_public_daily_slot(
+                    key,
+                    cfg,
+                    now_utc=dt,
+                    client=http_client,
+                    local_state_path=cap_path,
+                )
+                if not allowed:
+                    continue
             payload = build_4h_digest_payload(
                 synthesis,
                 chat_id=chat_id,

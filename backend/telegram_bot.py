@@ -44,6 +44,9 @@ log = logging.getLogger(__name__)
 # Strictly disabled until real verified affiliate accounts are configured
 AFFILIATES_ENABLED: bool = False
 
+# 3 automated posts + the daily quote card (scripts/auto_publish.py) = 4 public posts/day
+PUBLIC_DAILY_POST_CAP: int = 3
+
 DEDUP_TTL_SECONDS_STR: str = "172800"  # 48 hours
 MAX_LOCAL_DEDUP_ENTRIES: int = 1000
 HIGH_YIELD_CARRY_THRESHOLD_PCT: Decimal = Decimal("2.00")
@@ -233,6 +236,43 @@ class NewsDeduplicator:
         local_map[redis_key] = now_iso
         self._write_local_map(local_map)
         return True
+
+
+async def claim_public_daily_slot(
+    channel_key: str,
+    settings: Settings,
+    *,
+    now_utc: datetime | None = None,
+    client: httpx.AsyncClient,
+    local_state_path: Path,
+) -> tuple[bool, int]:
+    """Count one public post for `channel_key` today (UTC). Returns (allowed, count_today)."""
+    day = (now_utc or datetime.now(timezone.utc)).strftime("%Y%m%d")
+    redis_key = f"ratepath:public_cap:{channel_key}:{day}"
+
+    if settings.has_live_upstash:
+        try:
+            resp = await client.post(
+                settings.upstash_redis_rest_url.rstrip("/") + "/pipeline",
+                headers={"Authorization": f"Bearer {settings.upstash_redis_rest_token}"},
+                json=[["INCR", redis_key], ["EXPIRE", redis_key, "172800"]],
+            )
+            resp.raise_for_status()
+            count = int(json.loads(resp.text)[0]["result"])
+            return count <= PUBLIC_DAILY_POST_CAP, count
+        except Exception as exc:
+            log.warning("backend.telegram_bot.claim_public_daily_slot failed: %s", exc)
+
+    state: dict[str, Any] = {}
+    try:
+        state = json.loads(local_state_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        pass
+    count = int(state.get(redis_key, 0)) + 1
+    today_only = {k: v for k, v in state.items() if k.endswith(day)}
+    today_only[redis_key] = count
+    local_state_path.write_text(json.dumps(today_only, ensure_ascii=False), encoding="utf-8")
+    return count <= PUBLIC_DAILY_POST_CAP, count
 
 
 # ---------------------------------------------------------------------------

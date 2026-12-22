@@ -101,13 +101,11 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     expect(await page.locator('#converter-asset-select option[value="USD"]').count()).toBe(1);
     await expect(page.locator("#workspace-empty-state")).toBeHidden();
 
-    // Zero clutter, ads, affiliates, or institutional boilerplate visible
+    // Zero clutter, display ads, or institutional boilerplate visible
     const bodyText = await page.locator("body").innerText();
     for (const banned of [
       "Your workspace is empty",
       "A-ADS",
-      "Exness",
-      "Bybit",
       "Short BITGET",
       "Funding Spreads",
       "BigInt Exact",

@@ -43,6 +43,7 @@ import {
 import {
   PARTNER_GEO_RULES,
   detectVisitorCountry,
+  renderAffiliateCardsHtml,
   selectGeoCompliantPartners,
   selectNativeAffiliateCards,
 } from "./affiliates.js";
@@ -1034,47 +1035,17 @@ function renderNativeAffiliateSlot() {
   if (!slot) return;
 
   const affEnabled = Boolean(AFFILIATES_ENABLED && MONETIZATION_CONFIG?.AFFILIATES_ENABLED !== false);
-  const partners = selectNativeAffiliateCards({
+  const opts = {
     countryCode: state.visitorCountry,
     affiliatesConfig: MONETIZATION_CONFIG?.affiliates || {},
     affiliatesEnabled: affEnabled,
-    slot: "remittance",
     maxCount: 2,
-  });
+  };
+  const remittance = selectNativeAffiliateCards({ ...opts, slot: "remittance" });
+  const partners = remittance.length > 0 ? remittance : selectGeoCompliantPartners({ ...opts, category: "gold" });
 
-  if (partners.length === 0) {
-    slot.innerHTML = "";
-    slot.classList.add("hidden");
-    return;
-  }
-
-  const isAr = state.lang === "ar";
-  const label = isAr ? "إعلان" : "Sponsored";
-  const cardsHtml = partners
-    .map((partner) => {
-      const rule = PARTNER_GEO_RULES[partner.id] || partner;
-      const badge = isAr ? rule.badgeAr : rule.badgeEn;
-      const cta = isAr ? rule.ctaAr : rule.ctaEn;
-      return `
-        <a href="${safeHref(partner.url)}" rel="sponsored noopener" target="_blank"
-          class="flex items-center justify-between gap-3 p-3 rounded-xl rp-subtle hover:opacity-90 transition-opacity">
-          <div class="min-w-0">
-            <span class="block text-xs font-extrabold rp-text-primary truncate">${escapeHtml(rule.name)}</span>
-            <span class="block text-[11px] rp-text-secondary truncate">${escapeHtml(badge)}</span>
-          </div>
-          <span class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0">${escapeHtml(cta)} ↗</span>
-        </a>
-      `;
-    })
-    .join("");
-
-  slot.innerHTML = `
-    <div class="flex items-center justify-between gap-2">
-      <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full rp-subtle rp-text-secondary">${escapeHtml(label)}</span>
-    </div>
-    <div class="space-y-2">${cardsHtml}</div>
-  `;
-  slot.classList.remove("hidden");
+  slot.innerHTML = partners.length > 0 ? renderAffiliateCardsHtml(partners, state.lang === "ar") : "";
+  slot.classList.toggle("hidden", partners.length === 0);
 }
 
 function renderContextualAffiliateCta() {

@@ -12,6 +12,12 @@
  *   bidirectional converter, and quick table.
  */
 
+import { AFFILIATES_ENABLED, MONETIZATION_CONFIG } from "../monetization.config.js";
+import {
+  detectVisitorCountry,
+  renderAffiliateCardsHtml,
+  selectGeoCompliantPartners,
+} from "./affiliates.js";
 import { FALLBACK_FEED_SNAPSHOT, FALLBACK_CATALOG_SNAPSHOT } from "./fallback-snapshot.js";
 import { getSyriaRevolutionFlagSvg } from "./syria-flag.js";
 import {
@@ -47,6 +53,7 @@ const state = {
   metalKarat: "GRAM_21K",
   feed: FALLBACK_FEED_SNAPSHOT,
   catalog: FALLBACK_CATALOG_SNAPSHOT,
+  country: null, // null until /api/geo answers: never show a partner before we know it is allowed
 };
 
 let settingsCtrl = null;
@@ -371,6 +378,22 @@ function renderAll() {
   updateFreshnessLabel();
 }
 
+function renderAffiliateSlot() {
+  const slot = document.getElementById("native-affiliate-slot");
+  if (!slot || !state.country) return;
+  const category =
+    state.mode !== "pair" ? "gold" : ["USDT", "BTC", "ETH"].includes(state.base) ? "crypto" : "fiat";
+  const partners = selectGeoCompliantPartners({
+    countryCode: state.country,
+    category,
+    affiliatesConfig: MONETIZATION_CONFIG.affiliates,
+    affiliatesEnabled: AFFILIATES_ENABLED,
+    maxCount: 2,
+  });
+  slot.innerHTML = partners.length > 0 ? renderAffiliateCardsHtml(partners, state.lang === "ar") : "";
+  slot.classList.toggle("hidden", partners.length === 0);
+}
+
 function applyLanguage(lang, { syncUrl = false } = {}) {
   state.lang = lang === "en" ? "en" : "ar";
   const isAr = state.lang === "ar";
@@ -406,6 +429,7 @@ function applyLanguage(lang, { syncUrl = false } = {}) {
 
   settingsCtrl?.refreshLabels();
   renderAll();
+  renderAffiliateSlot();
 }
 
 async function fetchJsonWithTimeout(url, timeoutMs = 5500) {
@@ -477,6 +501,10 @@ function mountSyriaFlagBadges() {
 
 function initSeoPairPage() {
   enableAsyncGoogleFonts();
+  detectVisitorCountry().then((cc) => {
+    state.country = cc;
+    renderAffiliateSlot();
+  });
   const body = document.body;
   state.slug = body.getAttribute("data-seo-slug") || "";
   state.base = (body.getAttribute("data-base") || "USD").toUpperCase();

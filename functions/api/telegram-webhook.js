@@ -20,6 +20,7 @@
  */
 
 import { createVipCheckoutSession } from "./create-vip-checkout.js";
+import { processNowPaymentsIpn } from "./nowpayments-webhook.js";
 import { handleAdminQuantCommand } from "../../shared/quant_skills.js";
 
 const LIVE_FEED_DEFAULT =
@@ -1016,7 +1017,7 @@ const ESCALATION_KEYWORDS_RE =
   /(paid|didn'?t activate|did not activate|not activated|payment issue|payment problem|txid|transaction hash|order\s*id|refund|talk to human|human support|real person|speak to admin|دفعت|تم الدفع|لم يتفعل|ما تفعل|مشكلة دفع|مشكله دفع|مشكلة في الدفع|تحويل للإدارة|موظف|بشري|رقم الطلب|معرف العملية|استرداد)/i;
 
 const TXID_OR_ORDER_RE =
-  /(\b(?:RPVIP|RPBOT)-[A-Z0-9-]{6,}\b|\b\d{5,20}_(?:vip10|pro19)_\d{8,}\b|\b0x[a-fA-F0-9]{32,64}\b|\b[a-fA-F0-9]{48,64}\b)/;
+  /(\b(?:RPVIP2M|RPVIP|RPBOT)-[A-Z0-9-]{6,}\b|\b\d{5,20}_(?:vip10|vip2m|pro19)_\d{8,}\b|\b0x[a-fA-F0-9]{32,64}\b|\b[a-fA-F0-9]{48,64}\b)/;
 
 export function detectSupportEscalationTrigger(text) {
   const s = String(text || "").trim();
@@ -2646,6 +2647,63 @@ async function handleCallbackQuery(cbq, env, fetchImpl = fetch) {
 }
 
 // ---------------------------------------------------------------------------
+// Web Checkout Claim (`/start claim_<ORDER_ID>`): links a website purchase to the buyer's Telegram
+// ---------------------------------------------------------------------------
+
+async function claimWebOrder(orderId, userId, env, fetchImpl) {
+  const supa = getSupaConfig(env);
+  if (!supa) return "unavailable";
+  const uid = String(userId);
+  const rowUrl = `${supa.restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}`;
+  try {
+    // `is.null` makes the first claimer win; a second Telegram account can never take the order
+    const patched = await fetchImpl(
+      `${rowUrl}&telegram_user_id=is.null`,
+      withTimeout({
+        method: "PATCH",
+        headers: { ...supa.headers, Prefer: "return=minimal" },
+        body: JSON.stringify({ telegram_user_id: uid }),
+      }, 4000)
+    );
+    if (!patched.ok) return "unavailable";
+    const resp = await fetchImpl(`${rowUrl}&select=*&limit=1`, withTimeout({ headers: supa.headers }, 4000));
+    if (!resp.ok) return "unavailable";
+    const row = (await resp.json())?.[0];
+    if (!row || String(row.telegram_user_id) !== uid) return "invalid";
+    if (!["finished", "confirmed"].includes(row.payment_status)) return "pending";
+
+    const profile = await loadBotUserProfile(uid, env, fetchImpl);
+    if (profile.plan_tier !== "free" && Date.parse(profile.expires_at || "") >= Date.parse(row.expires_at || "")) {
+      return "already_active";
+    }
+    await processNowPaymentsIpn(
+      {
+        order_id: orderId,
+        payment_status: row.payment_status,
+        payment_id: row.payment_id,
+        price_amount: row.amount_usd,
+      },
+      env,
+      fetchImpl,
+      { isClaim: true }
+    );
+    return "activated";
+  } catch {
+    return "unavailable";
+  }
+}
+
+const CLAIM_REPLIES = Object.freeze({
+  pending: {
+    ar: "⏳ تم ربط طلبك بحسابك. سيصلك التفعيل هنا تلقائياً فور تأكيد الشبكة. إذا تأخر أكثر من 10 دقائق، افتح رابط العودة مرة ثانية أو أرسل /support.",
+    en: "⏳ Your order is linked to this account. Activation arrives here once the network confirms. If it takes over 10 minutes, open the return link again or send /support.",
+  },
+  already_active: { ar: "✅ اشتراكك فعّال بالفعل. أرسل /watchlist لإدارة أصولك.", en: "✅ Your subscription is already active. Send /watchlist to manage your assets." },
+  invalid: { ar: "⚠️ رقم الطلب غير موجود أو مرتبط بحساب آخر. أرسل /support مع رقم الطلب.", en: "⚠️ This order was not found or belongs to another account. Send /support with your order ID." },
+  unavailable: { ar: "⚠️ تعذر التحقق من الطلب الآن. افتح رابط العودة مرة ثانية بعد دقيقة، أو أرسل /support.", en: "⚠️ We could not check your order right now. Open the return link again in a minute, or send /support." },
+});
+
+// ---------------------------------------------------------------------------
 // Core Update Processor (Messages + Callback Queries)
 // ---------------------------------------------------------------------------
 
@@ -2703,6 +2761,17 @@ export async function processTelegramUpdate(update, env, fetchImpl = fetch) {
       : "⚠️ This pairing link is invalid or already used. Open the Personal Bot modal on https://ratepathlive.com to generate a fresh link.";
     await sendTelegramReply(chatId, replyText, env, fetchImpl);
     return { handled: true, mode: "personal_bot_linked", linked: pairRes.linked };
+  }
+
+  // 1b. Website purchase made without a Telegram ID (`/start claim_<ORDER_ID>`)
+  const claimMatch = rawText.match(/^\/start(?:@\w+)?\s+claim_(RP(?:VIP2M|VIP|BOT)-[A-Z0-9]+-[A-F0-9]{12})$/);
+  if (claimMatch) {
+    const status = await claimWebOrder(claimMatch[1], userId, env, fetchImpl);
+    // "activated" already sent the full activation message with the VIP invite
+    if (status !== "activated") {
+      await sendTelegramReply(chatId, CLAIM_REPLIES[status][defaultLang === "en" ? "en" : "ar"], env, fetchImpl);
+    }
+    return { handled: true, mode: "web_order_claim", status };
   }
 
   // 2. Deep-link direct upgrade (`/start vip_ar`, `/start vip_en`, `/upgrade`, `/vip`)

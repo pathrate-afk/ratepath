@@ -17,6 +17,9 @@ const EU_EEA_COUNTRIES = new Set([
 
 const SANCTIONED_RESTRICTED = new Set(["SY", "IR", "KP", "CU"]);
 
+// Offshore exchanges without an EU MiCA licence or a Turkish SPK licence must not be promoted there.
+const UNLICENSED_IN = new Set([...EU_EEA_COUNTRIES, "TR"]);
+
 /**
  * Jurisdiction compliance rules for every financial affiliate partner.
  * - `blocked`: ISO-2 countries where the partner is restricted/unavailable -> NEVER shown.
@@ -30,7 +33,7 @@ export const PARTNER_GEO_RULES = Object.freeze({
     name: "Bybit",
     categories: ["crypto", "gold", "fiat", "bots"],
     payout: "USDT",
-    blocked: new Set(["US", "GB", "CA", "FR", "NL", "BE", "SG", "HK", "CN", ...SANCTIONED_RESTRICTED]),
+    blocked: new Set(["US", "GB", "CA", "SG", "HK", "CN", ...UNLICENSED_IN, ...SANCTIONED_RESTRICTED]),
     priority: 100,
     badgeEn: "Crypto & Gold Perps",
     badgeAr: "تداول كريبتو وذهب",
@@ -62,7 +65,7 @@ export const PARTNER_GEO_RULES = Object.freeze({
     name: "MEXC",
     categories: ["crypto", "bots"],
     payout: "USDT",
-    blocked: new Set(["US", "CA", "GB", "SG", "CN", ...SANCTIONED_RESTRICTED]),
+    blocked: new Set(["US", "CA", "GB", "SG", "CN", ...UNLICENSED_IN, ...SANCTIONED_RESTRICTED]),
     priority: 80,
     badgeEn: "0% Maker Spot & Altcoins",
     badgeAr: "عمولة منخفضة وآلاف العملات",
@@ -78,7 +81,7 @@ export const PARTNER_GEO_RULES = Object.freeze({
     name: "Bitget",
     categories: ["crypto", "gold", "bots"],
     payout: "USDT",
-    blocked: new Set(["US", "CA", "GB", "SG", "HK", ...SANCTIONED_RESTRICTED]),
+    blocked: new Set(["US", "CA", "GB", "SG", "HK", ...UNLICENSED_IN, ...SANCTIONED_RESTRICTED]),
     priority: 90,
     badgeEn: "Copy Trading & Spot",
     badgeAr: "تداول ونسخ صفقات",
@@ -267,7 +270,9 @@ export function selectGeoCompliantPartners({
 } = {}) {
   if (!affiliatesEnabled) return [];
 
-  const cc = String(countryCode || "GLOBAL").trim().toUpperCase();
+  const rawCc = String(countryCode || "").trim().toUpperCase();
+  // Unknown country (geo lookup pending, failed, or "XX"): apply the strictest list
+  const cc = /^[A-Z]{2}$/.test(rawCc) && rawCc !== "XX" ? rawCc : "SY";
   const cat =
     category === "fiat" || category === "gold" || category === "bots" ? category : "crypto";
 
@@ -344,6 +349,32 @@ export function selectNativeAffiliateCards({
     return partners.filter((p) => EXCHANGE_PARTNER_IDS.includes(p.id)).slice(0, maxCount);
   }
   return [];
+}
+
+/** Inner HTML of the labelled partner card, shared by the homepage and the SEO pages. */
+export function renderAffiliateCardsHtml(partners, isAr) {
+  const cards = partners
+    .map((p) => {
+      const href = p.url.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      return `
+        <a href="${href}" rel="sponsored noopener" target="_blank"
+          class="flex items-center justify-between gap-3 p-3 rounded-xl rp-subtle hover:opacity-90 transition-opacity">
+          <div class="min-w-0">
+            <span class="block text-xs font-extrabold rp-text-primary truncate">${p.name}</span>
+            <span class="block text-[11px] rp-text-secondary truncate">${isAr ? p.badgeAr : p.badgeEn}</span>
+          </div>
+          <span class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0">${isAr ? p.ctaAr : p.ctaEn} ↗</span>
+        </a>`;
+    })
+    .join("");
+  const label = isAr ? "إعلان" : "Sponsored";
+  const risk = isAr
+    ? "قد نحصل على عمولة. التداول ينطوي على خطر خسارة رأس المال."
+    : "We may earn a commission. Trading carries a risk of losing your capital.";
+  return `
+    <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full rp-subtle rp-text-secondary">${label}</span>
+    <div class="space-y-2">${cards}</div>
+    <p class="text-[11px] rp-text-secondary">${risk}</p>`;
 }
 
 /**

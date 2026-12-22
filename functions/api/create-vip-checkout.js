@@ -143,6 +143,7 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
     .trim()
     .replace(/\/+$/, "");
   const orderId = generateOrderId(planSpec.orderPrefix, telegramUserId, billingPlanKey);
+  const botUsername = String(env?.BOT_USERNAME || "RatePathTerminalBot").trim().replace(/^@/, "");
 
   // For Multi-Coin (300+ crypto) or Card/Fiat via NOWPayments hosted invoice, omit `pay_currency` so the visitor chooses on checkout.
   // Use floating rate (`is_fixed_rate: false`) + `is_fee_paid_by_user: false` to avoid NOWPayments' cross-chain fixed-rate lock spread (~$4.60 on $10).
@@ -152,7 +153,10 @@ export async function createVipCheckoutSession(body, env, fetchImpl = fetch) {
     order_id: orderId,
     order_description: lang === "ar" ? planSpec.descAr : planSpec.descEn,
     ipn_callback_url: `${siteBase}/api/nowpayments-webhook`,
-    success_url: `${siteBase}/?lang=${lang}&vip_checkout=success&method=${paymentMethod}&plan=${encodeURIComponent(planTier)}&order=${encodeURIComponent(orderId)}`,
+    // Without a Telegram ID we cannot deliver anything, so the buyer returns to the bot, which claims the order.
+    success_url: telegramUserId
+      ? `${siteBase}/?lang=${lang}&vip_checkout=success&method=${paymentMethod}&plan=${encodeURIComponent(planTier)}&order=${encodeURIComponent(orderId)}`
+      : `https://t.me/${botUsername}?start=claim_${orderId}`,
     cancel_url: `${siteBase}/?lang=${lang}&vip_checkout=cancelled`,
     is_fixed_rate: false,
     is_fee_paid_by_user: false,

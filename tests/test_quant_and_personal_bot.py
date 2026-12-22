@@ -184,7 +184,7 @@ def test_geo_compliant_trading_bots_affiliates() -> None:
         console.log(JSON.stringify({ affiliatesFlag: AFFILIATES_ENABLED, aeBots, usBots, syBots }));
         """
     )
-    assert res["affiliatesFlag"] is False
+    assert res["affiliatesFlag"] is True
     assert "bybit" in res["aeBots"]
     assert "bitget" in res["aeBots"]
     assert "tradingview" in res["aeBots"]

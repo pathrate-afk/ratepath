@@ -28,12 +28,18 @@ import httpx
 from backend.config import WORKSPACE_ROOT, Settings, enforce_utf8_runtime, sanitize_syria_flag_emoji
 from backend.math_engine import QUANT_2DP, QUANT_4DP, format_decimal
 from backend.rates_bulletin import extract_tracked_rates
-from backend.telegram_bot import _esc, _send_telegram_payload, normalize_preserve_newlines
+from backend.telegram_bot import (
+    _esc,
+    _send_telegram_payload,
+    claim_public_daily_slot,
+    normalize_preserve_newlines,
+)
 
 LOCAL_SESSION_STATE_PATH: Path = WORKSPACE_ROOT / "backend" / "market_sessions_state.tmp.json"
 SESSION_TRIGGER_WINDOW_MINUTES: int = 25
 
 SessionId = Literal["me_open", "me_close_us_preopen", "us_open", "us_close"]
+PUBLIC_ALLOWED_SESSIONS: frozenset[SessionId] = frozenset({"us_close"})
 
 
 @dataclass(frozen=True)
@@ -305,6 +311,7 @@ async def maybe_broadcast_market_session(
     client: httpx.AsyncClient | None = None,
     now_utc: datetime | None = None,
     local_state_path: Path = LOCAL_SESSION_STATE_PATH,
+    public_cap_state_path: Path | None = None,
 ) -> dict[str, Any]:
     """Check if Middle East or US open/close bell is due and broadcast once across all 4 channels."""
     enforce_utf8_runtime()
@@ -330,6 +337,7 @@ async def maybe_broadcast_market_session(
         ("vip_ar", "ar", True),
     )
 
+    cap_path = public_cap_state_path or local_state_path.with_name("public_daily_cap.tmp.json")
     owns_client = client is None
     http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(12))
     sent = 0
@@ -338,6 +346,18 @@ async def maybe_broadcast_market_session(
             chat_id = targets.get(key)
             if not chat_id:
                 continue
+            if not is_vip_ch:
+                if due_session not in PUBLIC_ALLOWED_SESSIONS:
+                    continue
+                allowed, _cnt = await claim_public_daily_slot(
+                    key,
+                    cfg,
+                    now_utc=dt,
+                    client=http_client,
+                    local_state_path=cap_path,
+                )
+                if not allowed:
+                    continue
             payload = build_session_brief_payload(
                 due_session,
                 feed_payload,

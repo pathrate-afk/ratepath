@@ -1050,6 +1050,9 @@ def _render_seo_page_html(
   <main class="rp-seo-wrap px-3 sm:px-5 py-6 sm:py-8">
 {body_main_html}
 
+    <!-- Geo-Filtered Partner Slot (hidden until a permitted partner exists) -->
+    <section id="native-affiliate-slot" aria-label="Sponsored partner links" class="hidden mt-6 rp-card p-4 space-y-2.5"></section>
+
     <!-- FAQ Section (Matching JSON-LD FAQPage) -->
     <section class="mt-8 space-y-3">
       <h2 class="text-lg sm:text-xl font-bold rp-text-primary" data-ar="الأسئلة الشائعة" data-en="Frequently Asked Questions">الأسئلة الشائعة</h2>

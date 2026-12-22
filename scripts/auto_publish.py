@@ -1,6 +1,6 @@
 """Hands-Off Multi-Channel Market Pulse Auto-Publisher for RatePath (ريت باث).
 
-Scheduled 3x daily (07:00, 14:00, 20:00 UTC) via `.github/workflows/auto-publish.yml`:
+Scheduled once daily (04:17 UTC = 07:17 Damascus) via `.github/workflows/auto-publish.yml`:
 1. Pulls the latest live market snapshot (Gold XAU/24K/21K, BTC, USD/TRY, USD/SYP,
    USD/EGP, and the Top 24h Crypto Mover from live-data / local feeds).
 2. Renders a crisp 1200x630 RatePath Quote Card PNG using Pillow with
@@ -72,6 +72,7 @@ class MarketPulseSnapshot:
     xau_oz: str
     gold_24k: str
     gold_21k: str
+    gold_21k_syp: str
     btc_usd: str
     btc_change_24h: str
     usd_try: str
@@ -186,10 +187,14 @@ def extract_market_pulse_snapshot(
         or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     )
 
+    g21_usd = _dec(gold_prices.get("GRAM_21K"))
+    syp_rate = _dec((fiat_rates.get("SYP") or {}).get("units_per_usd"))
+
     return MarketPulseSnapshot(
         xau_oz=_fmt_price(gold_prices.get("XAU_OZ") or "3653.50"),
         gold_24k=_fmt_price(gold_prices.get("GRAM_24K") or "117.46"),
         gold_21k=_fmt_price(gold_prices.get("GRAM_21K") or "102.78"),
+        gold_21k_syp=_fmt_price(g21_usd * syp_rate, 0) if g21_usd and syp_rate else "—",
         btc_usd=_fmt_price((crypto_assets.get("BTC") or {}).get("spot_price") or "59749.90"),
         btc_change_24h=btc_chg,
         usd_try=_fmt_price((fiat_rates.get("TRY") or {}).get("units_per_usd") or "50.70"),
@@ -303,7 +308,7 @@ def render_market_pulse_png(snapshot: MarketPulseSnapshot, output_path: Path) ->
         ("BITCOIN (BTC/USD)", f"${snapshot.btc_usd}", f"24H: {'▲ ' if btc_up else '▼ '}{snapshot.btc_change_24h}", (52, 211, 153, 255) if btc_up else (251, 113, 133, 255), False),
         (f"TOP 24H MOVER ({snapshot.top_mover_symbol})", f"${snapshot.top_mover_price}", f"{'▲ ' if mover_up else '▼ '}{snapshot.top_mover_change_24h} (24H)", (52, 211, 153, 255) if mover_up else (251, 113, 133, 255), False),
         ("USD / TRY (TURKISH LIRA)", f"{snapshot.usd_try} TRY", "1 USD Live Exchange Rate", (148, 163, 184, 255), False),
-        ("USD / SYP (SYRIAN POUND)", f"{snapshot.usd_syp} SYP", "1 USD Live Market Rate", (110, 231, 183, 255), True),
+        ("USD / SYP (SYRIAN POUND)", f"{snapshot.usd_syp} SYP", f"21K GOLD: {snapshot.gold_21k_syp} SYP/g", (110, 231, 183, 255), True),
         ("USD / EGP (EGYPTIAN POUND)", f"{snapshot.usd_egp} EGP", "1 USD Live Exchange Rate", (148, 163, 184, 255), False),
     ]
 
@@ -349,7 +354,7 @@ def _deterministic_captions(snapshot: MarketPulseSnapshot) -> AutoPublishCaption
     mover_arrow = "▲" if not snapshot.top_mover_change_24h.startswith("-") else "🔻"
     btc_arrow = "▲" if not snapshot.btc_change_24h.startswith("-") else "🔻"
     ar_lines = [
-        f"⚡ الذهب الفوري يسجل ${snapshot.xau_oz}/أونصة (عيار 21: ${snapshot.gold_21k}) والبيتكوين عند ${snapshot.btc_usd} ({btc_arrow} {snapshot.btc_change_24h}).",
+        f"⚡ الذهب الفوري يسجل ${snapshot.xau_oz}/أونصة (غرام عيار 21: ${snapshot.gold_21k} = {snapshot.gold_21k_syp} 🟢 ل.س) والبيتكوين عند ${snapshot.btc_usd} ({btc_arrow} {snapshot.btc_change_24h}).",
         f"💱 الصرف المباشر: الدولار عند {snapshot.usd_try} TRY • {snapshot.usd_syp} 🟢 ل.س • {snapshot.usd_egp} EGP.",
         f"📊 أبرز حركة خلال 24 ساعة: {snapshot.top_mover_symbol} عند ${snapshot.top_mover_price} ({mover_arrow} {snapshot.top_mover_change_24h}) — بيانات لحظية فقط.",
     ]
@@ -393,6 +398,7 @@ async def generate_bilingual_captions(
             "gold_xau_oz_usd": snapshot.xau_oz,
             "gold_24k_gram_usd": snapshot.gold_24k,
             "gold_21k_gram_usd": snapshot.gold_21k,
+            "gold_21k_gram_syp": snapshot.gold_21k_syp,
             "btc_usd": snapshot.btc_usd,
             "btc_change_24h": snapshot.btc_change_24h,
             "usd_try": snapshot.usd_try,

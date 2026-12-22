@@ -38,8 +38,8 @@ export const FEATURE_FLAGS = {
   autoHideEmptySections: true, // Automatically hides sections if live upstream returns 0 rows
 };
 
-// Affiliate monetization toggle — kept disabled for a calm, zero-clutter daily habit interface.
-export const AFFILIATES_ENABLED = false;
+// Affiliate monetization toggle — one small labelled card per page, no iframes or popups.
+export const AFFILIATES_ENABLED = true;
 
 // Public Canonical Site URL
 export const PUBLIC_SITE_URL = "https://ratepathlive.com";
@@ -67,9 +67,9 @@ export const MONETIZATION_CONFIG = {
     exness: "https://one.exnesstrack.org/a/c_zmvyur7qg4",
     tradingview: "https://www.tradingview.com/?aff_id=1176056",
 
-    // Global Fallback Partners (Clickable now — paste your personal referral codes when approved)
-    okx: "https://www.okx.com/join",          // Paste your OKX referral link here: https://www.okx.com/join/YOUR_CODE
-    mexc: "https://www.mexc.com/register",    // Paste your MEXC referral link here: https://www.mexc.com/register?inviteCode=YOUR_CODE
+    // Hidden until you paste a personal referral code (a generic link pays you nothing)
+    okx: "",          // Paste your OKX referral link here: https://www.okx.com/join/YOUR_CODE
+    mexc: "",         // Paste your MEXC referral link here: https://www.mexc.com/register?inviteCode=YOUR_CODE
 
     // Optional Extra Exchanges & Wallets (Leave "" to keep hidden until you paste your referral link)
     binance: "",      // https://accounts.binance.com/register?ref=YOUR_CODE

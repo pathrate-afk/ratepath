@@ -36,6 +36,7 @@ from backend.math_engine import QUANT_2DP, QUANT_4DP, format_decimal, parse_stri
 from backend.telegram_bot import (
     _esc,
     _send_telegram_payload,
+    claim_public_daily_slot,
     normalize_preserve_newlines,
 )
 import logging
@@ -429,6 +430,7 @@ async def maybe_broadcast_rates_bulletin(
     client: httpx.AsyncClient | None = None,
     now_utc: datetime | None = None,
     cooldown_seconds: int = BULLETIN_COOLDOWN_SECONDS,
+    public_cap_state_path: Path | None = None,
 ) -> dict[str, Any]:
     """Check 3h cooldown & change thresholds; send 1-asset-per-line Rates Bulletin ONLY when changed."""
     enforce_utf8_runtime()
@@ -473,6 +475,7 @@ async def maybe_broadcast_rates_bulletin(
         ("vip_ar", "ar"),
     )
 
+    cap_path = public_cap_state_path or store.local_state_path.with_name("public_daily_cap.tmp.json")
     owns_client = client is None
     http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(12))
     sent_count = 0
@@ -481,6 +484,16 @@ async def maybe_broadcast_rates_bulletin(
             chat_id = targets.get(key)
             if not chat_id:
                 continue
+            if key.startswith("public"):
+                allowed, _cnt = await claim_public_daily_slot(
+                    key,
+                    cfg,
+                    now_utc=now_utc,
+                    client=http_client,
+                    local_state_path=cap_path,
+                )
+                if not allowed:
+                    continue
             payload = build_rates_bulletin_payload(
                 movers,
                 chat_id=chat_id,
