@@ -1,82 +1,112 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Refund Policy | RatePath (ريت باث)</title>
-  <meta name="description" content="Refund &amp; Billing Policy for RatePath (ratepathlive.com) Card and USDT passes processed via NOWPayments." />
+  <title>سياسة الاسترداد والفوترة | ريت باث (RatePath)</title>
+  <meta name="description" content="سياسة الاسترداد والفوترة لباقات ريت باث (ratepathlive.com) المعالجة عبر NOWPayments." />
+  <meta name="theme-color" content="#F5F4EF" />
   <link rel="canonical" href="https://ratepathlive.com/refund/" />
+  <link rel="alternate" hreflang="ar" href="https://ratepathlive.com/refund/?lang=ar" />
+  <link rel="alternate" hreflang="en" href="https://ratepathlive.com/refund/?lang=en" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="stylesheet" href="/styles/tailwind.min.css?v=27" />
-  <link rel="stylesheet" href="/styles/terminal.css?v=27" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="/styles/tailwind.min.css?v=20261218_v1" />
+  <link rel="stylesheet" href="/styles/terminal.css?v=20261218_v1" />
 </head>
-<body class="bg-[#060B14] text-slate-100 min-h-screen antialiased">
-  <header class="sticky top-0 z-40 bg-[#070C17]/95 backdrop-blur-md border-b border-slate-800/90">
-    <div class="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-2.5">
-        <picture>
-          <source srcset="/icons/logo-mark.webp" type="image/webp" />
-          <img src="/icons/logo-mark.png" alt="RatePath" width="36" height="36" class="w-9 h-9 rounded-xl ring-1 ring-emerald-400/40 object-cover" />
+<body class="min-h-screen antialiased"
+  data-title-ar="سياسة الاسترداد والفوترة | ريت باث (RatePath)"
+  data-title-en="Refund Policy | RatePath (ريت باث)">
+  <header class="rp-header sticky top-0 z-40">
+    <div class="rp-legal-wrap px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
+        <picture class="shrink-0">
+          <source srcset="/icons/logo-mark-80.webp 80w, /icons/logo-mark.webp 256w" sizes="36px" type="image/webp" />
+          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
         </picture>
-        <span class="text-base font-extrabold text-white">RatePath</span>
+        <div class="min-w-0">
+          <span class="text-sm sm:text-base font-bold rp-text-primary whitespace-nowrap" data-ar="ريت باث" data-en="RatePath">ريت باث</span>
+          <span class="text-xs font-bold rp-text-accent hidden sm:inline whitespace-nowrap" data-ar="• RatePath" data-en="• ريت باث">• RatePath</span>
+        </div>
       </a>
-      <div class="flex items-center gap-2">
-        <a href="/pricing/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 hover:border-slate-600 text-slate-200" data-en="Pricing" data-ar="الأسعار">Pricing</a>
-        <button id="page-lang-toggle" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 text-slate-100">🇸🇦 العربية</button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" data-active="false" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">EN</button>
+          <button id="btn-lang-ar" type="button" data-active="true" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">عربي</button>
+        </div>
+
+        <div id="header-settings-wrap" class="relative">
+          <button id="btn-header-settings" type="button" aria-label="إعدادات العرض" title="الإعدادات"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="header-settings-menu"
+            class="rp-btn-secondary inline-flex items-center justify-center w-9 h-9 rounded-xl shrink-0 cursor-pointer">
+            <span aria-hidden="true" class="text-sm leading-none">⚙️</span>
+          </button>
+          <div id="header-settings-menu" role="menu" aria-labelledby="btn-header-settings"
+            class="hidden rp-settings-menu absolute end-0 mt-2 p-1.5 z-50 space-y-1">
+            <button id="btn-toggle-theme" type="button" role="menuitem" class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+                <span id="theme-toggle-label" data-ar="الوضع المسائي الداكن" data-en="Dark Mode">الوضع المسائي الداكن</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <a href="/pricing/" class="rp-btn-secondary inline-flex items-center px-3 h-9 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap"
+          data-ar="الباقات" data-en="Pricing">الباقات</a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-4xl mx-auto px-4 py-10 space-y-6 text-sm text-slate-300 leading-relaxed">
-    <div class="space-y-2 border-b border-slate-800 pb-5">
-      <h1 class="text-2xl sm:text-3xl font-extrabold text-white" data-en="Refund Policy" data-ar="سياسة الاسترداد والفوترة">Refund Policy</h1>
-      <p class="text-xs text-slate-400" data-en="Last updated: December 8, 2026 • Domain: ratepathlive.com" data-ar="آخر تحديث: 8 ديسمبر 2026 • النطاق: ratepathlive.com">Last updated: December 8, 2026 • Domain: ratepathlive.com</p>
-    </div>
+  <main class="rp-legal-wrap px-3 sm:px-5 py-8 sm:py-10">
+    <article class="rp-card p-6 sm:p-8 space-y-6 text-base rp-text-secondary leading-relaxed">
+      <div class="space-y-2 border-b rp-border-soft pb-5">
+        <h1 class="text-2xl sm:text-3xl font-bold rp-text-primary" data-ar="سياسة الاسترداد والفوترة" data-en="Refund Policy">سياسة الاسترداد والفوترة</h1>
+        <p class="text-sm rp-text-secondary" data-ar="آخر تحديث: 18 ديسمبر 2026 • النطاق: ratepathlive.com" data-en="Last updated: December 18, 2026 • Domain: ratepathlive.com">آخر تحديث: 18 ديسمبر 2026 • النطاق: ratepathlive.com</p>
+      </div>
 
-    <section class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-400/35 space-y-1.5">
-      <h2 class="text-base font-extrabold text-emerald-300" data-en="No Forced Auto-Renewal" data-ar="بدون تجديد تلقائي إجباري">No Forced Auto-Renewal</h2>
-      <p class="text-xs text-slate-200"
-         data-en="Every RatePath paid pass (30 days or 60 days) is a one-time payment processed via NOWPayments. Your card or wallet is never auto-charged again unless you explicitly choose to renew."
-         data-ar="جميع باقات ريت باث المدفوعة (30 يوماً أو 60 يوماً) هي دفعة واحدة عبر NOWPayments دون أي خصم متكرر تلقائي، ولا يُجدد اشتراكك إلا بقرارك اليدوي.">
-        Every RatePath paid pass (30 days or 60 days) is a one-time payment processed via NOWPayments. Your card or wallet is never auto-charged again unless you explicitly choose to renew.
-      </p>
-    </section>
+      <section class="p-4 sm:p-5 rounded-2xl rp-subtle space-y-1.5">
+        <h2 class="text-base font-bold rp-text-accent" data-ar="بدون تجديد تلقائي إجباري" data-en="No Forced Auto-Renewal">بدون تجديد تلقائي إجباري</h2>
+        <p class="text-sm sm:text-base rp-text-primary"
+           data-ar="جميع باقات ريت باث المدفوعة هي دفعة واحدة لـ 30 يوماً عبر NOWPayments دون أي خصم متكرر تلقائي، ولا يُجدد اشتراكك إلا بقرارك اليدوي."
+           data-en="Every RatePath paid pass is a one-time 30-day payment processed via NOWPayments with no recurring auto-charges. Your plan only renews if you choose to renew.">
+          جميع باقات ريت باث المدفوعة هي دفعة واحدة لـ 30 يوماً عبر NOWPayments دون أي خصم متكرر تلقائي، ولا يُجدد اشتراكك إلا بقرارك اليدوي.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="1. Eligible Refund &amp; Resolution Cases" data-ar="1. حالات الاسترداد والمعالجة المؤهلة">1. Eligible Refund &amp; Resolution Cases</h2>
-      <p data-en="Because both Card (fiat-to-crypto on-ramp) and USDT payments settle via blockchain through NOWPayments, confirmed transactions are generally non-reversible once digital access and VIP channel invites are delivered. However, we guarantee full manual resolution, USDT refund, or pass extension within 7 calendar days for: (a) verified duplicate payments, (b) technical activation failure where your tier did not unlock, or (c) overpayment errors."
-         data-ar="نظراً لأن مدفوعات البطاقة (عبر التحويل الفوري Fiat-to-Crypto) ومدفوعات USDT تُسوّى عبر الشبكة من خلال NOWPayments، فإن المعاملات المؤكدة غير قابلة للعكس بعد تسليم الوصول الرقمي ودعوة قناة VIP. ومع ذلك نضمن المعالجة الكاملة أو الاسترداد بـ USDT أو تمديد الاشتراك خلال 7 أيام في الحالات التالية: (أ) الدفع المكرر المؤكد، (ب) تعثّر التفعيل التقني للحساب، أو (ج) دفع مبلغ زائد بالخطأ.">
-        Because both Card (fiat-to-crypto on-ramp) and USDT payments settle via blockchain through NOWPayments, confirmed transactions are generally non-reversible once digital access and VIP channel invites are delivered. However, we guarantee full manual resolution, USDT refund, or pass extension within 7 calendar days for: (a) verified duplicate payments, (b) technical activation failure where your tier did not unlock, or (c) overpayment errors.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="1. حالات الاسترداد والمعالجة المؤهلة" data-en="1. Eligible Refund &amp; Resolution Cases">1. حالات الاسترداد والمعالجة المؤهلة</h2>
+        <p data-ar="نظراً لأن مدفوعات USDT والعملات الرقمية تُسوّى عبر الشبكة من خلال NOWPayments، فإن المعاملات المؤكدة غير قابلة للعكس بعد تسليم الوصول الرقمي ودعوة قناة VIP. ومع ذلك نضمن المعالجة الكاملة أو الاسترداد بـ USDT أو تمديد الاشتراك خلال 7 أيام في الحالات التالية: (أ) الدفع المكرر المؤكد، (ب) تعثّر التفعيل التقني للحساب، أو (ج) دفع مبلغ زائد بالخطأ."
+           data-en="Because USDT and crypto payments settle on-chain via NOWPayments, confirmed transactions are generally non-reversible once digital access and VIP channel invites are delivered. However, we guarantee full manual resolution, USDT refund, or pass extension within 7 calendar days for: (a) verified duplicate payments, (b) technical activation failure, or (c) overpayment errors.">
+          نظراً لأن مدفوعات USDT والعملات الرقمية تُسوّى عبر الشبكة من خلال NOWPayments، فإن المعاملات المؤكدة غير قابلة للعكس بعد تسليم الوصول الرقمي ودعوة قناة VIP. ومع ذلك نضمن المعالجة الكاملة أو الاسترداد بـ USDT أو تمديد الاشتراك خلال 7 أيام في الحالات التالية: (أ) الدفع المكرر المؤكد، (ب) تعثّر التفعيل التقني للحساب، أو (ج) دفع مبلغ زائد بالخطأ.
+        </p>
+      </section>
 
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="2. Failed or Pending Card Payments" data-ar="2. مدفوعات البطاقة المعلّقة أو غير المكتملة">2. Failed or Pending Card Payments</h2>
-      <p data-en="When card on-ramp checkout is enabled, if a card payment fails verification or expires before settlement with NOWPayments' fiat partner, any temporary bank hold is released automatically by your card issuer within 3–7 business days."
-         data-ar="عند تفعيل الدفع بالبطاقة، في حال فشل التحقق أو انتهاء مهلة الدفع لدى شريك الدفع قبل التسوية، يُحرَّر المبلغ المحجوز مؤقتاً تلقائياً من قِبل البنك المصدر لبطاقتك خلال 3 إلى 7 أيام عمل.">
-        When card on-ramp checkout is enabled, if a card payment fails verification or expires before settlement with NOWPayments' fiat partner, any temporary bank hold is released automatically by your card issuer within 3–7 business days.
-      </p>
-    </section>
-
-    <section class="space-y-2">
-      <h2 class="text-lg font-bold text-white" data-en="3. How to Contact Billing Support" data-ar="3. التواصل مع دعم الفوترة">3. How to Contact Billing Support</h2>
-      <p data-en="Send your Order ID (e.g. RPVIP-..., RPVIP2M-..., RPBOT-...) or Payment/TXID to ahamowi@gmail.com or directly inside @RatePathTerminalBot on Telegram. Support replies within 24 hours."
-         data-ar="أرسل رقم الطلب (مثل RPVIP-... أو RPVIP2M-... أو RPBOT-...) أو رقم المعاملة (TXID) إلى ahamowi@gmail.com أو مباشرةً عبر @RatePathTerminalBot على تيليجرام، ويتم الرد خلال 24 ساعة.">
-        Send your Order ID (e.g. RPVIP-..., RPVIP2M-..., RPBOT-...) or Payment/TXID to ahamowi@gmail.com or directly inside @RatePathTerminalBot on Telegram. Support replies within 24 hours.
-      </p>
-    </section>
+      <section class="space-y-2">
+        <h2 class="text-lg font-bold rp-text-primary" data-ar="2. التواصل مع دعم الفوترة" data-en="2. Contact Billing Support">2. التواصل مع دعم الفوترة</h2>
+        <p data-ar="أرسل رقم الطلب (مثل RPVIP-... أو RPBOT-...) أو رقم المعاملة (TXID) إلى ahamowi@gmail.com أو مباشرةً عبر @RatePathTerminalBot على تيليجرام، ويتم الرد خلال 24 ساعة."
+           data-en="Send your Order ID (e.g. RPVIP-... or RPBOT-...) or Payment/TXID to ahamowi@gmail.com or directly inside @RatePathTerminalBot on Telegram. Support replies within 24 hours.">
+          أرسل رقم الطلب (مثل RPVIP-... أو RPBOT-...) أو رقم المعاملة (TXID) إلى ahamowi@gmail.com أو مباشرةً عبر @RatePathTerminalBot على تيليجرام، ويتم الرد خلال 24 ساعة.
+        </p>
+      </section>
+    </article>
   </main>
 
-  <footer class="max-w-4xl mx-auto px-4 py-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-    <span>© 2026 RatePath (ratepathlive.com)</span>
-    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4">
-      <a href="/" class="hover:text-white">Home</a>
-      <a href="/pricing/" class="hover:text-white">Pricing</a>
-      <a href="/terms/" class="hover:text-white">Terms</a>
-      <a href="/privacy/" class="hover:text-white">Privacy</a>
+  <footer class="rp-legal-wrap px-3 sm:px-5 py-7 border-t rp-border-soft text-xs sm:text-sm rp-text-secondary flex flex-wrap items-center justify-between gap-3">
+    <span>© 2026 RatePath • ratepathlive.com</span>
+    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4 font-bold">
+      <a href="/" class="rp-text-primary hover:underline" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+      <a href="/pricing/" class="hover:underline" data-ar="الباقات" data-en="Pricing">الباقات</a>
+      <a href="/terms/" class="hover:underline" data-ar="الشروط" data-en="Terms">الشروط</a>
+      <a href="/privacy/" class="hover:underline" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
     </nav>
   </footer>
 
-  <script type="module" src="/js/pricing-page.js?v=27"></script>
+  <script type="module" src="/js/pricing-page.js?v=20261218_v1"></script>
 </body>
 </html>

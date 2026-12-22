@@ -10,11 +10,49 @@ Stage-2 Gold/Crypto rotation mechanics, bilingual EN/AR briefs, and 768-d embedd
 from __future__ import annotations
 
 import asyncio
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
 from backend.config import LOCAL_MEMORY_FALLBACK_PATH, Settings, enforce_utf8_runtime
 from backend.evaluator import MarketMemoryStore, build_deterministic_embedding
+
+# Official USD-pegged currencies and strict +/-0.5% sanity band (exact Decimal math, zero floats)
+USD_PEGGED_CURRENCIES: dict[str, dict[str, Decimal | str]] = {
+    "SAR": {"peg": Decimal("3.75"), "label": "3.75", "band_pct": Decimal("0.5")},
+    "AED": {"peg": Decimal("3.6725"), "label": "3.6725", "band_pct": Decimal("0.5")},
+    "QAR": {"peg": Decimal("3.64"), "label": "3.64", "band_pct": Decimal("0.5")},
+    "BHD": {"peg": Decimal("0.376"), "label": "0.376", "band_pct": Decimal("0.5")},
+    "OMR": {"peg": Decimal("0.3845"), "label": "0.3845", "band_pct": Decimal("0.5")},
+    "JOD": {"peg": Decimal("0.709"), "label": "0.709", "band_pct": Decimal("0.5")},
+}
+
+
+def normalize_pegged_fx_series(code: str, points: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Filter corrupted off-peg upstream ticks (> +/-0.5% from official USD peg) using exact Decimal math."""
+    cfg = USD_PEGGED_CURRENCIES.get(str(code or "").strip().upper())
+    if not cfg:
+        return list(points)
+    peg = Decimal(str(cfg["peg"]))
+    max_dev = peg * (Decimal(str(cfg["band_pct"])) / Decimal("100"))
+    cleaned: list[dict[str, Any]] = []
+    for pt in points:
+        raw_v = pt.get("v") if isinstance(pt, dict) else None
+        if raw_v is None:
+            continue
+        try:
+            val = Decimal(str(raw_v))
+        except (InvalidOperation, ValueError):
+            continue
+        if abs(val - peg) <= max_dev:
+            cleaned.append(pt)
+    if len(cleaned) >= 2:
+        return cleaned
+    if points:
+        first_t = points[0].get("t")
+        last_t = points[-1].get("t")
+        return [{"t": first_t, "v": str(peg)}, {"t": last_t, "v": str(peg)}]
+    return []
 
 
 def _build_anchor(

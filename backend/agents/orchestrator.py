@@ -26,6 +26,10 @@ from backend.agents.contracts import (
     AgentReport,
     OrchestratorDecision,
     StrategistBrief,
+    SwarmNewsCopyAr,
+    SwarmNewsCopyEn,
+    SwarmNewsItem,
+    SwarmPricedInWarning,
     normalize_assets_bias,
     utc_now_iso,
 )
@@ -334,7 +338,7 @@ def audit_strategist_brief(
         adjusted_biases = dict(calibrated_brief.assets_bias_24h)
         for sym in ("BTC", "ETH", "SOL"):
             if adjusted_biases.get(sym) == "bullish":
-                adjusted_biases[sym] = "bearish"
+                adjusted_biases[sym] = "neutral"
         verdict_en = calibrated_brief.verdict_en
         if "RETAIL_TRAP" not in verdict_en:
             verdict_en = f"RETAIL_TRAP: {verdict_en}"[:260]
@@ -352,8 +356,6 @@ def audit_strategist_brief(
 
     # 5. Calibrated integer conviction blending Strategist raw conviction + Hierarchy of Truth
     blended = (brief.raw_conviction * 55 + hierarchy["hierarchy_confidence"] * 45) // 100
-    if hierarchy["retail_trap_flagged"]:
-        blended = max(blended, 82)
     if hierarchy["corrupt_price_rejected"] and not hierarchy["retail_trap_flagged"]:
         # Single-source corrupt price glitches are silently blocked, not pushed as trading alerts
         blended = min(blended, 55)
@@ -408,8 +410,8 @@ async def claim_swarm_content_hash(
     *,
     client: httpx.AsyncClient | None = None,
     local_cache_path: Path = LOCAL_SWARM_DEDUP_PATH,
-) -> bool:
-    """Atomic Upstash Redis content-hash gate (`SET ... EX 14400 NX`) with local JSON fallback."""
+) -> tuple[bool, str | None]:
+    """Atomic Upstash Redis content-hash gate (`SET ... EX 172800 NX`) fail-closed on Redis outage."""
     redis_key = f"ratepath:swarm:hash:{content_hash}"
     now_iso = utc_now_iso()
 
@@ -423,9 +425,10 @@ async def claim_swarm_content_hash(
             local_map = {}
 
     if redis_key in local_map:
-        return False
+        return False, "duplicate_content_hash_silenced"
 
     claimed = True
+    fail_reason: str | None = None
     if settings.has_live_upstash:
         owns_client = client is None
         http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(8))
@@ -442,13 +445,24 @@ async def claim_swarm_content_hash(
                     ensure_ascii=False,
                 ).encode("utf-8"),
             )
-            resp.raise_for_status()
-            claimed = json.loads(resp.text).get("result") == "OK"
-        except Exception:
-            claimed = True
+            if resp.status_code != 200:
+                log.warning("swarm_dedup_upstash_http_status:%s", resp.status_code)
+                claimed = False
+                fail_reason = "dedup_store_unavailable"
+            else:
+                claimed = json.loads(resp.text).get("result") == "OK"
+                if not claimed:
+                    fail_reason = "duplicate_content_hash_silenced"
+        except Exception as exc:
+            log.warning("swarm_dedup_upstash_failed:%s", type(exc).__name__)
+            claimed = False
+            fail_reason = "dedup_store_unavailable"
         finally:
             if owns_client:
                 await http_client.aclose()
+
+    if not claimed:
+        return False, fail_reason or "duplicate_content_hash_silenced"
 
     local_map[redis_key] = now_iso
     local_cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -457,7 +471,7 @@ async def claim_swarm_content_hash(
         encoding="utf-8",
         newline="\n",
     )
-    return claimed
+    return True, None
 
 
 async def evaluate_swarm_reports(
@@ -502,12 +516,12 @@ async def evaluate_swarm_reports(
         rejection_reason = f"conviction_below_gate:{conviction}<{CONVICTION_PUBLISH_THRESHOLD}"
     elif not dry_run:
         # Layer 1: Upstash Redis 48h TTL content hash
-        is_new = await claim_swarm_content_hash(
+        is_new, dedup_reason = await claim_swarm_content_hash(
             content_hash, cfg, client=client, local_cache_path=local_dedup_path
         )
         if not is_new:
             publish_allowed = False
-            rejection_reason = "duplicate_content_hash_silenced"
+            rejection_reason = dedup_reason or "duplicate_content_hash_silenced"
         else:
             # Layer 2: Supabase `public.market_memory` last-25 Jaccard similarity (>= 0.45 = skip)
             is_sem_dup, matched_title = await check_supabase_jaccard_duplicate(
@@ -626,35 +640,35 @@ async def run_lane2_swarm(
             feed_snapshot = await load_latest_live_feed(feed_path, client=client)
 
             is_special, topic_asset = classify_special_topic(decision, reports)
-            swarm_news_item = {
-                "id": f"swarm-{decision.content_hash[:12]}",
-                "published_at": decision.timestamp,
-                "source_name": "RatePath Swarm",
-                "source_url": f"https://ratepathlive.com/#swarm-{decision.content_hash[:12]}",
-                "is_special_topic": is_special,
-                "topic_asset": topic_asset,
-                "en": {
-                    "title": decision.brief.event_en,
-                    "summary": decision.brief.money_flow_en,
-                    "macro_thesis": decision.brief.verdict_en,
-                },
-                "ar": {
-                    "title": decision.brief.event_ar,
-                    "summary": decision.brief.money_flow_ar,
-                    "macro_thesis": decision.brief.verdict_ar,
-                },
-                "priced_in_warning": {
-                    "active": decision.brief.priced_in_active,
-                    "severity": "high" if decision.retail_trap_flagged else "low",
-                    "en": decision.brief.verdict_en,
-                    "ar": decision.brief.verdict_ar,
-                },
-                "assets_bias_24h": decision.brief.assets_bias_24h,
-                "matched_twin_key": decision.brief.matched_twin_key,
-                "stage": decision.brief.stage,
-                "confidence_score": decision.conviction_score,
-                "auditor_verified": decision.auditor_approved,
-            }
+            swarm_news_item = SwarmNewsItem(
+                id=f"swarm-{decision.content_hash[:12]}",
+                published_at=decision.timestamp,
+                source_name="RatePath Swarm",
+                source_url=f"https://ratepathlive.com/#swarm-{decision.content_hash[:12]}",
+                is_special_topic=is_special,
+                topic_asset=topic_asset,
+                en=SwarmNewsCopyEn(
+                    title=decision.brief.event_en,
+                    summary=decision.brief.money_flow_en,
+                    macro_thesis=decision.brief.verdict_en,
+                ),
+                ar=SwarmNewsCopyAr(
+                    title=decision.brief.event_ar,
+                    summary=decision.brief.money_flow_ar,
+                    macro_thesis=decision.brief.verdict_ar,
+                ),
+                priced_in_warning=SwarmPricedInWarning(
+                    active=decision.brief.priced_in_active,
+                    severity="high" if decision.retail_trap_flagged else "low",
+                    en=decision.brief.verdict_en,
+                    ar=decision.brief.verdict_ar,
+                ),
+                assets_bias_24h=decision.brief.assets_bias_24h,
+                matched_twin_key=decision.brief.matched_twin_key,
+                stage=decision.brief.stage,
+                confidence_score=decision.conviction_score,
+                auditor_verified=decision.auditor_approved,
+            ).model_dump()
             payload_for_tg = {
                 "fiat": feed_snapshot.get("fiat", {}),
                 "gold": feed_snapshot.get("gold", {"prices": {"XAU_OZ": "N/A"}}),

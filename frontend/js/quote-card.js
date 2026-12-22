@@ -138,8 +138,9 @@ export function renderQuoteCardCanvas(canvas, state) {
   ctx.fillStyle = "#34D399";
   ctx.font = "700 15px monospace";
   ctx.textAlign = "center";
-  const stampUtc = new Date().toISOString().slice(0, 19).replace("T", " ");
-  ctx.fillText(`UTC ${stampUtc}`, width - 201, 80);
+  const nowLocal = new Date();
+  const stampLocal = `${nowLocal.getFullYear()}-${String(nowLocal.getMonth() + 1).padStart(2, "0")}-${String(nowLocal.getDate()).padStart(2, "0")} ${String(nowLocal.getHours()).padStart(2, "0")}:${String(nowLocal.getMinutes()).padStart(2, "0")}`;
+  ctx.fillText(stampLocal, width - 201, 80);
 
   // 6. Hero Active Conversion Banner
   drawRoundedRect(ctx, 56, 140, width - 112, 118, 18);

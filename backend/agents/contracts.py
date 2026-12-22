@@ -9,11 +9,37 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-AgentTier = Literal["hard_truth", "crowd_chatter", "strategist"]
+AgentTier = Literal["hard_truth", "crowd_chatter"]
+AgentId = Literal[
+    "agent_1_social_pulse",
+    "agent_2_search_trends",
+    "agent_3_telegram_scanner",
+    "agent_4_macro_life_filter",
+    "agent_5_crypto_solvency",
+    "agent_7_price_guardian",
+    "agent_8_quant_macro",
+]
+AGENT_TIER_REGISTRY: dict[str, AgentTier] = {
+    "agent_1_social_pulse": "crowd_chatter",
+    "agent_2_search_trends": "crowd_chatter",
+    "agent_3_telegram_scanner": "crowd_chatter",
+    "agent_4_macro_life_filter": "hard_truth",
+    "agent_5_crypto_solvency": "hard_truth",
+    "agent_7_price_guardian": "hard_truth",
+    "agent_8_quant_macro": "hard_truth",
+}
 SignalDirection = Literal["bullish", "bearish", "neutral", "risk_off", "euphoria", "stress"]
 BiasDirection = Literal["bullish", "bearish", "neutral"]
+CanonicalBiasAsset = Literal["USD", "EUR", "GBP", "XAU", "BTC", "ETH", "SOL"]
+PricedInSeverity = Literal["low", "moderate", "high"]
+
+_ISO8601_TS_PATTERN = r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$"
+_HTTP_URL_PATTERN = r"^https?://[^\s/$.?#].[^\s]*$"
+_ENGLISH_TEXT_PATTERN = r"[A-Za-z]"
+_ARABIC_TEXT_PATTERN = r"[\u0600-\u06FF]"
+_REQUIRED_NEWS_BIAS_ASSETS: frozenset[str] = frozenset({"USD", "XAU", "BTC"})
 
 
 def utc_now_iso() -> str:
@@ -52,7 +78,7 @@ class AgentReport(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
-    agent_id: str = Field(min_length=3, max_length=64)
+    agent_id: AgentId
     tier: AgentTier
     timestamp: str = Field(default_factory=utc_now_iso)
     healthy: bool = True
@@ -63,6 +89,15 @@ class AgentReport(BaseModel):
     metrics: dict[str, str] = Field(default_factory=dict)
     flags: list[str] = Field(default_factory=list)
     error: str | None = None
+
+    @model_validator(mode="after")
+    def _validate_tier_matches_registry(self) -> AgentReport:
+        expected_tier = AGENT_TIER_REGISTRY[self.agent_id]
+        if self.tier != expected_tier:
+            raise ValueError(
+                f"agent_tier_mismatch:{self.agent_id}:expected={expected_tier}:got={self.tier}"
+            )
+        return self
 
 
 class StrategistBrief(BaseModel):
@@ -101,3 +136,62 @@ class OrchestratorDecision(BaseModel):
     rejection_reason: str | None = None
     brief: StrategistBrief
     agent_reports: list[AgentReport] = Field(default_factory=list)
+
+
+class SwarmNewsCopyEn(BaseModel):
+    """English copy fields matching `$defs/news_item.properties.en`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=3, pattern=_ENGLISH_TEXT_PATTERN)
+    summary: str = Field(min_length=3, pattern=_ENGLISH_TEXT_PATTERN)
+    macro_thesis: str = Field(min_length=3, pattern=_ENGLISH_TEXT_PATTERN)
+
+
+class SwarmNewsCopyAr(BaseModel):
+    """Arabic copy fields matching `$defs/news_item.properties.ar`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    title: str = Field(min_length=3, pattern=_ARABIC_TEXT_PATTERN)
+    summary: str = Field(min_length=3, pattern=_ARABIC_TEXT_PATTERN)
+    macro_thesis: str = Field(min_length=3, pattern=_ARABIC_TEXT_PATTERN)
+
+
+class SwarmPricedInWarning(BaseModel):
+    """Priced-in warning block matching `$defs/news_item.properties.priced_in_warning`."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    active: bool
+    severity: PricedInSeverity
+    en: str = Field(min_length=3, pattern=_ENGLISH_TEXT_PATTERN)
+    ar: str = Field(min_length=3, pattern=_ARABIC_TEXT_PATTERN)
+
+
+class SwarmNewsItem(BaseModel):
+    """Typed swarm news item matching `$defs/news_item` plus 4 Telegram routing fields."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=8, max_length=64)
+    published_at: str = Field(pattern=_ISO8601_TS_PATTERN)
+    source_name: str = Field(min_length=2)
+    source_url: str = Field(pattern=_HTTP_URL_PATTERN)
+    en: SwarmNewsCopyEn
+    ar: SwarmNewsCopyAr
+    priced_in_warning: SwarmPricedInWarning
+    assets_bias_24h: dict[CanonicalBiasAsset, BiasDirection]
+    confidence_score: int = Field(ge=0, le=100)
+    auditor_verified: bool
+    is_special_topic: bool
+    topic_asset: str | None = None
+    matched_twin_key: str = Field(min_length=4, max_length=96)
+    stage: str = Field(min_length=1, max_length=64)
+
+    @model_validator(mode="after")
+    def _validate_required_bias_assets(self) -> SwarmNewsItem:
+        missing = sorted(_REQUIRED_NEWS_BIAS_ASSETS - set(self.assets_bias_24h.keys()))
+        if missing:
+            raise ValueError(f"missing_required_bias_assets:{','.join(missing)}")
+        return self

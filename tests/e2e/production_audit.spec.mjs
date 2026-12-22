@@ -157,9 +157,17 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     // Customize controls (pin/up/down/remove) must stay hidden until Customize mode is ON
     expect(await page.locator("[data-ws-pin]").count()).toBe(0);
 
-    // Toggle Morning Paper Light <-> Velvet Evening Dark
+    // Toggle Morning Paper Light <-> Velvet Evening Dark via header ⚙️ settings menu
+    await expect(page.locator("#btn-lang-en")).toBeVisible();
+    await expect(page.locator("#btn-lang-ar")).toBeVisible();
+    await expect(page.locator("#btn-open-vip-alerts")).toBeVisible();
+    await expect(page.locator("#header-settings-menu")).toBeHidden();
+    await page.locator("#btn-header-settings").click();
+    await expect(page.locator("#header-settings-menu")).toBeVisible();
     await page.locator("#btn-toggle-theme").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator("#header-settings-menu")).toBeHidden();
+    await page.locator("#btn-header-settings").click();
     await page.locator("#btn-toggle-theme").click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 
@@ -218,8 +226,12 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     await page.locator("#btn-toggle-edit-mode").click();
     expect(await page.locator("[data-ws-pin]").count()).toBe(0);
 
-    // 5. Asset Detail Modal: BTC -> converter 50 -> EUR -> Swap -> Close
+    // 5. Asset Detail Modal: BTC -> (mobile expands row first, then taps Details) -> converter 50 -> EUR -> Swap -> Close
     await page.locator('[data-select-asset="BTC"]').first().click();
+    if (isMobile) {
+      await expect(page.locator('[data-mobile-expanded-panel="BTC"]')).toBeVisible();
+      await page.locator('[data-open-detail="BTC"]').click();
+    }
     await expect(page.locator("#modal-asset-detail")).toBeVisible();
     await expect(page.locator("#detail-modal-title")).toContainText("BTC");
     const detailAmt = page.locator("#detail-conv-amount");
@@ -294,10 +306,11 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
       expect(heroRate, `${route} hero rate missing`).toMatch(/\d/);
       expect(heroRate).not.toBe("—");
 
-      // Live UTC clock visible & ticking
-      await expect(page.locator("#seo-utc-clock")).toBeVisible();
-      const utcTxt = (await page.locator("#seo-utc-clock").innerText()).trim();
-      expect(utcTxt).toMatch(/\d{2}:\d{2}:\d{2} UTC/);
+      // Local freshness bar visible (ZERO UTC clocks anywhere)
+      await expect(page.locator("#seo-updated-label")).toBeVisible();
+      await expect(page.locator("#seo-freshness-dot")).toBeVisible();
+      const visibleText = await page.locator("body").innerText();
+      expect(visibleText, `${route} must not display UTC clocks`).not.toMatch(/\b\d{2}:\d{2}(:\d{2})?\s*UTC\b/);
 
       // Telegram CTA visible
       await expect(page.locator('a[href*="RatePathTerminalBot"]').first()).toBeVisible();
@@ -306,7 +319,7 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
       const rawHtml = await page.content();
       expect(rawHtml).not.toContain("\uD83C\uDDF8\uD83C\uDDFE");
 
-      // Interactive converter + Swap + Language toggle on 3 primary routes
+      // Interactive converter + Language toggle + Theme toggle on primary routes
       if (route === "/usd-to-syp" || route === "/gold-price-today" || route === "/btc-to-usdt") {
         const beforeOut = (await page.locator("#conv-output").innerText()).trim();
         await page.locator("#conv-amount").fill("100");
@@ -314,17 +327,34 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
         const afterOut = (await page.locator("#conv-output").innerText()).trim();
         expect(afterOut).not.toBe(beforeOut);
 
-        const thFromBefore = (await page.locator("#quick-th-from").innerText()).trim();
-        await page.locator("#conv-swap").click();
-        const thFromAfter = (await page.locator("#quick-th-from").innerText()).trim();
-        expect(thFromAfter).not.toBe(thFromBefore);
-        await page.locator("#conv-swap").click();
+        if (route === "/gold-price-today") {
+          // Currency switcher updates hero + gram conversion table (1, 5, 10, 50, 100 g)
+          await page.locator('[data-metal-ccy-switch="SYP"]').click();
+          await expect(page.locator("#seo-hero-rate")).toContainText("SYP");
+          await expect(page.locator("[data-gram-qty]")).toHaveCount(5);
+          expect(visibleText).not.toContain("0.00027");
+          await page.locator('[data-metal-ccy-switch="USD"]').click();
+        } else {
+          const thFromBefore = (await page.locator("#quick-th-from").innerText()).trim();
+          await page.locator("#conv-swap").click();
+          const thFromAfter = (await page.locator("#quick-th-from").innerText()).trim();
+          expect(thFromAfter).not.toBe(thFromBefore);
+          await page.locator("#conv-swap").click();
+        }
 
         const titleBefore = await page.title();
-        await page.locator("#seo-lang-toggle").click();
+        await page.locator("#btn-lang-en").click();
         const titleAfter = await page.title();
         expect(titleAfter).not.toBe(titleBefore);
-        await page.locator("#seo-lang-toggle").click();
+        await page.locator("#btn-lang-ar").click();
+
+        // Unified Light/Dark toggle via ⚙️ menu
+        await page.locator("#btn-header-settings").click();
+        await page.locator("#btn-toggle-theme").click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+        await page.locator("#btn-header-settings").click();
+        await page.locator("#btn-toggle-theme").click();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
       }
 
       if (route === "/usd-to-syp") {
@@ -389,5 +419,319 @@ test.describe("RatePath Strict Production E2E Suite (Desktop 1440x900 & Mobile 3
     expect(resp404.status()).toBe(404);
     await expect(page.locator("body")).toContainText("الصفحة غير موجودة");
     await guard404.assertClean(`404 Page (${testInfo.project.name})`);
+  });
+
+  test("5. Readability & Daily-Return UX (375px Mobile & 1280px Desktop, Light & Dark Themes)", async ({
+    page,
+  }) => {
+    const guard = attachStrictGuards(page);
+
+    // Helper: compute WCAG contrast ratio for foreground color composited over background
+    const auditThemeContrast = async (label) => {
+      const results = await page.evaluate(() => {
+        const parseRgba = (str) => {
+          const m = String(str || "").match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+          if (!m) return { r: 255, g: 255, b: 255, a: 1 };
+          return {
+            r: Number(m[1]),
+            g: Number(m[2]),
+            b: Number(m[3]),
+            a: m[4] === undefined ? 1 : Number(m[4]),
+          };
+        };
+        const composite = (fg, bg) => ({
+          r: fg.r * fg.a + bg.r * (1 - fg.a),
+          g: fg.g * fg.a + bg.g * (1 - fg.a),
+          b: fg.b * fg.a + bg.b * (1 - fg.a),
+          a: 1,
+        });
+        const lum = ({ r, g, b }) => {
+          const c = [r, g, b].map((v) => {
+            const s = v / 255;
+            return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+          });
+          return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+        };
+        const ratio = (c1, c2) => {
+          const l1 = lum(c1);
+          const l2 = lum(c2);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        const surfaceBg = parseRgba(getComputedStyle(document.querySelector(".rp-card") || document.body).backgroundColor);
+
+        const checks = [];
+        const inspect = (name, el) => {
+          if (!el) return;
+          const st = getComputedStyle(el);
+          const bgRaw = parseRgba(st.backgroundColor);
+          const bg = bgRaw.a < 1 ? composite(bgRaw, surfaceBg) : bgRaw;
+          const fg = parseRgba(st.color);
+          checks.push({ name, ratio: Number(ratio(fg, bg).toFixed(2)), fg: st.color, bg: st.backgroundColor });
+        };
+
+        inspect("row-primary", document.querySelector("[data-ws-card] .rp-text-primary"));
+        inspect("quote-cell", document.querySelector("[data-ws-card] .rp-quote-cell"));
+        inspect("chg-up", document.querySelector(".rp-chg-up"));
+        inspect("chg-down", document.querySelector(".rp-chg-down"));
+        inspect("chg-flat", document.querySelector(".rp-chg-flat"));
+        inspect("freshness-text", document.getElementById("feed-freshness-text"));
+        return checks;
+      });
+      for (const c of results) {
+        expect(c.ratio, `[${label}] WCAG contrast too low for ${c.name}: ${c.ratio} (${c.fg} on ${c.bg})`).toBeGreaterThanOrEqual(4.5);
+      }
+    };
+
+    // Intercept live feed with a deterministic fresh feed (<= 2 min old) containing real 24h changes & 7d history on SYP/BTC (and <3 pts on EUR)
+    const nowIso = new Date(Date.now() - 2 * 60 * 1000).toISOString();
+    const staleIso = new Date(Date.now() - 22 * 60 * 1000).toISOString();
+    let feedMode = "fresh";
+
+    const buildMockFeed = (iso, sypRate = "156.00", gold21k = "105.00", tryRate = "44.50", btcPrice = "69200.00") => ({
+      meta: { platform: "RatePath", generated_at: iso, status: "healthy" },
+      fiat: {
+        base: "USD",
+        updated_at: iso,
+        rates: {
+          EUR: { units_per_usd: "0.9200", usd_per_unit: "1.0870", pair_label: "EUR/USD", display_rate: "1.0870" },
+          GBP: { units_per_usd: "0.7800", usd_per_unit: "1.2821", pair_label: "GBP/USD", display_rate: "1.2821" },
+          TRY: { units_per_usd: tryRate, usd_per_unit: String((1 / Number(tryRate)).toFixed(6)), pair_label: "USD/TRY", display_rate: tryRate, change_24h_pct: "0.84" },
+          SAR: { units_per_usd: "3.7500", usd_per_unit: "0.2667", pair_label: "USD/SAR", display_rate: "3.7500" },
+          AED: { units_per_usd: "3.6725", usd_per_unit: "0.2723", pair_label: "USD/AED", display_rate: "3.6725" },
+          EGP: { units_per_usd: "54.10", usd_per_unit: "0.0185", pair_label: "USD/EGP", display_rate: "54.10" },
+          SYP: {
+            units_per_usd: sypRate,
+            buy_rate: String((Number(sypRate) - 0.5).toFixed(2)),
+            sell_rate: String((Number(sypRate) + 0.5).toFixed(2)),
+            usd_per_unit: String((1 / Number(sypRate)).toFixed(6)),
+            pair_label: "USD/SYP",
+            display_rate: sypRate,
+            change_24h_pct: "1.25",
+          },
+        },
+      },
+      gold: {
+        currency: "USD",
+        updated_at: iso,
+        change_24h_pct: "-0.48",
+        prices: {
+          XAU_OZ: "3728.00",
+          GRAM_24K: "119.86",
+          GRAM_21K: gold21k,
+          GRAM_18K: "89.90",
+          XAG_OZ: "34.10",
+          XAG_GRAM: "1.10",
+        },
+      },
+      crypto: {
+        quote_currency: "USD",
+        updated_at: iso,
+        assets: {
+          BTC: { spot_price: btcPrice, change_24h_pct: "-1.35" },
+          ETH: { spot_price: "2340.00", change_24h_pct: "2.15" },
+          SOL: { spot_price: "145.00", change_24h_pct: "0.95" },
+          USDT: { spot_price: "1.0001", change_24h_pct: "0.00" },
+        },
+      },
+      history_7d: {
+        SYP: [151.0, 152.2, 153.5, 154.0, 155.1, 155.6, 156.0],
+        BTC: [71500, 70800, 70100, 69800, 69500, 69100, 69200],
+        EUR: [1.08, 1.09], // Fewer than 3 points -> sparkline MUST stay hidden
+      },
+    });
+
+    await page.route(/live_feed\.json/, async (route) => {
+      const payload = feedMode === "fresh" ? buildMockFeed(nowIso) : buildMockFeed(staleIso);
+      await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(payload) });
+    });
+
+    // --- 1) Desktop 1280x800: First Visit (no PREV_FEED) ---
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/?lang=en", { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+
+    // Since-last-visit strip MUST be hidden on first visit
+    await expect(page.locator("#since-last-visit-strip")).toBeHidden();
+
+    // Freshness indicator: green pulsing dot + "Updated X min ago"
+    await expect(page.locator("#feed-freshness-bar")).toBeVisible();
+    await expect(page.locator("#feed-freshness-text")).toContainText(/Updated (2|3|less than 1) min ago/);
+    await expect(page.locator("#feed-freshness-dot")).toHaveClass(/rp-fresh-dot-live/);
+
+    // Neutral Buy/Sell styling (transparent bg, no red/green) + red/green ONLY on 24h change
+    const colorAudit = await page.evaluate(() => {
+      const buyCell = document.querySelector('[data-ws-card="SYP"] [data-col="buy"] .rp-quote-cell');
+      const sellCell = document.querySelector('[data-ws-card="SYP"] [data-col="sell"] .rp-quote-cell');
+      const chgUp = document.querySelector('[data-ws-card="SYP"] [data-col="change24h"] .rp-chg-up');
+      const chgDown = document.querySelector('[data-ws-card="BTC"] [data-col="change24h"] .rp-chg-down');
+      const chgFlat = document.querySelector('[data-ws-card="EUR"] [data-col="change24h"] .rp-chg-flat');
+      return {
+        buyBg: buyCell ? getComputedStyle(buyCell).backgroundColor : null,
+        sellBg: sellCell ? getComputedStyle(sellCell).backgroundColor : null,
+        upText: chgUp?.textContent?.trim(),
+        upDir: chgUp?.getAttribute("dir"),
+        downText: chgDown?.textContent?.trim(),
+        flatText: chgFlat?.textContent?.trim(),
+      };
+    });
+    expect(colorAudit.buyBg).toBe("rgba(0, 0, 0, 0)");
+    expect(colorAudit.sellBg).toBe("rgba(0, 0, 0, 0)");
+    expect(colorAudit.upText).toBe("▲ 1.25%");
+    expect(colorAudit.upDir).toBe("ltr");
+    expect(colorAudit.downText).toBe("▼ 1.35%");
+    expect(colorAudit.flatText).toBe("—");
+
+    // 7-day inline SVG sparklines (60x20): shown when >= 3 points (SYP, BTC), hidden when < 3 points (EUR)
+    const sypSpark = page.locator('[data-ws-card="SYP"] svg.rp-sparkline').first();
+    await expect(sypSpark).toBeVisible();
+    await expect(sypSpark).toHaveAttribute("width", "60");
+    await expect(sypSpark).toHaveAttribute("height", "20");
+    expect(await page.locator('[data-ws-card="EUR"] svg.rp-sparkline').count()).toBe(0);
+
+    // WCAG contrast >= 4.5:1 in Light mode
+    await auditThemeContrast("Desktop 1280 Light");
+
+    // Switch to Dark mode via ⚙️ menu and verify WCAG contrast >= 4.5:1
+    await page.locator("#btn-header-settings").click();
+    await expect(page.locator("#btn-toggle-theme")).toBeVisible();
+    await page.locator("#btn-toggle-theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await auditThemeContrast("Desktop 1280 Dark");
+
+    // Switch back to Light mode
+    await page.locator("#btn-header-settings").click();
+    await page.locator("#btn-toggle-theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+
+    // Watchlist-first ordering: pin BTC -> BTC moves to first row with ★
+    await page.locator("#btn-toggle-edit-mode").click();
+    await page.locator('[data-ws-pin="BTC"]').click();
+    await page.locator("#btn-toggle-edit-mode").click();
+    const firstRowId = await page.locator("[data-ws-card]").first().getAttribute("data-ws-card");
+    expect(firstRowId).toBe("BTC");
+    await expect(page.locator('[data-ws-card="BTC"] .rp-watchlist-star')).toBeVisible();
+
+    // --- 2) Returning visit ("Since your last visit" strip) + Instant cached paint + Stale red dot ---
+    const prevSnapshot = buildMockFeed(staleIso, "150.00", "102.00", "46.00", "65000.00");
+    await page.evaluate((prev) => {
+      localStorage.setItem("ratepath_prev_feed_v1", JSON.stringify(prev));
+      localStorage.setItem("ratepath_cached_feed_v1", JSON.stringify(prev));
+    }, prevSnapshot);
+    feedMode = "stale";
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+
+    // Stale (>15 min) turns freshness dot red
+    await expect(page.locator("#feed-freshness-dot")).toHaveClass(/rp-fresh-dot-stale/);
+
+    // Since-last-visit strip shows up to 3 biggest moves & is dismissible
+    await expect(page.locator("#since-last-visit-strip")).toBeVisible();
+    const moveChips = page.locator("#since-last-visit-items > span");
+    const chipCount = await moveChips.count();
+    expect(chipCount).toBeGreaterThanOrEqual(1);
+    expect(chipCount).toBeLessThanOrEqual(3);
+    const chipsText = await page.locator("#since-last-visit-items").innerText();
+    expect(chipsText).toMatch(/[▲▼]\s*[+-]\d+\.\d{2}%/);
+    await page.locator("#btn-dismiss-last-visit").click();
+    await expect(page.locator("#since-last-visit-strip")).toBeHidden();
+
+    // --- 3) prefers-reduced-motion disables pulsing animation on freshness dot ---
+    feedMode = "fresh";
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.reload({ waitUntil: "networkidle" });
+    await page.waitForTimeout(250);
+    const animName = await page.locator("#feed-freshness-dot").evaluate((el) => getComputedStyle(el).animationName);
+    expect(animName).toBe("none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+
+    // --- 4) Mobile 375x812: Compact row + Tap to expand Buy/Sell & Sparkline + Light & Dark contrast ---
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.goto("/?lang=ar", { waitUntil: "networkidle" });
+    await page.waitForTimeout(300);
+
+    // Arabic freshness text
+    await expect(page.locator("#feed-freshness-text")).toContainText(/آخر تحديث: قبل/);
+
+    // Desktop Buy/Sell columns are hidden on 375px mobile before tapping
+    await expect(page.locator('[data-ws-card="SYP"] [data-col="buy"]')).toBeHidden();
+    await expect(page.locator('[data-ws-card="SYP"] [data-col="sell"]')).toBeHidden();
+    await expect(page.locator('[data-mobile-expanded-panel="SYP"]')).toHaveCount(0);
+
+    // Tapping row expands Buy/Sell and 60x20 sparkline
+    await page.locator('[data-select-asset="SYP"]').click();
+    const expanded = page.locator('[data-mobile-expanded-panel="SYP"]');
+    await expect(expanded).toBeVisible();
+    await expect(expanded.locator("svg.rp-sparkline")).toBeVisible();
+
+    await auditThemeContrast("Mobile 375 AR Light");
+
+    // Toggle Dark theme on mobile 375px & check contrast + zero overflow
+    await page.locator("#btn-header-settings").click();
+    await page.locator("#btn-toggle-theme").click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await auditThemeContrast("Mobile 375 AR Dark");
+
+    await guard.assertClean("UX Audit 375px & 1280px Light & Dark");
+  });
+
+  test("6. Unified Design System: Pegged SAR Dialog, SYP Parallel Label, URL Language Lock & Pricing/Legal Themes", async ({
+    page,
+  }, testInfo) => {
+    const isMobile = testInfo.project.name.includes("mobile");
+    const guard = attachStrictGuards(page);
+
+    // 1. URL language lock: stored 'en' preference MUST NOT override Arabic URL /usd-to-syp/
+    await page.goto("/?lang=en", { waitUntil: "networkidle" });
+    await page.evaluate(() => localStorage.setItem("ratepath_lang", "en"));
+    await page.goto("/usd-to-syp/", { waitUntil: "networkidle" });
+    await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+    await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+
+    // 2. Pricing + Legal pages share unified Light/Dark theme + Arabic titles + zero overflow
+    for (const route of ["/pricing/", "/terms/", "/privacy/", "/refund/"]) {
+      await page.goto(route, { waitUntil: "networkidle" });
+      await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+      expect(await page.title()).toMatch(/[\u0600-\u06FF]/);
+      await page.locator("#btn-header-settings").click();
+      await page.locator("#btn-toggle-theme").click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+      await page.locator("#btn-header-settings").click();
+      await page.locator("#btn-toggle-theme").click();
+      await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+    }
+
+    // 3. Asset Detail Dialog: SAR peg badge + no EMA/RSI, SYP consistent label + adaptive 1,000 SYP conversion + no empty '—' timeframe row
+    await page.goto("/?lang=ar", { waitUntil: "networkidle" });
+    await page.waitForTimeout(500);
+
+    // Open SAR dialog
+    await page.locator('[data-select-asset="SAR"]').first().click();
+    if (isMobile) {
+      await page.locator('[data-open-detail="SAR"]').click();
+    }
+    await expect(page.locator("#modal-asset-detail")).toBeVisible();
+    await expect(page.locator("#detail-modal-peg-badge")).toContainText("مربوط بالدولار عند 3.75");
+    await page.waitForTimeout(900);
+    const sarText = await page.locator("#detail-analysis-box").innerText();
+    expect(sarText).not.toContain("RSI(14)");
+    expect(sarText).not.toContain("EMA20");
+    await page.locator("#btn-close-detail-modal").click();
+
+    // Open SYP dialog
+    await page.locator('[data-select-asset="SYP"]').first().click();
+    if (isMobile) {
+      await page.locator('[data-open-detail="SYP"]').click();
+    }
+    await expect(page.locator("#modal-asset-detail")).toBeVisible();
+    await expect(page.locator("#detail-modal-subtitle")).toContainText("سعر السوق الموازي – SP-Today");
+    await expect(page.locator("#detail-conv-amount")).toHaveValue("1000");
+    await page.waitForTimeout(900);
+    expect(await page.locator("#detail-analysis-box [data-detail-tf]").count()).toBe(0);
+    const sypQuickText = await page.locator("#detail-conv-quick-grid").innerText();
+    expect(sypQuickText).not.toMatch(/\b0\.02\b/);
+    await page.locator("#btn-close-detail-modal").click();
+
+    await guard.assertClean(`Unified Design System (${testInfo.project.name})`);
   });
 });

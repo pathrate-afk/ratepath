@@ -29,8 +29,10 @@ def test_cro_resilience_config_seo_and_zero_dev_warnings() -> None:
     assert "Collecting samples" not in quant_js
     assert "--:-- UTC" not in index_html
 
-    # 2. Live UTC clock + instant fallback snapshot + USDT in default workspace
-    assert "startLiveUtcClock" in app_js
+    # 2. Local-time freshness (zero UTC clocks) + instant fallback snapshot + USDT in default workspace
+    assert "renderFeedFreshness" in app_js
+    assert "formatCurrentLocalTime" in app_js
+    assert "startLiveUtcClock" not in app_js
     assert "bootstrapInitialSnapshot" in app_js
     assert "FALLBACK_FEED_SNAPSHOT" in app_js
     assert '"USDT"' in ws_js

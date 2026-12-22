@@ -166,7 +166,8 @@ export function buildAssetCatalog(feed, catalogFeed = null, customAssets = {}) {
       buyRate: entry?.buy_rate || null,
       sellRate: entry?.sell_rate || null,
       logoUrl: "",
-      change24hPct: null,
+      change24hPct: fiatRates[code]?.change_24h_pct ?? entry?.change_24h_pct ?? catMeta?.change_24h_pct ?? null,
+      history7d: entry?.history_7d || catMeta?.history_7d || feed?.history_7d?.[code] || feed?.history?.[code] || catalogFeed?.history_7d?.[code] || catalogFeed?.history?.[code] || null,
     };
   };
 
@@ -189,7 +190,8 @@ export function buildAssetCatalog(feed, catalogFeed = null, customAssets = {}) {
       usdPerUnitScaled: usdScaled,
       signal: resolveSignal(biasScore.XAU),
       logoUrl: "",
-      change24hPct: null,
+      change24hPct: extM?.change_24h_pct ?? feed?.gold?.change_24h_pct ?? null,
+      history7d: extM?.history_7d || feed?.gold?.history_7d?.[id] || feed?.history_7d?.[id] || feed?.history?.[id] || catalogFeed?.history_7d?.[id] || catalogFeed?.history?.[id] || null,
     };
   };
 
@@ -198,7 +200,7 @@ export function buildAssetCatalog(feed, catalogFeed = null, customAssets = {}) {
     const cmcMeta = extCryptoById[code] || extCryptoBySym[code] || {};
     const rawUsd = asset.spot_price || cmcMeta.price_usd || (code === "USDT" ? "1.0000" : "1");
     const usdScaled = parseDecimalToScaled(rawUsd) || SCALE;
-    const chg24 = cmcMeta.change_24h_pct || null;
+    const chg24 = asset?.change_24h_pct ?? cmcMeta?.change_24h_pct ?? null;
     return {
       id: code,
       code,
@@ -215,6 +217,7 @@ export function buildAssetCatalog(feed, catalogFeed = null, customAssets = {}) {
       cmcRank: cmcMeta.rank ?? (code === "USDT" ? 3 : null),
       logoUrl: cmcMeta.logo_url || "",
       change24hPct: chg24,
+      history7d: asset?.history_7d || cmcMeta?.history_7d || cmcMeta?.sparkline_7d || feed?.history_7d?.[code] || feed?.history?.[code] || catalogFeed?.history_7d?.[code] || catalogFeed?.history?.[code] || null,
       unitsPerUsdScaled: (SCALE * SCALE + usdScaled / 2n) / usdScaled,
       usdPerUnitScaled: usdScaled,
       signal: biasScore[code] ? resolveSignal(biasScore[code]) : signalFromPct(chg24, "neutral"),
@@ -226,7 +229,7 @@ export function buildAssetCatalog(feed, catalogFeed = null, customAssets = {}) {
     const usdScaled = parseDecimalToScaled(rawUsd) || SCALE;
     const displayDec =
       usdScaled >= SCALE * 1000n ? 6 : usdScaled >= SCALE ? 4 : 2;
-    const chg24 = coin.change_24h_pct || "0.00";
+    const chg24 = coin.change_24h_pct ?? null;
     return {
       id: coin.id,
       code: coin.symbol,
@@ -243,6 +246,7 @@ export function buildAssetCatalog(feed, catalogFeed = null, customAssets = {}) {
       cmcRank: coin.rank ?? null,
       logoUrl: coin.logo_url || "",
       change24hPct: chg24,
+      history7d: coin.history_7d || coin.sparkline_7d || feed?.history_7d?.[coin.id] || catalogFeed?.history_7d?.[coin.id] || null,
       unitsPerUsdScaled: (SCALE * SCALE + usdScaled / 2n) / usdScaled,
       usdPerUnitScaled: usdScaled,
       signal: signalFromPct(chg24, "neutral"),

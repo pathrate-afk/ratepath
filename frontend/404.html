@@ -1,38 +1,95 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="robots" content="noindex" />
-  <title>404 — RatePath (ريت باث)</title>
+  <title>الصفحة غير موجودة (404) | ريت باث (RatePath)</title>
+  <meta name="theme-color" content="#F5F4EF" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="stylesheet" href="/styles/tailwind.min.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="/styles/tailwind.min.css?v=20261218_v1" />
+  <link rel="stylesheet" href="/styles/terminal.css?v=20261218_v1" />
 </head>
-<body class="bg-[#070B14] text-slate-100 min-h-screen flex items-center justify-center p-5">
-  <main class="max-w-md w-full text-center space-y-4 p-6 rounded-2xl bg-slate-900 border border-slate-800 shadow-2xl">
-    <picture>
-      <source srcset="/icons/logo-mark.webp" type="image/webp" />
-      <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="48" height="48"
-        class="w-10 h-10 mx-auto rounded-xl ring-1 ring-amber-400/45" />
-    </picture>
-    <div class="space-y-1.5">
-      <p class="text-xs font-mono font-bold tracking-widest text-amber-400">ERROR 404</p>
-      <h1 class="text-lg font-extrabold text-white">Page Not Found • الصفحة غير موجودة</h1>
-      <p class="text-xs text-slate-400 leading-relaxed">
-        The requested resource does not exist on RatePath. Return to the live market terminal below.
-      </p>
-      <p class="text-xs text-slate-400 leading-relaxed" dir="rtl">
-        الصفحة المطلوبة غير موجودة على ريت باث. يمكنك العودة إلى لوحة الأسعار المباشرة أدناه.
-      </p>
-    </div>
-    <div class="flex items-center justify-center gap-2.5 pt-1">
-      <a href="/?lang=en" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-amber-400 hover:bg-amber-300 text-slate-950 transition-colors">
-        English Terminal
+<body class="min-h-screen antialiased flex flex-col"
+  data-title-ar="الصفحة غير موجودة (404) | ريت باث"
+  data-title-en="Page Not Found (404) | RatePath">
+  <header class="rp-header sticky top-0 z-40">
+    <div class="rp-seo-wrap px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
+        <picture class="shrink-0">
+          <source srcset="/icons/logo-mark-80.webp 80w, /icons/logo-mark.webp 256w" sizes="36px" type="image/webp" />
+          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
+        </picture>
+        <span class="text-sm sm:text-base font-bold rp-text-primary whitespace-nowrap" data-ar="ريت باث" data-en="RatePath">ريت باث</span>
       </a>
-      <a href="/?lang=ar" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-400/35 transition-colors">
-        النسخة العربية
-      </a>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" data-active="false" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">EN</button>
+          <button id="btn-lang-ar" type="button" data-active="true" class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">عربي</button>
+        </div>
+        <div id="header-settings-wrap" class="relative">
+          <button id="btn-header-settings" type="button" aria-label="إعدادات العرض" title="الإعدادات"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="header-settings-menu"
+            class="rp-btn-secondary inline-flex items-center justify-center w-9 h-9 rounded-xl shrink-0 cursor-pointer">
+            <span aria-hidden="true" class="text-sm leading-none">⚙️</span>
+          </button>
+          <div id="header-settings-menu" role="menu" aria-labelledby="btn-header-settings"
+            class="hidden rp-settings-menu absolute end-0 mt-2 p-1.5 z-50 space-y-1">
+            <button id="btn-toggle-theme" type="button" role="menuitem" class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+                <span id="theme-toggle-label" data-ar="الوضع المسائي الداكن" data-en="Dark Mode">الوضع المسائي الداكن</span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
+  </header>
+
+  <main class="flex-1 flex items-center justify-center p-5">
+    <section class="rp-card max-w-md w-full text-center p-6 sm:p-8 space-y-5">
+      <div class="space-y-2">
+        <p class="text-xs font-bold rp-text-accent tabular-nums" dir="ltr">404</p>
+        <h1 class="text-xl sm:text-2xl font-bold rp-text-primary"
+          data-ar="الصفحة غير موجودة" data-en="Page Not Found">
+          الصفحة غير موجودة
+        </h1>
+        <p class="text-sm sm:text-base rp-text-secondary leading-relaxed"
+          data-ar="الصفحة المطلوبة غير موجودة على ريت باث. يمكنك العودة إلى أسعار الصرف والذهب المباشرة أدناه."
+          data-en="The page you requested does not exist on RatePath. Return to the live currency and gold rates below.">
+          الصفحة المطلوبة غير موجودة على ريت باث. يمكنك العودة إلى أسعار الصرف والذهب المباشرة أدناه.
+        </p>
+      </div>
+
+      <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-2.5">
+        <a href="/?lang=ar" class="rp-btn-primary py-3 px-5 rounded-xl text-sm font-bold text-center"
+          data-ar="العودة إلى الأسعار المباشرة" data-en="Back to Live Rates">
+          العودة إلى الأسعار المباشرة
+        </a>
+        <a href="/gold-price-today/" class="rp-btn-secondary py-3 px-4 rounded-xl text-sm font-bold text-center"
+          data-ar="سعر الذهب اليوم" data-en="Gold Price Today">
+          سعر الذهب اليوم
+        </a>
+      </div>
+    </section>
   </main>
+
+  <footer class="rp-seo-wrap px-3 sm:px-5 py-6 border-t rp-border-soft text-xs sm:text-sm rp-text-secondary flex flex-wrap items-center justify-between gap-3">
+    <span>© 2026 RatePath • ratepathlive.com</span>
+    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4 font-bold">
+      <a href="/pricing/" class="hover:underline" data-ar="الأسعار" data-en="Pricing">الأسعار</a>
+      <a href="/terms/" class="hover:underline" data-ar="الشروط" data-en="Terms">الشروط</a>
+      <a href="/privacy/" class="hover:underline" data-ar="الخصوصية" data-en="Privacy">الخصوصية</a>
+    </nav>
+  </footer>
+
+  <script type="module" src="/js/pricing-page.js?v=20261218_v1"></script>
 </body>
 </html>

@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RatePath — Quant Odds &amp; Risk Card (Standalone UI Preview)</title>
+  <style>
+    /* =========================================================================
+       RatePath Calm Ergonomic Tokens — Morning Paper (Light) & Velvet Evening (Dark)
+       WCAG AA (>= 4.5:1) contrast across every surface, pill & numeric readout.
+       ========================================================================= */
+    :root,
+    [data-theme="light"] {
+      --bg-canvas: #F5F4EF;
+      --bg-surface: #FFFFFF;
+      --bg-subtle: #EFECE6;
+      --border-soft: #E3DFD7;
+      --text-primary: #1A222D;
+      --text-secondary: #52606D;
+      --accent: #1F6F5B;
+      --accent-soft: #E4F2EC;
+      --accent-text: #155B45;
+      --warn-bg: #FBF1DF;
+      --warn-text: #8A5300;
+      --warn-border: #EED4A6;
+      --danger-bg: #FAEDE9;
+      --danger-text: #A94738;
+      --danger-border: #ECC9BF;
+      --neutral-bar: #CBD2D9;
+      --shadow-card: 0 6px 24px rgba(26, 34, 45, 0.06);
+      --focus-ring: rgba(31, 111, 91, 0.28);
+    }
+
+    [data-theme="dark"] {
+      --bg-canvas: #131B26;
+      --bg-surface: #1B2533;
+      --bg-subtle: #233042;
+      --border-soft: #2B394E;
+      --text-primary: #EDEBE6;
+      --text-secondary: #A4B2C2;
+      --accent: #4FB39B;
+      --accent-soft: rgba(46, 160, 122, 0.16);
+      --accent-text: #6EE7B7;
+      --warn-bg: rgba(234, 179, 8, 0.14);
+      --warn-text: #FCD34D;
+      --warn-border: rgba(234, 179, 8, 0.32);
+      --danger-bg: rgba(224, 108, 95, 0.16);
+      --danger-text: #FCA5A5;
+      --danger-border: rgba(224, 108, 95, 0.34);
+      --neutral-bar: #475569;
+      --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.32);
+      --focus-ring: rgba(79, 179, 155, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: "IBM Plex Sans Arabic", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 16px;
+      line-height: 1.55;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .num {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-variant-numeric: tabular-nums;
+      display: inline-block;
+    }
+
+    .page-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+    }
+
+    /* Preview Controls Toolbar */
+    .preview-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      margin-bottom: 24px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .preview-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .preview-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .toolbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      appearance: none;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .pill-btn[aria-pressed="true"],
+    .pill-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    [data-theme="dark"] .pill-btn[aria-pressed="true"],
+    [data-theme="dark"] .pill-btn.active {
+      color: #0D161F;
+    }
+
+    /* Main Quant Card */
+    .quant-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 20px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .asset-block {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .asset-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .asset-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .asset-meta {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .state-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .state-badge.high {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .state-badge.wait {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid var(--warn-border);
+    }
+
+    .score-chip {
+      padding: 6px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    /* Two-column Golden Ratio Body */
+    .card-body {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 20px;
+      padding: 22px 24px;
+    }
+
+    @media (max-width: 780px) {
+      .card-body {
+        grid-template-columns: 1fr;
+        padding: 18px 16px;
+      }
+      .card-header {
+        padding: 16px;
+      }
+    }
+
+    .section-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-soft);
+      border-radius: 14px;
+      padding: 16px 18px;
+    }
+
+    .section-box + .section-box {
+      margin-top: 14px;
+    }
+
+    .section-title {
+      margin: 0 0 12px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Probability Bar */
+    .odds-bar {
+      display: flex;
+      height: 12px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--border-soft);
+      margin-bottom: 14px;
+    }
+
+    .bar-tp { background: var(--accent); }
+    .bar-sl { background: var(--danger-text); opacity: 0.82; }
+    .bar-open { background: var(--neutral-bar); }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .metric-cell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-bottom: 3px;
+    }
+
+    .metric-val {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .metric-val.pos { color: var(--accent-text); }
+    .metric-val.neg { color: var(--danger-text); }
+
+    .ev-strip {
+      margin-top: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.88rem;
+    }
+
+    .verdict-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .verdict-pill.favorable { background: var(--accent-soft); color: var(--accent-text); }
+    .verdict-pill.neutral { background: var(--warn-bg); color: var(--warn-text); }
+    .verdict-pill.unfavorable { background: var(--danger-bg); color: var(--danger-text); }
+
+    /* MTF & Reference Levels */
+    .tf-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .tf-chip {
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      color: var(--text-primary);
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .block-box {
+      background: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn-text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+    }
+
+    .block-box ul {
+      margin: 6px 0 0;
+      padding-inline-start: 18px;
+    }
+
+    /* Interactive Risk Sizer Panel */
+    .risk-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .field input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-surface);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+      direction: ltr;
+    }
+
+    .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--focus-ring);
+    }
+
+    .risk-result-box {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    .risk-verdict-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .risk-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.86rem;
+      padding: 3px 0;
+    }
+
+    .risk-row span:first-child {
+      color: var(--text-secondary);
+    }
+
+    .risk-row strong {
+      font-weight: 700;
+    }
+
+    .risk-block-list {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-border);
+      color: var(--danger-text);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    /* Footer Disclaimer */
+    .card-footer {
+      padding: 14px 24px;
+      border-top: 1px solid var(--border-soft);
+      background: var(--bg-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .audit-chip {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <main class="page-shell">
+    <!-- Standalone Preview Controls -->
+    <div class="preview-banner" role="region" aria-label="Preview controls">
+      <div class="preview-tag">
+        <span class="preview-dot"></span>
+        <span id="lbl-preview-title">معاينة تصميم بطاقة التحليل الكمي — RatePath (ملف مستقل)</span>
+      </div>
+      <div class="toolbar-controls">
+        <button type="button" class="pill-btn active" data-scenario="btc_high">BTCUSDT · High</button>
+        <button type="button" class="pill-btn" data-scenario="xau_high">XAUUSD · High</button>
+        <button type="button" class="pill-btn" data-scenario="xau_wait">XAUUSD · Wait</button>
+        <button type="button" class="pill-btn" id="btn-lang">EN / عربي</button>
+        <button type="button" class="pill-btn" id="btn-theme">🌙 داكن</button>
+      </div>
+    </div>
+
+    <!-- Minimalist Quant Odds & Risk Card -->
+    <section class="quant-card" aria-label="RatePath Quant Odds and Risk Card">
+      <header class="card-header">
+        <div class="asset-block">
+          <div class="asset-icon" id="asset-badge">BTC</div>
+          <div>
+            <h1 class="asset-title" id="asset-title">بيتكوين مقابل الدولار — BTCUSDT</h1>
+            <p class="asset-meta">
+              <span id="asset-price-wrap"><span id="lbl-last-price">آخر سعر</span>: <strong class="num" id="val-last-price">$44,294.90</strong></span>
+              <span>·</span>
+              <span id="val-age">قبل دقيقتين · bybit_v5</span>
+            </p>
+          </div>
+        </div>
+        <div class="status-cluster">
+          <span class="state-badge high" id="badge-state">🟢 قناعة عالية · HIGH_CONVICTION</span>
+          <span class="score-chip"><span id="lbl-score">القناعة</span>: <span class="num" id="val-score">95/100</span></span>
+        </div>
+      </header>
+
+      <div class="card-body">
+        <!-- Left/Right Primary Column (62%): TimeMachine Odds + Regime & Levels -->
+        <div>
+          <div class="section-box">
+            <h2 class="section-title">
+              <span id="lbl-tm-title">محاكاة TimeMachine (10,000 مسار تاريخي)</span>
+              <span class="verdict-pill favorable" id="val-verdict">FAVORABLE</span>
+            </h2>
+
+            <div class="odds-bar" aria-label="Outcome probability distribution">
+              <div class="bar-tp" id="bar-tp" style="width: 37.67%"></div>
+              <div class="bar-sl" id="bar-sl" style="width: 47.43%"></div>
+              <div class="bar-open" id="bar-open" style="width: 14.90%"></div>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric-cell">
+                <div class="metric-label" id="lbl-tp-pct">الهدف أولاً</div>
+                <div class="metric-val pos num" id="val-tp-pct">37.67%</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label" id="lbl-sl-pct">الوقف أولاً</div>
+                <div class="metric-val neg num" id="val-sl-pct">47.43%</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label" id="lbl-open-pct">مفتوحة بالأفق</div>
+                <div class="metric-val num" id="val-open-pct">14.90%</div>
+              </div>
+            </div>
+
+            <div class="ev-strip">
+              <div><span id="lbl-ev">القيمة المتوقعة (EV)</span>: <strong class="num" id="val-ev">+0.3099R</strong></div>
+              <div><span id="lbl-net-rr">صافي العائد للمخاطرة</span>: <strong class="num" id="val-net-rr">1.88</strong></div>
+              <div><span id="lbl-replay">إعادة اختبار 90 يوم</span>: <strong class="num" id="val-replay">516</strong></div>
+            </div>
+          </div>
+
+          <div class="section-box">
+            <h2 class="section-title">
+              <span id="lbl-regime-title">توافق الأطر الزمنية والمستويات المرجعية</span>
+              <span class="num" id="val-direction">SHORT</span>
+            </h2>
+
+            <div class="tf-row" id="tf-row">
+              <span class="tf-chip">15m: <strong class="num">DOWN</strong></span>
+              <span class="tf-chip">1H: <strong class="num">DOWN</strong></span>
+              <span class="tf-chip">4H: <strong class="num">DOWN</strong></span>
+              <span class="tf-chip" id="val-regime-chip">TRENDING_DOWN</span>
+            </div>
+
+            <div class="levels-grid" id="levels-grid">
+              <div class="metric-cell">
+                <div class="metric-label" id="lbl-entry">مرجع الدخول</div>
+                <div class="metric-val num" id="val-entry">44294.90</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label" id="lbl-sl">مرجع الوقف</div>
+                <div class="metric-val neg num" id="val-sl">45571.98</div>
+              </div>
+              <div class="metric-cell">
+                <div class="metric-label" id="lbl-tp">مرجع الهدف</div>
+                <div class="metric-val pos num" id="val-tp">41740.73</div>
+              </div>
+            </div>
+
+            <div class="block-box hidden" id="wait-block-box">
+              <strong id="lbl-block-title">أسباب الصمت الوقائي (WAIT / NO_EDGE):</strong>
+              <ul id="wait-block-list"></ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- Companion Column (38%): Exact BigInt Risk Sizer -->
+        <aside class="section-box" aria-label="Interactive BigInt Risk Sizer">
+          <h2 class="section-title">
+            <span id="lbl-risk-title">حاسبة المخاطرة الدقيقة (BigInt)</span>
+            <span class="num" id="risk-sym-tag">BTCUSDT</span>
+          </h2>
+
+          <div class="risk-form">
+            <div class="field">
+              <label for="in-bal" id="lbl-in-bal">الرصيد ($)</label>
+              <input id="in-bal" type="text" value="5000" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="in-risk" id="lbl-in-risk">المخاطرة (%)</label>
+              <input id="in-risk" type="text" value="1" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="in-entry" id="lbl-in-entry">الدخول</label>
+              <input id="in-entry" type="text" value="44294.90" inputmode="decimal" />
+            </div>
+            <div class="field">
+              <label for="in-sl" id="lbl-in-sl">الوقف</label>
+              <input id="in-sl" type="text" value="45571.98" inputmode="decimal" />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <label for="in-tp" id="lbl-in-tp">الهدف</label>
+              <input id="in-tp" type="text" value="41740.73" inputmode="decimal" />
+            </div>
+          </div>
+
+          <div class="risk-result-box">
+            <div class="risk-verdict-row">
+              <span id="lbl-risk-verdict">قرار المخاطرة</span>
+              <span class="verdict-pill favorable" id="out-verdict">✅ PASS</span>
+            </div>
+            <div class="risk-row">
+              <span id="lbl-out-size">الحجم المقترح (ROUND_DOWN)</span>
+              <strong class="num" id="out-size">0.0375 BTC</strong>
+            </div>
+            <div class="risk-row">
+              <span id="lbl-out-notional">القيمة الاسمية</span>
+              <strong class="num" id="out-notional">$1,661.06</strong>
+            </div>
+            <div class="risk-row">
+              <span id="lbl-out-lev">الرافعة الفعلية / الحد الأقصى</span>
+              <strong class="num" id="out-lev">0.33x / 3x</strong>
+            </div>
+            <div class="risk-row">
+              <span id="lbl-out-risk">المخاطرة الفعلية / المخططة</span>
+              <strong class="num" id="out-risk">$49.88 / $50.00</strong>
+            </div>
+            <div class="risk-row">
+              <span id="lbl-out-rr">صافي R:R (بعد العمولات)</span>
+              <strong class="num" id="out-rr">1.88</strong>
+            </div>
+            <div class="risk-block-list hidden" id="out-blocks"></div>
+          </div>
+        </aside>
+      </div>
+
+      <footer class="card-footer">
+        <span id="lbl-disclaimer">بيانات ومحاكاة إحصائية لأغراض تحليلية فقط — ليست نصيحة مالية أو ضماناً للأداء المستقبلي.</span>
+        <span class="audit-chip" id="lbl-audit">معايرة حية: 0 إشارة مغلقة (قيد التجميع الشفاف)</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    // Pure exact BigInt RiskSizer matching Python `RiskSizer` & `shared/quant_skills.js`
+    const SCALE_8 = 100000000n;
+    const SPECS = {
+      BTCUSDT: { symbol: "BTCUSDT", stepDec: 4, stepStr: "0.0001", mult: 1n, maxLev: 3n, maxLev2dp: 300n, unit: "BTC", bps: 12n, fixed4dp: 0n },
+      XAUUSD:  { symbol: "XAUUSD",  stepDec: 2, stepStr: "0.01",   mult: 100n, maxLev: 10n, maxLev2dp: 1000n, unit: "lots", bps: 0n, fixed4dp: 4000n },
+    };
+
+    function parseDec8(raw) {
+      const s = String(raw || "").trim().replace(/,/g, "").replace(/^[$]/, "").replace(/%$/, "");
+      const m = s.match(/^([+-])?(\d+)(?:\.(\d+))?$/);
+      if (!m) return null;
+      const frac = ((m[3] || "") + "00000000").slice(0, 8);
+      let v = BigInt(m[2]) * SCALE_8 + BigInt(frac);
+      if (m[1] === "-" && v !== 0n) v = -v;
+      return v;
+    }
+
+    function divHalfUp(n, d) {
+      const neg = (n < 0n) !== (d < 0n);
+      const a = n < 0n ? -n : n, b = d < 0n ? -d : d;
+      let q = a / b;
+      if ((a % b) * 2n >= b) q += 1n;
+      return neg && q !== 0n ? -q : q;
+    }
+
+    function fmtScaled(v, dec) {
+      const neg = v < 0n ? "-" : "";
+      const a = v < 0n ? -v : v;
+      const f = 10n ** BigInt(dec);
+      return `${neg}${(a / f).toString()}.${(a % f).toString().padStart(dec, "0")}`;
+    }
+
+    function evalRisk(symbol, balStr, riskStr, entryStr, slStr, tpStr) {
+      const spec = SPECS[symbol] || SPECS.BTCUSDT;
+      const bal = parseDec8(balStr), rPct = parseDec8(riskStr), entry = parseDec8(entryStr), sl = parseDec8(slStr), tp = parseDec8(tpStr);
+      if (!bal || !rPct || !entry || !sl || !tp || bal <= 0n || rPct <= 0n || rPct > 100n * SCALE_8) {
+        return { verdict: "BLOCK", size: fmtScaled(0n, spec.stepDec), unit: spec.unit, notional: "0.00", lev: "0.00", maxLev: spec.maxLev.toString(), actualRisk: "0.00", plannedRisk: "0.00", netRr: "0.00", reasons: ["INVALID_INPUTS"] };
+      }
+      let gRisk, gRew;
+      if (tp > entry && entry > sl) { gRisk = entry - sl; gRew = tp - entry; }
+      else if (tp < entry && entry < sl) { gRisk = sl - entry; gRew = entry - tp; }
+      else {
+        return { verdict: "BLOCK", size: fmtScaled(0n, spec.stepDec), unit: spec.unit, notional: "0.00", lev: "0.00", maxLev: spec.maxLev.toString(), actualRisk: "0.00", plannedRisk: "0.00", netRr: "0.00", reasons: ["INVALID_PRICE_LEVELS"] };
+      }
+      const cost4 = (spec.bps > 0n ? divHalfUp(entry * spec.bps, 100000000n) : 0n) + spec.fixed4dp;
+      const cost8 = cost4 * 10000n;
+      const nRisk = gRisk + cost8, nRew = gRew - cost8;
+      const netRr2 = divHalfUp(nRew * 100n, nRisk);
+      const reasons = [];
+      if (netRr2 < 120n) reasons.push(`NET_RR_BELOW_MIN:${fmtScaled(netRr2, 2)}<1.2`);
+      const planned2 = (bal * rPct) / 10000000000000000n;
+      const riskPerC8 = nRisk * spec.mult;
+      const qtySteps = (planned2 * (10n ** BigInt(6 + spec.stepDec))) / riskPerC8;
+      if (qtySteps < 1n) reasons.push(`SIZE_BELOW_MIN_STEP:${fmtScaled(qtySteps, spec.stepDec)}<${spec.stepStr}`);
+      const den = 10n ** BigInt(spec.stepDec + 8);
+      const notional2 = divHalfUp(qtySteps * spec.mult * entry * 100n, den);
+      const lev2 = divHalfUp(notional2 * SCALE_8, bal);
+      const actual2 = divHalfUp(qtySteps * riskPerC8 * 100n, den);
+      if (lev2 > spec.maxLev2dp) reasons.push(`LEVERAGE_EXCEEDS_CAP:${fmtScaled(lev2, 2)}x>${spec.maxLev}x`);
+      return {
+        verdict: reasons.length === 0 ? "PASS" : "BLOCK",
+        size: fmtScaled(qtySteps, spec.stepDec),
+        unit: spec.unit,
+        notional: fmtScaled(notional2, 2),
+        lev: fmtScaled(lev2, 2),
+        maxLev: spec.maxLev.toString(),
+        actualRisk: fmtScaled(actual2, 2),
+        plannedRisk: fmtScaled(planned2, 2),
+        netRr: fmtScaled(netRr2, 2),
+        reasons,
+      };
+    }
+
+    const SCENARIOS = {
+      btc_high: {
+        symbol: "BTCUSDT", badge: "BTC",
+        titleAr: "بيتكوين مقابل الدولار — BTCUSDT", titleEn: "Bitcoin Spot / Perp — BTCUSDT",
+        price: "$44,294.90", ageAr: "قبل دقيقتين · bybit_v5", ageEn: "2m ago · bybit_v5",
+        state: "HIGH_CONVICTION", score: 95, direction: "SHORT", regime: "TRENDING_DOWN",
+        tfs: { "15m": "DOWN", "1H": "DOWN", "4H": "DOWN" },
+        tpPct: "37.67", slPct: "47.43", openPct: "14.90", ev: "+0.3099R", netRr: "1.88", replay: "516", verdict: "FAVORABLE",
+        levels: { entry: "44294.90", sl: "45571.98", tp: "41740.73" },
+        blocks: [], defaultBal: "5000", defaultRisk: "1",
+      },
+      xau_high: {
+        symbol: "XAUUSD", badge: "XAU",
+        titleAr: "أونصة الذهب العالمي — XAUUSD", titleEn: "Spot Gold — XAUUSD",
+        price: "$2,672.40", ageAr: "قبل 4 دقائق · twelvedata", ageEn: "4m ago · twelvedata",
+        state: "HIGH_CONVICTION", score: 88, direction: "LONG", regime: "TRENDING_UP",
+        tfs: { "15m": "UP", "1H": "UP", "4H": "UP" },
+        tpPct: "52.10", slPct: "35.40", openPct: "12.50", ev: "+0.4180R", netRr: "1.92", replay: "492", verdict: "FAVORABLE",
+        levels: { entry: "2672.40", sl: "2658.00", tp: "2701.20" },
+        blocks: [], defaultBal: "10000", defaultRisk: "1",
+      },
+      xau_wait: {
+        symbol: "XAUUSD", badge: "XAU",
+        titleAr: "أونصة الذهب العالمي — XAUUSD", titleEn: "Spot Gold — XAUUSD",
+        price: "$2,650.20", ageAr: "قبل دقيقة · twelvedata", ageEn: "1m ago · twelvedata",
+        state: "WAIT_NO_EDGE", score: 0, direction: "NONE", regime: "CHOPPY_RANGE",
+        tfs: { "15m": "NEUTRAL", "1H": "NEUTRAL", "4H": "UP" },
+        tpPct: "0.00", slPct: "0.00", openPct: "100.00", ev: "—", netRr: "—", replay: "—", verdict: "NO_EDGE",
+        levels: null,
+        blocks: ["EVENT_BLACKOUT:US_CPI (±30m window)", "NO_DIRECTIONAL_CONSENSUS (15m/1H sideways chop)"],
+        defaultBal: "10000", defaultRisk: "1", fallbackEntry: "2650.00", fallbackSl: "2640.00", fallbackTp: "2670.00",
+      },
+    };
+
+    const COPY = {
+      ar: {
+        previewTitle: "معاينة تصميم بطاقة التحليل الكمي — RatePath (ملف مستقل)",
+        lastPrice: "آخر سعر", score: "القناعة",
+        highState: "🟢 قناعة عالية · HIGH_CONVICTION", waitState: "⏸ انتظار (لا توجد أفضلية) · WAIT_NO_EDGE",
+        tmTitle: "محاكاة TimeMachine (10,000 مسار)", tpPct: "الهدف أولاً", slPct: "الوقف أولاً", openPct: "مفتوحة بالأفق",
+        ev: "القيمة المتوقعة (EV)", netRr: "صافي R:R", replay: "نوافذ 90 يوم",
+        regimeTitle: "توافق الأطر الزمنية والمستويات المرجعية", entry: "مرجع الدخول", sl: "مرجع الوقف", tp: "مرجع الهدف",
+        blockTitle: "أسباب الصمت الوقائي (WAIT / NO_EDGE):",
+        riskTitle: "حاسبة المخاطرة الدقيقة (BigInt)", inBal: "الرصيد ($)", inRisk: "المخاطرة (%)", inEntry: "الدخول", inSl: "الوقف", inTp: "الهدف",
+        riskVerdict: "قرار المخاطرة", outSize: "الحجم المقترح (تقريب للأسفل)", outNotional: "القيمة الاسمية",
+        outLev: "الرافعة الفعلية / الحد الأقصى", outRisk: "المخاطرة الفعلية / المخططة", outRr: "صافي R:R (بعد العمولات)",
+        disclaimer: "بيانات ومحاكاة إحصائية لأغراض تحليلية فقط — ليست نصيحة مالية أو ضماناً للأداء المستقبلي.",
+        audit: "سجل المعايرة: إحصائيات حقيقية تتحدث تلقائياً بعد إغلاق كل إشارة",
+        themeDark: "🌙 داكن", themeLight: "☀️ نهاري",
+      },
+      en: {
+        previewTitle: "RatePath Quant Odds & Risk Card — Standalone UI Preview",
+        lastPrice: "Last Price", score: "Conviction",
+        highState: "🟢 HIGH_CONVICTION", waitState: "⏸ WAIT / NO_EDGE",
+        tmTitle: "TimeMachine Odds (10,000 Paths)", tpPct: "Target First", slPct: "Stop First", openPct: "Open at Horizon",
+        ev: "Expected Value (EV)", netRr: "Net R:R", replay: "90d Replay Windows",
+        regimeTitle: "MTF Alignment & Reference Levels", entry: "Reference Entry", sl: "Reference Stop", tp: "Reference Target",
+        blockTitle: "Silence / Blocking Gates (WAIT_NO_EDGE):",
+        riskTitle: "Exact BigInt Risk Sizer", inBal: "Balance ($)", inRisk: "Risk (%)", inEntry: "Entry", inSl: "Stop Loss", inTp: "Take Profit",
+        riskVerdict: "Risk Verdict", outSize: "Position Size (ROUND_DOWN)", outNotional: "Notional Value",
+        outLev: "Effective Leverage / Cap", outRisk: "Actual / Planned Risk", outRr: "Net R:R (after friction)",
+        disclaimer: "Analytical & statistical simulation data only — not financial advice or a guarantee of future performance.",
+        audit: "Audited Calibration: real outcomes update automatically on close",
+        themeDark: "🌙 Dark", themeLight: "☀️ Light",
+      },
+    };
+
+    let currentLang = "ar";
+    let currentTheme = "light";
+    let currentScenarioKey = "btc_high";
+
+    const $ = (id) => document.getElementById(id);
+
+    function renderRisk() {
+      const sc = SCENARIOS[currentScenarioKey];
+      const r = evalRisk(sc.symbol, $("in-bal").value, $("in-risk").value, $("in-entry").value, $("in-sl").value, $("in-tp").value);
+      const pass = r.verdict === "PASS";
+      $("out-verdict").textContent = pass ? "✅ PASS" : "🛑 BLOCK";
+      $("out-verdict").className = `verdict-pill ${pass ? "favorable" : "unfavorable"}`;
+      $("out-size").textContent = `${r.size} ${r.unit}`;
+      $("out-notional").textContent = `$${r.notional}`;
+      $("out-lev").textContent = `${r.lev}x / ${r.maxLev}x`;
+      $("out-risk").textContent = `$${r.actualRisk} / $${r.plannedRisk}`;
+      $("out-rr").textContent = r.netRr;
+      const bEl = $("out-blocks");
+      if (r.reasons.length > 0) {
+        bEl.classList.remove("hidden");
+        bEl.textContent = r.reasons.join(" · ");
+      } else {
+        bEl.classList.add("hidden");
+      }
+    }
+
+    function renderAll(resetInputs = false) {
+      const sc = SCENARIOS[currentScenarioKey];
+      const t = COPY[currentLang];
+      document.documentElement.lang = currentLang;
+      document.documentElement.dir = currentLang === "ar" ? "rtl" : "ltr";
+      document.documentElement.dataset.theme = currentTheme;
+
+      $("lbl-preview-title").textContent = t.previewTitle;
+      $("btn-theme").textContent = currentTheme === "light" ? t.themeDark : t.themeLight;
+      $("asset-badge").textContent = sc.badge;
+      $("asset-title").textContent = currentLang === "ar" ? sc.titleAr : sc.titleEn;
+      $("lbl-last-price").textContent = t.lastPrice;
+      $("val-last-price").textContent = sc.price;
+      $("val-age").textContent = currentLang === "ar" ? sc.ageAr : sc.ageEn;
+
+      const isHigh = sc.state === "HIGH_CONVICTION";
+      $("badge-state").textContent = isHigh ? t.highState : t.waitState;
+      $("badge-state").className = `state-badge ${isHigh ? "high" : "wait"}`;
+      $("lbl-score").textContent = t.score;
+      $("val-score").textContent = `${sc.score}/100`;
+
+      $("lbl-tm-title").textContent = t.tmTitle;
+      $("val-verdict").textContent = sc.verdict;
+      $("val-verdict").className = `verdict-pill ${sc.verdict === "FAVORABLE" ? "favorable" : "neutral"}`;
+      $("bar-tp").style.width = `${sc.tpPct}%`;
+      $("bar-sl").style.width = `${sc.slPct}%`;
+      $("bar-open").style.width = `${sc.openPct}%`;
+
+      $("lbl-tp-pct").textContent = t.tpPct;
+      $("val-tp-pct").textContent = `${sc.tpPct}%`;
+      $("lbl-sl-pct").textContent = t.slPct;
+      $("val-sl-pct").textContent = `${sc.slPct}%`;
+      $("lbl-open-pct").textContent = t.openPct;
+      $("val-open-pct").textContent = `${sc.openPct}%`;
+
+      $("lbl-ev").textContent = t.ev;
+      $("val-ev").textContent = sc.ev;
+      $("lbl-net-rr").textContent = t.netRr;
+      $("val-net-rr").textContent = sc.netRr;
+      $("lbl-replay").textContent = t.replay;
+      $("val-replay").textContent = sc.replay;
+
+      $("lbl-regime-title").textContent = t.regimeTitle;
+      $("val-direction").textContent = sc.direction;
+      $("tf-row").innerHTML = `
+        <span class="tf-chip">15m: <strong class="num">${sc.tfs["15m"]}</strong></span>
+        <span class="tf-chip">1H: <strong class="num">${sc.tfs["1H"]}</strong></span>
+        <span class="tf-chip">4H: <strong class="num">${sc.tfs["4H"]}</strong></span>
+        <span class="tf-chip">${sc.regime}</span>
+      `;
+
+      if (sc.levels) {
+        $("levels-grid").classList.remove("hidden");
+        $("wait-block-box").classList.add("hidden");
+        $("lbl-entry").textContent = t.entry;
+        $("lbl-sl").textContent = t.sl;
+        $("lbl-tp").textContent = t.tp;
+        $("val-entry").textContent = sc.levels.entry;
+        $("val-sl").textContent = sc.levels.sl;
+        $("val-tp").textContent = sc.levels.tp;
+      } else {
+        $("levels-grid").classList.add("hidden");
+        $("wait-block-box").classList.remove("hidden");
+        $("lbl-block-title").textContent = t.blockTitle;
+        $("wait-block-list").innerHTML = sc.blocks.map((b) => `<li class="num">${b}</li>`).join("");
+      }
+
+      $("lbl-risk-title").textContent = t.riskTitle;
+      $("risk-sym-tag").textContent = sc.symbol;
+      $("lbl-in-bal").textContent = t.inBal;
+      $("lbl-in-risk").textContent = t.inRisk;
+      $("lbl-in-entry").textContent = t.inEntry;
+      $("lbl-in-sl").textContent = t.inSl;
+      $("lbl-in-tp").textContent = t.inTp;
+      $("lbl-risk-verdict").textContent = t.riskVerdict;
+      $("lbl-out-size").textContent = t.outSize;
+      $("lbl-out-notional").textContent = t.outNotional;
+      $("lbl-out-lev").textContent = t.outLev;
+      $("lbl-out-risk").textContent = t.outRisk;
+      $("lbl-out-rr").textContent = t.outRr;
+      $("lbl-disclaimer").textContent = t.disclaimer;
+      $("lbl-audit").textContent = t.audit;
+
+      if (resetInputs) {
+        $("in-bal").value = sc.defaultBal;
+        $("in-risk").value = sc.defaultRisk;
+        $("in-entry").value = sc.levels ? sc.levels.entry : sc.fallbackEntry;
+        $("in-sl").value = sc.levels ? sc.levels.sl : sc.fallbackSl;
+        $("in-tp").value = sc.levels ? sc.levels.tp : sc.fallbackTp;
+      }
+      renderRisk();
+    }
+
+    document.querySelectorAll("[data-scenario]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        currentScenarioKey = btn.dataset.scenario;
+        document.querySelectorAll("[data-scenario]").forEach((b) => b.classList.toggle("active", b === btn));
+        renderAll(true);
+      });
+    });
+
+    $("btn-theme").addEventListener("click", () => {
+      currentTheme = currentTheme === "light" ? "dark" : "light";
+      renderAll(false);
+    });
+
+    $("btn-lang").addEventListener("click", () => {
+      currentLang = currentLang === "ar" ? "en" : "ar";
+      renderAll(false);
+    });
+
+    ["in-bal", "in-risk", "in-entry", "in-sl", "in-tp"].forEach((id) => {
+      $(id).addEventListener("input", renderRisk);
+    });
+
+    renderAll(true);
+  </script>
+</body>
+</html>

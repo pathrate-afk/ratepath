@@ -13,6 +13,7 @@ import {
 } from "../monetization.config.js";
 import { selectGeoCompliantPartners } from "./affiliates.js";
 import { isCloudSyncConfigured } from "./auth_sync.js";
+import { formatLocalTime } from "./site-chrome.js";
 
 const LOCAL_WATCHLIST_KEY = "ratepath_personal_bot_watchlist_v1";
 const QUANT_CACHE_KEY = "ratepath_cached_quant_v1";
@@ -186,13 +187,13 @@ export function createQuantAndBotController({
       outlookNewsList.innerHTML = data.items
         .slice(0, 3)
         .map((item) => {
-          const pubShort = String(item.published_at || "").slice(11, 16);
+          const pubShort = item.published_at ? formatLocalTime(item.published_at, isAr ? "ar" : "en") : "";
           return `
             <a href="${safeUrl(item.url)}" target="_blank" rel="noopener noreferrer"
               class="block p-2.5 rounded-xl rp-subtle hover:border-[var(--accent-primary)] transition-colors space-y-1">
-              <div class="flex items-center justify-between gap-2 text-[11px]">
+              <div class="flex items-center justify-between gap-2 text-xs">
                 <span class="font-bold rp-text-accent truncate">${esc(item.source)} ↗</span>
-                ${pubShort ? `<span class="rp-text-secondary tabular-nums shrink-0" dir="ltr">${esc(pubShort)} UTC</span>` : ""}
+                ${pubShort ? `<span class="rp-text-secondary tabular-nums shrink-0" dir="ltr">${esc(pubShort)}</span>` : ""}
               </div>
               <p class="text-xs font-semibold rp-text-primary leading-snug line-clamp-2">${esc(item.title)}</p>
             </a>
@@ -272,7 +273,7 @@ export function createQuantAndBotController({
       listEl.innerHTML = data.items
         .map((item) => {
           const cm = catMeta(item.category);
-          const pubShort = `${String(item.published_at || "").slice(11, 16)} UTC`;
+          const pubShort = item.published_at ? formatLocalTime(item.published_at, isAr ? "ar" : "en") : "";
           const hasSeparateSummary = item.summary && item.summary.trim() !== item.title.trim();
           return `
             <article id="news-card-${esc(item.id)}" class="p-3 rounded-xl bg-slate-950/75 border border-slate-800/85 hover:border-emerald-400/40 transition-all">
@@ -414,8 +415,8 @@ export function createQuantAndBotController({
             ? `تداول هادئ قرب ${sypMidStr} ل.س للدولار (تعادل نحو ${sypOld} قديمة).`
             : `Steady market rate near ${sypMidStr} SYP per $1 (approx. ${sypOld} old SYP).`
           : isAr
-          ? "السوق الرسمي هادئ ومستقر اليوم."
-          : "Official market rate is steady today.",
+          ? "سعر السوق الموازي (SP-Today) هادئ ومستقر اليوم."
+          : "Parallel market (SP-Today) rate is steady today.",
       },
       {
         tone: btcSig,

@@ -1,75 +1,124 @@
 <!DOCTYPE html>
-<html lang="en" dir="ltr" class="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Pricing &amp; Plans | RatePath (ريت باث) — Market Data &amp; Alert Terminal</title>
-  <meta name="description" content="Transparent plans for RatePath (ريت باث) — Live FX, Gold &amp; Crypto data terminal and custom price-alert software. Pay securely with instant USDT or 300+ cryptocurrencies via NOWPayments." />
+  <title>الأسعار والباقات | ريت باث (RatePath)</title>
+  <meta name="description" content="باقات واضحة وشفافة على ريت باث — متابعة فورية لأسعار العملات والذهب وتنبيهات تيليجرام. ادفع بـ USDT أو بأكثر من 300 عملة رقمية بدون تجديد تلقائي." />
+  <meta name="theme-color" content="#F5F4EF" />
   <link rel="canonical" href="https://ratepathlive.com/pricing/" />
+  <link rel="alternate" hreflang="ar" href="https://ratepathlive.com/pricing/?lang=ar" />
+  <link rel="alternate" hreflang="en" href="https://ratepathlive.com/pricing/?lang=en" />
   <link rel="icon" href="/favicon.ico" sizes="any" />
-  <link rel="stylesheet" href="/styles/tailwind.min.css?v=27" />
-  <link rel="stylesheet" href="/styles/terminal.css?v=27" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link id="rp-google-fonts" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="/styles/tailwind.min.css?v=20261218_v1" />
+  <link rel="stylesheet" href="/styles/terminal.css?v=20261218_v1" />
 </head>
-<body class="bg-[#060B14] text-slate-100 min-h-screen antialiased">
-  <header class="sticky top-0 z-40 bg-[#070C17]/95 backdrop-blur-md border-b border-slate-800/90">
-    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-      <a href="/" class="flex items-center gap-2.5">
-        <picture>
-          <source srcset="/icons/logo-mark.webp" type="image/webp" />
-          <img src="/icons/logo-mark.png" alt="RatePath" width="36" height="36" class="w-9 h-9 rounded-xl ring-1 ring-emerald-400/40 object-cover" />
+<body class="min-h-screen antialiased"
+  data-title-ar="الأسعار والباقات | ريت باث (RatePath)"
+  data-title-en="Pricing &amp; Plans | RatePath (ريت باث)">
+  <header class="rp-header sticky top-0 z-40">
+    <div class="rp-seo-wrap px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <a href="/" class="flex items-center gap-2 sm:gap-2.5 min-w-0 shrink-0 focus:outline-none">
+        <picture class="shrink-0">
+          <source srcset="/icons/logo-mark-80.webp 80w, /icons/logo-mark.webp 256w" sizes="36px" type="image/webp" />
+          <img src="/icons/logo-mark.png" alt="RatePath | ريت باث" width="36" height="36"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl shrink-0 object-cover border rp-border-soft" />
         </picture>
-        <span class="text-base font-extrabold text-white">RatePath <span class="text-amber-400 text-xs">• ريت باث</span></span>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="text-sm sm:text-base font-bold rp-text-primary whitespace-nowrap" data-ar="ريت باث" data-en="RatePath">ريت باث</span>
+            <span class="text-xs font-bold rp-text-accent hidden sm:inline whitespace-nowrap" data-ar="• RatePath" data-en="• ريت باث">• RatePath</span>
+          </div>
+          <p class="hidden sm:block text-xs rp-text-secondary leading-tight" data-ar="مسار العملات والذهب" data-en="Currencies &amp; Gold Path">مسار العملات والذهب</p>
+        </div>
       </a>
-      <div class="flex items-center gap-2">
-        <a href="/" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 border border-slate-800 hover:border-slate-600 text-slate-200" data-en="← Terminal" data-ar="← المنصة">← Terminal</a>
-        <button id="page-lang-toggle" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 border border-slate-700 hover:border-amber-400/60 text-slate-100">🇸🇦 العربية</button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="rp-lang-group inline-flex items-center p-0.5 rounded-xl" role="group" aria-label="Language switcher">
+          <button id="btn-lang-en" type="button" data-active="false"
+            class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
+            EN
+          </button>
+          <button id="btn-lang-ar" type="button" data-active="true"
+            class="rp-lang-btn px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer">
+            عربي
+          </button>
+        </div>
+
+        <div id="header-settings-wrap" class="relative">
+          <button id="btn-header-settings" type="button" aria-label="إعدادات العرض" title="الإعدادات"
+            aria-haspopup="menu" aria-expanded="false" aria-controls="header-settings-menu"
+            class="rp-btn-secondary inline-flex items-center justify-center w-9 h-9 rounded-xl shrink-0 cursor-pointer">
+            <span aria-hidden="true" class="text-sm leading-none">⚙️</span>
+          </button>
+          <div id="header-settings-menu" role="menu" aria-labelledby="btn-header-settings"
+            class="hidden rp-settings-menu absolute end-0 mt-2 p-1.5 z-50 space-y-1">
+            <button id="btn-toggle-theme" type="button" role="menuitem" aria-label="التبديل إلى الوضع المسائي الداكن"
+              class="rp-menu-item cursor-pointer">
+              <span class="inline-flex items-center gap-2">
+                <span id="theme-toggle-icon" aria-hidden="true" class="text-sm leading-none">🌙</span>
+                <span id="theme-toggle-label" data-ar="الوضع المسائي الداكن" data-en="Dark Mode">الوضع المسائي الداكن</span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <a href="/"
+          class="rp-btn-secondary inline-flex items-center px-3 h-9 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap"
+          data-ar="الأسعار المباشرة" data-en="Live Rates">
+          الأسعار المباشرة
+        </a>
       </div>
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-10 space-y-8">
-    <section class="text-center max-w-3xl mx-auto space-y-3">
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/35"
-        data-en="INSTANT USDT &amp; 300+ CRYPTOCURRENCIES • CARD COMING SOON"
-        data-ar="دفع فوري بـ USDT وأكثر من 300 عملة رقمية • البطاقة البنكية قريباً">
-        INSTANT USDT &amp; 300+ CRYPTOCURRENCIES • CARD COMING SOON
+  <main class="rp-seo-wrap px-3 sm:px-5 py-8 sm:py-10 space-y-8">
+    <section class="text-center max-w-2xl mx-auto space-y-3">
+      <span class="rp-peg-badge inline-flex items-center px-3 py-1 text-xs font-bold"
+        data-ar="دفع فوري بـ USDT و +300 عملة رقمية • بدون تجديد تلقائي"
+        data-en="Instant USDT &amp; 300+ Crypto • No Auto-Renewal">
+        دفع فوري بـ USDT و +300 عملة رقمية • بدون تجديد تلقائي
       </span>
-      <h1 class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight"
-        data-en="Simple, Transparent Pricing — No Auto-Renewal"
-        data-ar="باقات واضحة وشفافة — بدون تجديد تلقائي إجباري">
-        Simple, Transparent Pricing — No Auto-Renewal
+      <h1 class="text-2xl sm:text-4xl font-bold rp-text-primary leading-snug"
+        data-ar="باقات واضحة وبسيطة لمتابعة السوق يومياً"
+        data-en="Simple, Transparent Plans for Daily Tracking">
+        باقات واضحة وبسيطة لمتابعة السوق يومياً
       </h1>
-      <p class="text-sm text-slate-300 leading-relaxed"
-        data-en="Unlock RatePath real-time multi-asset tracking, private bilingual VIP channel analytics, funding-rate radar, and instant Telegram price alerts. Pay with direct USDT (BEP-20 / TON / SOL / TRC-20) or 300+ cryptocurrencies via NOWPayments — instant automated activation."
-        data-ar="فعّل متابعة الأصول اللحظية، قناة VIP الخاصة بالتحليلات وملخصات السوق، رادار فروق التمويل، وتنبيهات الأسعار الفورية على تيليجرام. ادفع مباشرةً بـ USDT أو بأكثر من 300 عملة رقمية عبر NOWPayments مع تفعيل تلقائي فوري.">
-        Unlock RatePath real-time multi-asset tracking, private bilingual VIP channel analytics, funding-rate radar, and instant Telegram price alerts. Pay with direct USDT (BEP-20 / TON / SOL / TRC-20) or 300+ cryptocurrencies via NOWPayments — instant automated activation.
+      <p class="text-sm sm:text-base rp-text-secondary leading-relaxed"
+        data-ar="ابدأ مجاناً على الموقع وبوت تيليجرام، أو رقّ حسابك للحصول على تنبيهات أسعار فورية لعدد أكبر من العملات والذهب وقناة VIP الخاصة."
+        data-en="Start free on the web and Telegram bot, or upgrade for instant price alerts across more assets and private VIP channel updates.">
+        ابدأ مجاناً على الموقع وبوت تيليجرام، أو رقّ حسابك للحصول على تنبيهات أسعار فورية لعدد أكبر من العملات والذهب وقناة VIP الخاصة.
       </p>
     </section>
 
     <!-- Optional Account Linking & USDT Network Bar -->
-    <section class="max-w-3xl mx-auto p-4 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-3">
-      <p class="text-xs font-bold text-slate-200"
-        data-en="Optional: Link your account before checkout for instant Telegram Bot &amp; VIP access"
-        data-ar="اختياري: اربط حسابك قبل الدفع للتفعيل الفوري في بوت تيليجرام وقناة VIP">
-        Optional: Link your account before checkout for instant Telegram Bot &amp; VIP access
+    <section class="max-w-3xl mx-auto rp-card p-4 sm:p-5 space-y-3">
+      <p class="text-sm font-bold rp-text-primary"
+        data-ar="اختياري: اربط حسابك قبل الدفع للتفعيل التلقائي الفوري"
+        data-en="Optional: Link your account before checkout for instant activation">
+        اختياري: اربط حسابك قبل الدفع للتفعيل التلقائي الفوري
       </p>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <input id="pricing-tg-user-id" type="text" inputmode="numeric" dir="ltr"
           aria-label="Telegram User ID"
-          data-placeholder-en="Telegram ID (e.g. 123456789)"
           data-placeholder-ar="معرّف تيليجرام (اختياري)"
-          placeholder="Telegram ID (e.g. 123456789)"
-          class="h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono text-white placeholder:text-slate-500" />
+          data-placeholder-en="Telegram ID (optional)"
+          placeholder="معرّف تيليجرام (اختياري)"
+          class="rp-input h-11 px-3.5 rounded-xl text-sm tabular-nums outline-none" />
         <input id="pricing-user-email" type="email" dir="ltr"
           aria-label="Email address for receipt and sync"
-          data-placeholder-en="Email (optional for sync)"
           data-placeholder-ar="البريد الإلكتروني (اختياري)"
-          placeholder="Email (optional for sync)"
-          class="h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white placeholder:text-slate-500" />
-        <select id="pricing-usdt-network" aria-label="Preferred USDT network"
-          class="h-10 px-3 rounded-xl bg-slate-950 border border-slate-700 text-xs font-semibold text-slate-200">
-          <option value="usdtbsc">USDT (BEP-20 • BSC) ⚡</option>
-          <option value="usdtton">USDT (TON • Telegram) ⚡</option>
+          data-placeholder-en="Email (optional)"
+          placeholder="البريد الإلكتروني (اختياري)"
+          class="rp-input h-11 px-3.5 rounded-xl text-sm outline-none" />
+        <select id="pricing-usdt-network" aria-label="شبكة USDT المفضلة"
+          class="rp-input h-11 px-3.5 rounded-xl text-sm font-bold cursor-pointer">
+          <option value="usdtbsc">USDT (BEP-20 • BSC)</option>
+          <option value="usdtton">USDT (TON • Telegram)</option>
           <option value="usdtsol">USDT (Solana)</option>
           <option value="usdtarb">USDT (Arbitrum)</option>
           <option value="usdttrc20">USDT (TRC-20 • TRON)</option>
@@ -77,124 +126,148 @@
       </div>
     </section>
 
-    <!-- 3 Pricing Tiers -->
+    <!-- 3 Equal Calm Cards — Recommended Business VIP Highlighted with ONE Primary CTA -->
     <section class="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
-      <!-- Free Tier -->
-      <article class="p-6 rounded-2xl bg-slate-900/75 border border-slate-800 flex flex-col justify-between gap-5">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-lg font-extrabold text-white" data-en="Free Terminal" data-ar="الباقة المجانية">Free Terminal</h2>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-800 text-slate-300" data-en="FREE" data-ar="مجاني">FREE</span>
+      <!-- Plan 1: Free -->
+      <article class="rp-card p-6 flex flex-col justify-between gap-6">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-bold rp-text-primary" data-ar="الباقة المجانية" data-en="Free">الباقة المجانية</h2>
+            <span class="rp-pill-neutral px-2.5 py-0.5 text-xs font-bold" data-ar="مجاني" data-en="Free">مجاني</span>
           </div>
-          <div class="text-3xl font-extrabold font-mono text-white" dir="ltr">$0 <span class="text-xs font-normal text-slate-400" data-en="/ month" data-ar="/ شهرياً">/ month</span></div>
-          <ul class="space-y-2 text-xs text-slate-300 leading-relaxed">
-            <li data-en="✓ Live FX, Gold (24K/21K/18K), Silver &amp; Crypto converter" data-ar="✓ محول أسعار فوري للعملات والذهب (24/21/18) والفضة والكريبتو">✓ Live FX, Gold (24K/21K/18K), Silver &amp; Crypto converter</li>
-            <li data-en="✓ Track up to 3 assets in Telegram watchlist" data-ar="✓ متابعة حتى 3 أصول في قائمة بوت تيليجرام">✓ Track up to 3 assets in Telegram watchlist</li>
-            <li data-en="✓ Downloadable PNG quote cards &amp; public news feed" data-ar="✓ بطاقات أسعار PNG قابلة للمشاركة وأخبار عامة">✓ Downloadable PNG quote cards &amp; public news feed</li>
-            <li data-en="✓ Bilingual EN/AR interface with offline PWA cache" data-ar="✓ واجهة عربية/إنجليزية مع عمل دون اتصال (PWA)">✓ Bilingual EN/AR interface with offline PWA cache</li>
-          </ul>
+          <div class="flex items-baseline gap-1.5" dir="ltr">
+            <span class="text-3xl font-bold rp-text-primary tabular-nums">$0</span>
+            <span class="text-sm rp-text-secondary" data-ar="/ شهرياً" data-en="/ month">/ شهرياً</span>
+          </div>
+          <div class="pt-2 border-t rp-border-soft space-y-2.5">
+            <p class="text-xs font-bold rp-text-secondary" data-ar="ماذا تحصل عليه:" data-en="What you get:">ماذا تحصل عليه:</p>
+            <ul class="space-y-2.5 text-sm rp-text-primary leading-relaxed">
+              <li data-ar="✓ أسعار الليرة السورية والذهب والعملات والكريبتو مباشرة" data-en="✓ Live SYP, Gold (24K/21K/18K), FX &amp; Crypto rates">✓ أسعار الليرة السورية والذهب والعملات والكريبتو مباشرة</li>
+              <li data-ar="✓ حاسبة تحويل سريعة مع المعادل بالليرة القديمة" data-en="✓ Instant calculator with old-SYP helper">✓ حاسبة تحويل سريعة مع المعادل بالليرة القديمة</li>
+              <li data-ar="✓ متابعة حتى 3 أصول مع تنبيهات تيليجرام مجاناً" data-en="✓ Track up to 3 assets with free Telegram alerts">✓ متابعة حتى 3 أصول مع تنبيهات تيليجرام مجاناً</li>
+              <li data-ar="✓ عمل سريع بدون اتصال (PWA) وبطاقات أسعار PNG" data-en="✓ Offline-ready PWA &amp; shareable PNG quote cards">✓ عمل سريع بدون اتصال (PWA) وبطاقات أسعار PNG</li>
+            </ul>
+          </div>
         </div>
-        <a href="/" class="block w-full text-center py-2.5 px-4 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 transition-colors"
-          data-en="Open Free Terminal" data-ar="فتح المنصة مجاناً">
-          Open Free Terminal
+        <a href="/" class="rp-btn-secondary block w-full text-center py-3 px-4 rounded-xl text-sm font-bold"
+          data-ar="ابدأ مجاناً الآن" data-en="Start Free Now">
+          ابدأ مجاناً الآن
         </a>
       </article>
 
-      <!-- Business VIP ($10/mo USDT | $20/2mo Card) -->
-      <article class="p-6 rounded-2xl bg-slate-900/90 border border-emerald-400/50 flex flex-col justify-between gap-5">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-lg font-extrabold text-white" data-en="Business VIP" data-ar="باقة Business VIP">Business VIP</h2>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/35" data-en="POPULAR" data-ar="مميزة">POPULAR</span>
+      <!-- Plan 2: Business VIP (RECOMMENDED — ONE Highlighted Card & Primary CTA) -->
+      <article class="rp-card rp-plan-featured p-6 flex flex-col justify-between gap-6">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-bold rp-text-primary" data-ar="باقة Business VIP" data-en="Business VIP">باقة Business VIP</h2>
+            <span class="rp-peg-badge px-2.5 py-0.5 text-xs font-bold" data-ar="الأكثر اختياراً" data-en="Recommended">الأكثر اختياراً</span>
           </div>
-          <div class="text-3xl font-extrabold font-mono text-emerald-300" dir="ltr">$10 <span class="text-xs font-normal text-slate-400" data-en="/ month" data-ar="/ شهرياً">/ month</span></div>
-          <p class="text-[11px] text-slate-400" data-en="30-day one-time pass: $10 via direct USDT or any of 300+ supported coins (BTC, ETH, SOL, TON, USDC…)." data-ar="اشتراك 30 يوماً بدفعة واحدة: 10$ عبر USDT مباشر أو أي عملة من أكثر من 300 عملة رقمية (BTC و ETH و SOL و TON...).">30-day one-time pass: $10 via direct USDT or any of 300+ supported coins (BTC, ETH, SOL, TON, USDC…).</p>
-          <ul class="space-y-2 text-xs text-slate-200 leading-relaxed">
-            <li data-en="✓ Track up to 10 custom assets with live price alerts" data-ar="✓ متابعة حتى 10 أصول مع تنبيهات سعر فورية">✓ Track up to 10 custom assets with live price alerts</li>
-            <li data-en="✓ Private Telegram VIP data &amp; macro analytics feed (AR/EN)" data-ar="✓ دخول قناة VIP الخاصة للتحليلات الإحصائية وملخصات السوق">✓ Private Telegram VIP data &amp; macro analytics feed (AR/EN)</li>
-            <li data-en="✓ 8-hour crypto funding-rate spread monitor" data-ar="✓ رادار فروق معدلات التمويل للعملات الرقمية (كل 8 ساعات)">✓ 8-hour crypto funding-rate spread monitor</li>
-            <li data-en="✓ Dual-horizon AI market forecasts &amp; technical summaries" data-ar="✓ تنبؤات السوق الذكية (سريع/طويل) وملخصات EMA/RSI">✓ Dual-horizon AI market forecasts &amp; technical summaries</li>
-          </ul>
+          <div class="flex items-baseline gap-1.5" dir="ltr">
+            <span class="text-3xl font-bold rp-text-accent tabular-nums">$10</span>
+            <span class="text-sm rp-text-secondary" data-ar="/ 30 يوماً" data-en="/ 30 days">/ 30 يوماً</span>
+          </div>
+          <div class="pt-2 border-t rp-border-soft space-y-2.5">
+            <p class="text-xs font-bold rp-text-secondary" data-ar="ماذا تحصل عليه:" data-en="What you get:">ماذا تحصل عليه:</p>
+            <ul class="space-y-2.5 text-sm rp-text-primary leading-relaxed">
+              <li data-ar="✓ متابعة حتى 10 أصول مع تنبيهات سعر فورية" data-en="✓ Track up to 10 custom assets with instant alerts">✓ متابعة حتى 10 أصول مع تنبيهات سعر فورية</li>
+              <li data-ar="✓ دخول قناة VIP الخاصة بالملخصات اليومية (عربي/إنجليزي)" data-en="✓ Private bilingual VIP channel market summaries">✓ دخول قناة VIP الخاصة بالملخصات اليومية (عربي/إنجليزي)</li>
+              <li data-ar="✓ متابعة حركة الذهب والدولار والكريبتو لحظياً" data-en="✓ Live Gold, USD &amp; Crypto movement radar">✓ متابعة حركة الذهب والدولار والكريبتو لحظياً</li>
+              <li data-ar="✓ دفعة واحدة لـ 30 يوماً — بدون تجديد تلقائي" data-en="✓ One-time 30-day pass — no auto-renewal">✓ دفعة واحدة لـ 30 يوماً — بدون تجديد تلقائي</li>
+            </ul>
+          </div>
         </div>
         <div class="space-y-2">
-          <button type="button" data-card-plan="monthly_business_vip"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 transition-colors"
-            data-en="⚡ Pay $10 / 1 mo — 300+ Coins" data-ar="⚡ ادفع 10$ / شهر — +300 عملة رقمية">
-            ⚡ Pay $10 / 1 mo — 300+ Coins
-          </button>
           <button type="button" data-usdt-plan="monthly_business_vip"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 transition-colors"
-            data-en="₿ Pay $10 / 1 mo — USDT Direct" data-ar="₿ ادفع 10$ / شهر — USDT مباشر">
-            ₿ Pay $10 / 1 mo — USDT Direct
+            class="rp-btn-primary w-full py-3 px-4 rounded-xl text-sm font-bold cursor-pointer"
+            data-ar="اشترك الآن — $10 (USDT مباشر)" data-en="Subscribe — $10 (USDT Direct)">
+            اشترك الآن — $10 (USDT مباشر)
+          </button>
+          <button type="button" data-card-plan="monthly_business_vip"
+            class="rp-btn-secondary w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
+            data-ar="أو ادفع بـ +300 عملة رقمية" data-en="Or pay with 300+ crypto coins">
+            أو ادفع بـ +300 عملة رقمية
           </button>
         </div>
       </article>
 
-      <!-- Personal Bot Pro ($19/mo Card or USDT) -->
-      <article class="p-6 rounded-2xl bg-amber-500/5 border-2 border-amber-400/70 flex flex-col justify-between gap-5">
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-lg font-extrabold text-white" data-en="Personal Bot Pro" data-ar="باقة Personal Bot Pro">Personal Bot Pro</h2>
-            <span class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-amber-400 text-slate-950" data-en="BEST VALUE" data-ar="الأقوى">BEST VALUE</span>
+      <!-- Plan 3: Personal Bot Pro -->
+      <article class="rp-card p-6 flex flex-col justify-between gap-6">
+        <div class="space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-bold rp-text-primary" data-ar="Personal Bot Pro" data-en="Personal Bot Pro">Personal Bot Pro</h2>
+            <span class="rp-pill-neutral px-2.5 py-0.5 text-xs font-bold" data-ar="للمتقدمين" data-en="Pro">للمتقدمين</span>
           </div>
-          <div class="text-3xl font-extrabold font-mono text-amber-300" dir="ltr">$19 <span class="text-xs font-normal text-slate-400" data-en="/ month" data-ar="/ شهرياً">/ month</span></div>
-          <p class="text-[11px] text-slate-400" data-en="30-day one-time pass: $19 via direct USDT or any of 300+ supported cryptocurrencies." data-ar="اشتراك 30 يوماً بدفعة واحدة: 19$ عبر USDT مباشر أو أي عملة من أكثر من 300 عملة رقمية.">30-day one-time pass: $19 via direct USDT or any of 300+ supported cryptocurrencies.</p>
-          <ul class="space-y-2 text-xs text-slate-200 leading-relaxed">
-            <li data-en="✓ Everything included in Business VIP" data-ar="✓ كل مزايا باقة Business VIP وقناة VIP الخاصة">✓ Everything included in Business VIP</li>
-            <li data-en="✓ Track up to 50 assets (FX, Gold, Crypto &amp; Global Stocks)" data-ar="✓ متابعة حتى 50 أصلاً (عملات، ذهب، كريبتو وأسهم عالمية)">✓ Track up to 50 assets (FX, Gold, Crypto &amp; Global Stocks)</li>
-            <li data-en="✓ Breaking company news feeds (AAPL, TSLA, NVDA, Aramco…)" data-ar="✓ تغذية أخبار الشركات العالمية والأسهم لحظياً">✓ Breaking company news feeds (AAPL, TSLA, NVDA, Aramco…)</li>
-            <li data-en="✓ Highest alert dispatch priority &amp; 24/7 data lookup bot" data-ar="✓ أعلى أولوية لسرعة التنبيهات واستعلام فوري 24/7">✓ Highest alert dispatch priority &amp; 24/7 data lookup bot</li>
-          </ul>
+          <div class="flex items-baseline gap-1.5" dir="ltr">
+            <span class="text-3xl font-bold rp-text-primary tabular-nums">$19</span>
+            <span class="text-sm rp-text-secondary" data-ar="/ 30 يوماً" data-en="/ 30 days">/ 30 يوماً</span>
+          </div>
+          <div class="pt-2 border-t rp-border-soft space-y-2.5">
+            <p class="text-xs font-bold rp-text-secondary" data-ar="ماذا تحصل عليه:" data-en="What you get:">ماذا تحصل عليه:</p>
+            <ul class="space-y-2.5 text-sm rp-text-primary leading-relaxed">
+              <li data-ar="✓ كل مزايا باقة Business VIP وقناة VIP الخاصة" data-en="✓ Everything in Business VIP &amp; private channel">✓ كل مزايا باقة Business VIP وقناة VIP الخاصة</li>
+              <li data-ar="✓ متابعة حتى 50 أصلاً (عملات، ذهب، كريبتو وأسهم عالمية)" data-en="✓ Track up to 50 assets (FX, Gold, Crypto &amp; Stocks)">✓ متابعة حتى 50 أصلاً (عملات، ذهب، كريبتو وأسهم عالمية)</li>
+              <li data-ar="✓ أخبار الشركات العالمية والأسهم لحظة صدورها" data-en="✓ Breaking company news feeds (AAPL, TSLA, Aramco…)">✓ أخبار الشركات العالمية والأسهم لحظة صدورها</li>
+              <li data-ar="✓ أعلى أولوية لسرعة التنبيهات واستعلام 24/7" data-en="✓ Priority alert delivery &amp; 24/7 lookup bot">✓ أعلى أولوية لسرعة التنبيهات واستعلام 24/7</li>
+            </ul>
+          </div>
         </div>
         <div class="space-y-2">
-          <button type="button" data-card-plan="monthly_personal_bot"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-gradient-to-r from-emerald-400 to-teal-300 hover:from-emerald-300 hover:to-teal-200 text-slate-950 transition-colors"
-            data-en="⚡ Pay $19 / 1 mo — 300+ Coins" data-ar="⚡ ادفع 19$ / شهر — +300 عملة رقمية">
-            ⚡ Pay $19 / 1 mo — 300+ Coins
-          </button>
           <button type="button" data-usdt-plan="monthly_personal_bot"
-            class="w-full py-2.5 px-4 rounded-xl text-xs font-extrabold bg-gradient-to-r from-amber-400 to-yellow-300 hover:from-amber-300 hover:to-yellow-200 text-slate-950 transition-colors"
-            data-en="₿ Pay $19 / 1 mo — USDT Direct" data-ar="₿ ادفع 19$ / شهر — USDT مباشر">
-            ₿ Pay $19 / 1 mo — USDT Direct
+            class="rp-btn-accent-soft w-full py-3 px-4 rounded-xl text-sm font-bold cursor-pointer"
+            data-ar="اشترك بـ $19 (USDT مباشر)" data-en="Subscribe — $19 (USDT Direct)">
+            اشترك بـ $19 (USDT مباشر)
+          </button>
+          <button type="button" data-card-plan="monthly_personal_bot"
+            class="rp-btn-secondary w-full py-2.5 px-4 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
+            data-ar="أو ادفع بـ +300 عملة رقمية" data-en="Or pay with 300+ crypto coins">
+            أو ادفع بـ +300 عملة رقمية
           </button>
         </div>
       </article>
     </section>
 
-    <!-- Secure Payment Processing & Informational Disclaimer -->
-    <section class="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 text-xs text-slate-300 leading-relaxed space-y-2">
-      <p data-en="Payment Processing: All direct USDT (BEP-20 / TON / Solana / Arbitrum / TRC-20) and 300+ cryptocurrency invoices are processed securely by NOWPayments with exact quoted totals and NO forced automatic recurring charges."
-         data-ar="معالجة المدفوعات الآمنة: تتم معالجة جميع فواتير USDT المباشرة (BEP-20 و TON و Solana و Arbitrum و TRC-20) وأكثر من 300 عملة رقمية بأمان عبر NOWPayments بأسعار دقيقة وبدون خصم تلقائي إجباري.">
-        Payment Processing: All direct USDT (BEP-20 / TON / Solana / Arbitrum / TRC-20) and 300+ cryptocurrency invoices are processed securely by NOWPayments with exact quoted totals and NO forced automatic recurring charges.
+    <!-- Calm Payment & Informational Note -->
+    <section class="rp-card p-5 sm:p-6 text-sm rp-text-secondary leading-relaxed space-y-2.5">
+      <p class="rp-text-primary font-bold"
+         data-ar="الدفع الآمن والتفعيل الفوري عبر NOWPayments"
+         data-en="Secure One-Time Payments via NOWPayments">
+        الدفع الآمن والتفعيل الفوري عبر NOWPayments
       </p>
-      <p class="text-slate-400"
-         data-en="Bank Cards (Coming Soon): Visa / Mastercard / Apple Pay fiat on-ramp via NOWPayments licensed partners is currently under review and will appear automatically once activated. In the meantime, activation and your single-use VIP channel link arrive within minutes after crypto confirmation."
-         data-ar="البطاقات البنكية (قريباً): تفعيل الدفع بالبطاقات عبر شركاء NOWPayments المرخّصين قيد المراجعة حالياً وسيظهر تلقائياً فور اعتماده. حالياً يصلك التفعيل ورابط قناة VIP تلقائياً خلال دقائق بعد تأكيد التحويل الرقمي.">
-        Bank Cards (Coming Soon): Visa / Mastercard / Apple Pay fiat on-ramp via NOWPayments licensed partners is currently under review and will appear automatically once activated. In the meantime, activation and your single-use VIP channel link arrive within minutes after crypto confirmation.
+      <p data-ar="تتم معالجة مدفوعات USDT المباشرة (BEP-20 و TON و Solana و Arbitrum و TRC-20) وأكثر من 300 عملة رقمية بأمان عبر NOWPayments بدون تجديد تلقائي إجباري. يصلك رابط التفعيل تلقائياً خلال دقائق بعد تأكيد التحويل."
+         data-en="Direct USDT (BEP-20, TON, Solana, Arbitrum, TRC-20) and 300+ cryptocurrency invoices are processed securely via NOWPayments with zero forced auto-renewal. Activation arrives automatically within minutes after confirmation.">
+        تتم معالجة مدفوعات USDT المباشرة (BEP-20 و TON و Solana و Arbitrum و TRC-20) وأكثر من 300 عملة رقمية بأمان عبر NOWPayments بدون تجديد تلقائي إجباري. يصلك رابط التفعيل تلقائياً خلال دقائق بعد تأكيد التحويل.
       </p>
-      <p class="text-slate-400"
-         data-en="Informational Disclaimer: RatePath is strictly a market-data monitoring, currency conversion, statistical analytics, and automated alert software service. It does not provide regulated financial advice or guaranteed price outcomes."
-         data-ar="إخلاء مسؤولية: ريت باث أداة برمجية معلوماتية لتحويل العملات ومتابعة بيانات الأسواق والتحليل الإحصائي وإرسال التنبيهات فقط، ولا تقدم استشارات مالية أو ضماناً لاتجاه الأسعار.">
-        Informational Disclaimer: RatePath is strictly a market-data monitoring, currency conversion, statistical analytics, and automated alert software service. It does not provide regulated financial advice or guaranteed price outcomes.
+      <p data-ar="إخلاء مسؤولية: ريت باث أداة معلوماتية لمتابعة أسعار الصرف والذهب وإرسال التنبيهات فقط، ولا تقدم استشارات مالية أو ضماناً لاتجاه الأسعار."
+         data-en="Disclaimer: RatePath is strictly an informational market-data and alert service. It does not provide financial advice or guaranteed price outcomes.">
+        إخلاء مسؤولية: ريت باث أداة معلوماتية لمتابعة أسعار الصرف والذهب وإرسال التنبيهات فقط، ولا تقدم استشارات مالية أو ضماناً لاتجاه الأسعار.
       </p>
     </section>
   </main>
 
-  <footer class="max-w-6xl mx-auto px-4 py-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400">
-    <span>© 2026 RatePath (ratepathlive.com)</span>
-    <nav aria-label="Legal links" class="flex flex-wrap items-center gap-4">
-      <a href="/terms/" class="hover:text-white" data-en="Terms of Service" data-ar="الشروط والأحكام">Terms of Service</a>
-      <a href="/privacy/" class="hover:text-white" data-en="Privacy Policy" data-ar="سياسة الخصوصية">Privacy Policy</a>
-      <a href="/refund/" class="hover:text-white" data-en="Refund Policy" data-ar="سياسة الاسترداد">Refund Policy</a>
-      <a href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer" class="text-amber-300 hover:text-white">Support: @RatePathTerminalBot</a>
-    </nav>
+  <footer class="rp-seo-wrap px-3 sm:px-5 py-7 mt-8 border-t rp-border-soft text-xs sm:text-sm rp-text-secondary space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <nav aria-label="Pricing and Legal Policies" class="flex flex-wrap items-center gap-x-4 gap-y-2 font-bold">
+        <a href="/" class="rp-text-primary hover:underline" data-ar="الأسعار المباشرة" data-en="Live Rates">الأسعار المباشرة</a>
+        <a href="/terms/" class="rp-text-secondary hover:underline" data-ar="الشروط والأحكام" data-en="Terms of Service">الشروط والأحكام</a>
+        <a href="/privacy/" class="rp-text-secondary hover:underline" data-ar="سياسة الخصوصية" data-en="Privacy Policy">سياسة الخصوصية</a>
+        <a href="/refund/" class="rp-text-secondary hover:underline" data-ar="سياسة الاسترداد" data-en="Refund Policy">سياسة الاسترداد</a>
+      </nav>
+      <div class="flex flex-wrap items-center gap-3 font-bold" dir="ltr">
+        <a href="https://t.me/RatePathLive" target="_blank" rel="noopener noreferrer" class="rp-text-secondary hover:underline">@RatePathLive</a>
+        <span aria-hidden="true">•</span>
+        <a href="https://t.me/RatePath_AR" target="_blank" rel="noopener noreferrer" class="rp-text-secondary hover:underline">@RatePath_AR</a>
+        <span aria-hidden="true">•</span>
+        <a href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer" class="rp-text-accent hover:underline">@RatePathTerminalBot</a>
+      </div>
+    </div>
+    <p class="text-xs rp-text-secondary">© 2026 RatePath • ratepathlive.com</p>
   </footer>
 
   <div id="rp-page-toast" role="status" aria-live="polite"
-    class="opacity-0 pointer-events-none translate-y-3 transition-all duration-200 fixed bottom-6 end-4 max-w-sm z-50 px-4 py-2.5 rounded-xl bg-slate-900/95 border border-emerald-400/50 text-xs font-bold text-emerald-200 shadow-2xl">
+    class="opacity-0 pointer-events-none translate-y-3 transition-all duration-200 fixed bottom-6 end-4 max-w-sm z-50 px-4 py-3 rounded-xl rp-card text-sm font-bold rp-text-primary">
     <span id="rp-page-toast-msg"></span>
   </div>
 
-  <script type="module" src="/js/pricing-page.js?v=27"></script>
+  <script type="module" src="/js/pricing-page.js?v=20261218_v1"></script>
 </body>
 </html>
