@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "platform": "RatePath",
+    "platform_ar": "ريت باث",
+    "schema_version": "1.0.0",
+    "generated_at": "2026-12-26T16:13:58Z",
+    "ai_mode": "deterministic_fallback",
+    "status": "healthy"
+  },
+  "fiat": {
+    "base": "USD",
+    "updated_at": "2026-12-26T16:13:57Z",
+    "source": "open.er-api.com",
+    "rates": {
+      "EUR": {
+        "units_per_usd": "0.9346",
+        "usd_per_unit": "1.0700",
+        "pair_label": "EUR/USD",
+        "display_rate": "1.0700"
+      },
+      "GBP": {
+        "units_per_usd": "0.7819",
+        "usd_per_unit": "1.2789",
+        "pair_label": "GBP/USD",
+        "display_rate": "1.2789"
+      },
+      "TRY": {
+        "units_per_usd": "51.6378",
+        "usd_per_unit": "0.0194",
+        "pair_label": "USD/TRY",
+        "display_rate": "51.6378"
+      },
+      "SAR": {
+        "units_per_usd": "3.7500",
+        "usd_per_unit": "0.2667",
+        "pair_label": "USD/SAR",
+        "display_rate": "3.7500"
+      },
+      "AED": {
+        "units_per_usd": "3.6725",
+        "usd_per_unit": "0.2723",
+        "pair_label": "USD/AED",
+        "display_rate": "3.6725"
+      },
+      "EGP": {
+        "units_per_usd": "53.8774",
+        "usd_per_unit": "0.0186",
+        "pair_label": "USD/EGP",
+        "display_rate": "53.8774"
+      },
+      "SYP": {
+        "units_per_usd": "141.5000",
+        "usd_per_unit": "0.0071",
+        "pair_label": "USD/SYP",
+        "display_rate": "141.5000"
+      }
+    }
+  },
+  "gold": {
+    "currency": "USD",
+    "troy_ounce_grams": "31.1034768",
+    "updated_at": "2026-12-26T16:13:57Z",
+    "source": "swissquote_xau_bbo",
+    "screen_vs_real_spread_pct": "0.56",
+    "prices": {
+      "XAU_OZ": "3636.40",
+      "GRAM_24K": "116.91",
+      "GRAM_21K": "102.30",
+      "GRAM_18K": "87.68"
+    }
+  },
+  "crypto": {
+    "quote_currency": "USD",
+    "updated_at": "2026-12-26T16:13:57Z",
+    "assets": {
+      "BTC": {
+        "symbol": "BTC",
+        "spot_price": "49331.01",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "0.00001242",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "0.00000500",
+          "net_spread": "0.00000742",
+          "spread_bps": "0.07",
+          "annualized_spread_pct": "0.81",
+          "arbitrage_signal": "neutral_carry"
+        }
+      },
+      "ETH": {
+        "symbol": "ETH",
+        "spot_price": "1574.39",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00000861",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00000700",
+          "net_spread": "-0.00000161",
+          "spread_bps": "0.02",
+          "annualized_spread_pct": "0.18",
+          "arbitrage_signal": "neutral_carry"
+        }
+      },
+      "SOL": {
+        "symbol": "SOL",
+        "spot_price": "59.98",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00007190",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00002600",
+          "net_spread": "-0.00004590",
+          "spread_bps": "0.46",
+          "annualized_spread_pct": "5.03",
+          "arbitrage_signal": "short_bitget_long_okx"
+        }
+      }
+    }
+  },
+  "news": [
+    {
+      "id": "rp-0d6c1884b7d3e17c",
+      "published_at": "2026-12-26T15:51:21Z",
+      "source_name": "Investing.com",
+      "source_url": "https://www.investing.com/news/economy-news/is-wall-street-too-bullish-for-2027-5104157",
+      "en": {
+        "title": "Is Wall Street too bullish for 2027?",
+        "summary": "Is Wall Street too bullish for 2027?",
+        "macro_thesis": "Calm & Steady Market: Latest updates from Investing.com suggest calm, steady movement across currencies and gold today while markets wait for new economic data."
+      },
+      "ar": {
+        "title": "ريت باث | استقرار وهدوء في السوق — قراءة في تقرير إنفستينج (Investing.com)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من إنفستينج (Investing.com) بعنوان: «Is Wall Street too bullish for 2027?». يأتي هذا التطور بينما يتداول الذهب قرب 3636.40 دولار للأونصة والبيتكوين قرب 49331.01 دولار اليوم.",
+        "macro_thesis": "تشير التطورات الاقتصادية من إنفستينج (Investing.com) إلى حركة هادئة ومستقرة في العملات والذهب اليوم بانتظار بيانات اقتصادية جديدة."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-b7ba0004be98cbb6",
+      "published_at": "2026-12-26T15:24:20Z",
+      "source_name": "Investing Commodities",
+      "source_url": "https://www.investing.com/news/commodities-news/iraqs-kataib-hezbollah-warns-residents-near-us-embassy-to-move-away-5104146",
+      "en": {
+        "title": "Iraq puts nationwide security forces on highest alert after militia threat",
+        "summary": "Iraq puts nationwide security forces on highest alert after militia threat",
+        "macro_thesis": "Calm & Steady Market: Latest updates from Investing Commodities suggest calm, steady movement across currencies and gold today while markets wait for new economic data."
+      },
+      "ar": {
+        "title": "ريت باث | استقرار وهدوء في السوق — قراءة في تقرير المصدر المالي (Investing Commodities)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Investing Commodities) بعنوان: «Iraq puts nationwide security forces on highest alert after militia threat». يأتي هذا التطور بينما يتداول الذهب قرب 3636.40 دولار للأونصة والبيتكوين قرب 49331.01 دولار اليوم.",
+        "macro_thesis": "تشير التطورات الاقتصادية من Investing Commodities إلى حركة هادئة ومستقرة في العملات والذهب اليوم بانتظار بيانات اقتصادية جديدة."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-5a1b3a2cfc942454",
+      "published_at": "2026-12-26T15:01:03Z",
+      "source_name": "Decrypt",
+      "source_url": "https://decrypt.co/385526/every-ai-tool-you-need-2027",
+      "en": {
+        "title": "Every AI Tool You Need in 2027",
+        "summary": "From autonomous agents that learn your habits to software that runs AI models without an internet connection, these five tools could change how you work, create, and learn in 2027.",
+        "macro_thesis": "Higher Demand for Gold & Safety: Cautious headlines from Decrypt are encouraging savers and markets to lean toward gold and US dollar cash for safety."
+      },
+      "ar": {
+        "title": "ريت باث | إقبال متزايد على الذهب والملاذات الآمنة — قراءة في تقرير المصدر المالي (Decrypt)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Decrypt) بعنوان: «Every AI Tool You Need in 2027». يأتي هذا التطور بينما يتداول الذهب قرب 3636.40 دولار للأونصة والبيتكوين قرب 49331.01 دولار اليوم.",
+        "macro_thesis": "تدفع أجواء الحذر الواردة عبر Decrypt المتعاملين نحو زيادة الإقبال على الذهب والدولار كخيار أكثر أماناً."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "bullish",
+        "EUR": "bearish",
+        "GBP": "bearish",
+        "XAU": "bullish",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 80,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-197e62e2e9121236",
+      "published_at": "2026-12-26T12:00:00Z",
+      "source_name": "CoinTelegraph",
+      "source_url": "https://cointelegraph.com/magazine/eu-mica-register-cracks-two-years-rollout?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "en": {
+        "title": "EU’s MiCA crypto register shows cracks 2 years after rollout",
+        "summary": "ESMA’s MiCA register faces scrutiny over broken white paper links, duplicate provider records and missing firms as the regulator prepares a new system for 2027.",
+        "macro_thesis": "Positive Move in Digital Currencies: Fresh buying interest reported by CoinTelegraph is supporting Bitcoin and major digital currencies today."
+      },
+      "ar": {
+        "title": "ريت باث | تحرك إيجابي في العملات الرقمية — قراءة في تقرير المصدر المالي (CoinTelegraph)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (CoinTelegraph) بعنوان: «EU’s MiCA crypto register shows cracks 2 years after rollout». يأتي هذا التطور بينما يتداول الذهب قرب 3636.40 دولار للأونصة والبيتكوين قرب 49331.01 دولار اليوم.",
+        "macro_thesis": "تعكس أخبار CoinTelegraph طلباً إيجابياً وملحوظاً على بيتكوين والعملات الرقمية الرئيسية اليوم."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bullish",
+        "ETH": "bullish",
+        "SOL": "bullish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-455d97cda781a7c6",
+      "published_at": "2026-12-26T08:31:00Z",
+      "source_name": "Investing Crypto",
+      "source_url": "https://www.investing.com/news/cryptocurrency-news/bitcoin-nears-50k-as-crypto-extends-christmas-rebound-5104071",
+      "en": {
+        "title": "Bitcoin slips as rebound stalls, heads for 17% drop in December",
+        "summary": "Bitcoin slips as rebound stalls, heads for 17% drop in December",
+        "macro_thesis": "Positive Move in Digital Currencies: Fresh buying interest reported by Investing Crypto is supporting Bitcoin and major digital currencies today."
+      },
+      "ar": {
+        "title": "ريت باث | تحرك إيجابي في العملات الرقمية — قراءة في تقرير المصدر المالي (Investing Crypto)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Investing Crypto) بعنوان: «Bitcoin slips as rebound stalls, heads for 17% drop in December». يأتي هذا التطور بينما يتداول الذهب قرب 3636.40 دولار للأونصة والبيتكوين قرب 49331.01 دولار اليوم.",
+        "macro_thesis": "تعكس أخبار Investing Crypto طلباً إيجابياً وملحوظاً على بيتكوين والعملات الرقمية الرئيسية اليوم."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bullish",
+        "ETH": "bullish",
+        "SOL": "bullish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    }
+  ]
+}
