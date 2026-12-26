@@ -366,11 +366,12 @@ export function renderAffiliateCardsHtml(partners, isAr) {
     .map((p) => {
       const safeUrl = /^https?:\/\//i.test(String(p.url || "")) ? String(p.url) : "#";
       const href = escapeCardHtml(safeUrl);
+      const safeId = escapeCardHtml(p.id || "");
       const safeName = escapeCardHtml(p.name);
       const safeBadge = escapeCardHtml(isAr ? p.badgeAr : p.badgeEn);
       const safeCta = escapeCardHtml(isAr ? p.ctaAr : p.ctaEn);
       return `
-        <a href="${href}" rel="sponsored noopener noreferrer" target="_blank"
+        <a href="${href}" rel="sponsored noopener noreferrer" target="_blank" data-aff-partner="${safeId}"
           class="flex items-center justify-between gap-3 p-3 rounded-xl rp-subtle hover:opacity-90 transition-opacity">
           <div class="min-w-0">
             <span class="block text-xs font-extrabold rp-text-primary truncate">${safeName}</span>
@@ -419,4 +420,49 @@ export async function detectVisitorCountry() {
     // Local dev or offline fallback
   }
   return "GLOBAL";
+}
+
+/**
+ * Privacy-safe aggregate partner click counter (`POST /api/aff-click` -> Upstash `INCR rp:aff:<partner>:<yyyymmdd>`).
+ * Sends strictly the partner slug — zero personal data, zero blocking of outbound navigation.
+ */
+export function trackAffiliateClick(partnerId) {
+  const id = String(partnerId || "").trim().toLowerCase();
+  if (!id || !Object.prototype.hasOwnProperty.call(PARTNER_GEO_RULES, id)) return false;
+  const payload = JSON.stringify({ partner: id });
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const blob = new Blob([payload], { type: "application/json" });
+      if (navigator.sendBeacon("/api/aff-click", blob)) return true;
+    }
+    if (typeof fetch === "function") {
+      fetch("/api/aff-click", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+      return true;
+    }
+  } catch {
+    // Non-blocking telemetry
+  }
+  return false;
+}
+
+let _affClickListenerBound = false;
+
+export function bindAffiliateClickTracking(root = typeof document !== "undefined" ? document : null) {
+  if (!root || _affClickListenerBound) return;
+  _affClickListenerBound = true;
+  root.addEventListener("click", (ev) => {
+    const link = ev?.target?.closest?.("a[data-aff-partner]");
+    if (!link) return;
+    const partnerId = link.getAttribute("data-aff-partner");
+    if (partnerId) trackAffiliateClick(partnerId);
+  });
+}
+
+if (typeof document !== "undefined") {
+  bindAffiliateClickTracking(document);
 }

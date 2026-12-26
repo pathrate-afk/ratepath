@@ -159,3 +159,84 @@ def test_public_daily_cap_blocks_after_limit_and_resets_next_day(tmp_path: Path)
     first, other_channel, next_day = asyncio.run(_run())
     assert first == [True] * PUBLIC_DAILY_POST_CAP + [False]
     assert other_channel and next_day
+
+
+def test_affiliate_click_counter_and_inline_partner_slots() -> None:
+    """Verify /api/aff-click increments rp:aff:<partner>:<yyyymmdd> with zero PII and partner cards match geo rules."""
+    node = shutil.which("node")
+    assert node, "Node.js is required"
+    js = r"""
+import assert from "node:assert/strict";
+import { recordAffiliateClick, onRequestPost } from "./functions/api/aff-click.js";
+import { renderAffiliateCardsHtml, selectNativeAffiliateCards } from "./frontend/js/affiliates.js";
+
+const pipelineCalls = [];
+const mockFetch = async (url, init) => {
+  pipelineCalls.push({ url: String(url), body: JSON.parse(init.body) });
+  return new Response(JSON.stringify([{ result: 7 }, { result: 1 }]), { status: 200 });
+};
+const env = { UPSTASH_REDIS_REST_URL: "https://redis.test", UPSTASH_REDIS_REST_TOKEN: "tok" };
+const fixedDate = new Date("2026-12-26T10:00:00Z");
+
+// 1. Valid partner increments exact key rp:aff:<partner>:<yyyymmdd> with zero personal data
+const r1 = await recordAffiliateClick("ByBit", env, mockFetch, fixedDate);
+assert.equal(r1.ok, true);
+assert.equal(r1.key, "rp:aff:bybit:20261226");
+assert.equal(r1.count, 7);
+assert.equal(pipelineCalls.length, 1);
+assert.deepEqual(pipelineCalls[0].body[0], ["INCR", "rp:aff:bybit:20261226"]);
+
+// 2. Rejects unknown / Redis-injection partner IDs cleanly (HTTP 400)
+for (const bad of ["", "unknown_broker", "bybit:2026\r\nFLUSHALL", "../etc"]) {
+  const rb = await recordAffiliateClick(bad, env, mockFetch, fixedDate);
+  assert.equal(rb.ok, false);
+  assert.equal(rb.status, 400);
+}
+assert.equal(pipelineCalls.length, 1, "Invalid partner must NEVER hit Upstash");
+
+// 3. Rejects oversized bodies (HTTP 413) and checks CORS allow-list
+const bigReq = new Request("https://ratepathlive.com/api/aff-click", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Origin: "https://evil.example" },
+  body: JSON.stringify({ partner: "bybit", pad: "x".repeat(1200) }),
+});
+const bigResp = await onRequestPost({ request: bigReq, env: {} });
+assert.equal(bigResp.status, 413);
+assert.equal(bigResp.headers.get("Access-Control-Allow-Origin"), null);
+
+const okReq = new Request("https://ratepathlive.com/api/aff-click", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Origin: "https://ratepathlive.com" },
+  body: JSON.stringify({ partner: "wise" }),
+});
+const okResp = await onRequestPost({ request: okReq, env: {} });
+assert.equal(okResp.status, 200);
+assert.equal(okResp.headers.get("Access-Control-Allow-Origin"), "https://ratepathlive.com");
+
+// 4. Native slot selection & labelled card HTML include data-aff-partner, rel="sponsored noopener" & Sponsored/إعلان
+const cfg = { bybit: "https://www.bybitglobal.com/en/invite/?ref=TEST", wise: "https://wise.com/invite/u/TEST" };
+const usdtCards = selectNativeAffiliateCards({ countryCode: "AE", affiliatesConfig: cfg, affiliatesEnabled: true, slot: "usdt", maxCount: 1 });
+const remTr = selectNativeAffiliateCards({ countryCode: "TR", affiliatesConfig: cfg, affiliatesEnabled: true, slot: "remittance", maxCount: 1 });
+const remSy = selectNativeAffiliateCards({ countryCode: "SY", affiliatesConfig: cfg, affiliatesEnabled: true, slot: "remittance", maxCount: 1 });
+assert.equal(usdtCards.length, 1);
+assert.equal(usdtCards[0].id, "bybit");
+assert.equal(remTr.length, 1);
+assert.equal(remTr[0].id, "wise");
+assert.equal(remSy.length, 0, "Sanctioned SY must stay blocked for Wise");
+
+const htmlAr = renderAffiliateCardsHtml(remTr, true);
+assert.ok(htmlAr.includes('data-aff-partner="wise"'));
+assert.ok(htmlAr.includes('rel="sponsored noopener noreferrer"'));
+assert.ok(htmlAr.includes("إعلان"));
+console.log("AFF_CLICK_OK");
+"""
+    proc = subprocess.run(
+        [node, "--input-type=module", "-e", js],
+        capture_output=True, text=True, encoding="utf-8", cwd=WORKSPACE_ROOT, check=False,
+    )
+    assert proc.returncode == 0 and "AFF_CLICK_OK" in proc.stdout, proc.stderr
+
+    app_src = (WORKSPACE_ROOT / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+    assert 'data-aff-slot="usdt"' in app_src
+    assert 'data-aff-slot="remittance"' in app_src
+    assert 'data-aff-partner=' in app_src

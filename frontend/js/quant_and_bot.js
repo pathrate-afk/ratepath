@@ -1082,7 +1082,7 @@ export function createQuantAndBotController({
         const title = isAr ? p.botCtaAr || p.ctaAr : p.botCtaEn || p.ctaEn;
         const desc = isAr ? p.botBadgeAr || p.badgeAr : p.botBadgeEn || p.badgeEn;
         return `
-          <a href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer sponsored"
+          <a href="${safeUrl(p.url)}" target="_blank" rel="noopener noreferrer sponsored" data-aff-partner="${esc(p.id || "")}"
             class="flex flex-col justify-between gap-2 p-3 rounded-xl bg-slate-950/80 hover:bg-slate-900 border border-slate-800 hover:border-amber-400/50 transition-colors">
             <div class="space-y-1">
               <div class="flex items-center justify-between gap-2">
