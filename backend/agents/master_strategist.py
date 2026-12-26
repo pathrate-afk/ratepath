@@ -300,7 +300,7 @@ def _deterministic_swarm_synthesis(
             matched_twin_key=twin_key,
             stage="stage_1_cash_dash",
             priced_in_active=retail_trap_hint,
-            assets_bias_24h={
+            assets_bias_24h=quant_biases or {
                 "USD": "bullish",
                 "EUR": "neutral",
                 "GBP": "neutral",
@@ -324,7 +324,7 @@ def _deterministic_swarm_synthesis(
             matched_twin_key=twin_key,
             stage="stage_2_hard_asset_rotation",
             priced_in_active=False,
-            assets_bias_24h={
+            assets_bias_24h=quant_biases or {
                 "USD": "bullish",
                 "EUR": "bearish",
                 "GBP": "bearish",
@@ -438,35 +438,35 @@ async def synthesize_master_strategy(
         evolution_profile=resolved_evo,
         retail_trap_hint=retail_trap_hint,
     )
+    # Deterministic quant path ALWAYS owns `assets_bias_24h` direction decisions;
+    # LLM is strictly scoped to bilingual news summaries and narrative text.
+    deterministic_brief = _deterministic_swarm_synthesis(
+        reports, twins, retail_trap_hint=retail_trap_hint
+    )
 
     if use_llm and cfg.has_live_llm:
         owns_client = client is None
         http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(18))
         try:
             sys_prompt = (
-                "You are Agent 6 (Master Strategist) at RatePath (ريت باث). "
-                "You MUST analyze market movement through the 5-Stage Strategic Planning Protocol before emitting any bias: "
-                "Stage 1 (Where Are We Now / أين نحن الآن): Assess current market regime, liquidity, and SWOT (Strengths, Weaknesses, Threats) from hard-truth reports first. "
-                "Stage 2 (Where Do We Want to Go / أين نريد أن نكون): Compare past/present baseline vs target gap — NEVER chase overextended stretched moves. "
-                "Stage 3 (How Will We Get There / كيف سنصل): Apply strict 2-factor confluence policy & selective abstention — output 'neutral' for any asset whose signals conflict or lack multi-factor confirmation. "
-                "Stage 4 (Did We Achieve What We Wanted / هل حققنا ما نريد): Respect real past per-asset accuracy metrics in `strategic_plan_5stage.stage_4_outcome_audit`. "
-                "Stage 5 (Correction & Evolution / التصحيح والتطوير): Apply extra caution and default to 'neutral' on underperforming weak assets flagged in `stage_5_correction_and_evolution` unless hard multi-factor confluence is overwhelming. "
-                "Synthesize this strategic analysis into clear, engaging English & Modern Standard Arabic alerts readable by beginners with ZERO jargon and ZERO exchange rates or price tickers. "
+                "You are Agent 6 (Master Strategist) at RatePath (ريت باث), scoped strictly to bilingual news summaries and narrative text. "
+                "Directional decisions (`assets_bias_24h`) come strictly from the deterministic quantitative path — copy the provided `deterministic_quant_biases` unchanged and never override directions. "
+                "Synthesize the 5-stage context (`strategic_plan_5stage`) into clear, engaging English & Modern Standard Arabic summaries readable by beginners with ZERO jargon and ZERO exchange rates or price tickers. "
                 "Fields: `event_en`/`event_ar` = clear engaging headline; `money_flow_en`/`money_flow_ar` = "
                 "2 crisp beginner-friendly sentences explaining current reality & liquidity flow (Stage 1-2); `verdict_en`/`verdict_ar` = "
-                "1-2 plain sentences explaining likely directional lean, key threat/risk, and why (Stage 2-3). "
-                "Hard liquidity/macro/quant truth (Agents 4, 5, 7, 8 including EMA10/20/50, MACD, RSI, Funding, Stablecoin Flows, DXY) ALWAYS overrides retail social chatter (Agents 1, 2, 3). "
+                "1-2 plain sentences explaining key drivers, risks, and context. "
+                "Hard liquidity/macro/quant truth (Agents 4, 5, 7, 8) ALWAYS overrides retail social chatter (Agents 1, 2, 3). "
                 "LEGAL & ETHICAL RULE: Frame all insights strictly as informational data & probability analysis of changing numbers — NEVER promise guaranteed price moves, NEVER give financial advice, and NEVER mention '100-year memory'. "
                 "Only mention retail hype or a 'retail trap' when retail_trap_warning is true. "
-                "`assets_bias_24h` MUST use exactly these keys: USD, EUR, GBP, XAU, BTC, ETH, SOL "
-                "(values: bullish/bearish/neutral). `matched_twin_key` MUST be one of the provided "
-                "matched_century_twins event_key values. "
+                "`assets_bias_24h` MUST echo `deterministic_quant_biases` for USD, EUR, GBP, XAU, BTC, ETH, SOL. "
+                "`matched_twin_key` MUST be one of the provided matched_century_twins event_key values. "
                 "Respect all active calibration lessons and self-correction directives. "
                 f"{NO_RAW_SYRIA_EMOJI_PROMPT_RULE}"
             )
             usr_prompt = json.dumps(
                 {
                     "retail_trap_warning": retail_trap_hint,
+                    "deterministic_quant_biases": deterministic_brief.assets_bias_24h,
                     "strategic_plan_5stage": strategic_5stage,
                     "agent_reports": [r.model_dump() for r in reports],
                     "matched_century_twins": [
@@ -499,7 +499,8 @@ async def synthesize_master_strategy(
                     "money_flow_ar": sanitize_syria_flag_emoji(brief_obj.money_flow_ar, lang="ar"),
                     "verdict_en": sanitize_syria_flag_emoji(brief_obj.verdict_en, lang="en"),
                     "verdict_ar": sanitize_syria_flag_emoji(brief_obj.verdict_ar, lang="ar"),
-                    "assets_bias_24h": normalize_assets_bias(brief_obj.assets_bias_24h),
+                    # Hard code-level lock: LLM can NEVER alter deterministic quant direction decisions
+                    "assets_bias_24h": normalize_assets_bias(deterministic_brief.assets_bias_24h),
                     "provider_used": "live_llm_rotator",
                 }
             )
@@ -509,4 +510,4 @@ async def synthesize_master_strategy(
             if owns_client:
                 await http_client.aclose()
 
-    return _deterministic_swarm_synthesis(reports, twins, retail_trap_hint=retail_trap_hint)
+    return deterministic_brief

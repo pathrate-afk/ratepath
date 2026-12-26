@@ -576,8 +576,14 @@ GEMINI_MODELS: tuple[str, ...] = (
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
     "gemini-4-hydrogen",
+    "gemini-2.5-flash-lite",
 )
-GROQ_PRIMARY_MODEL: str = "openai/gpt-oss-120b"
+GROQ_MODELS: tuple[str, ...] = (
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+)
+GROQ_PRIMARY_MODEL: str = GROQ_MODELS[0]
 OPENROUTER_PRIMARY_MODEL: str = "meta-llama/llama-3.3-70b-instruct"
 
 
@@ -610,7 +616,7 @@ async def _call_gemini_structured(
             },
             content=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         )
-        if resp.status_code in (404, 503):
+        if resp.status_code in (400, 404, 503):
             last_exc = httpx.HTTPStatusError(
                 f"Gemini {model_name} unavailable ({resp.status_code})", request=resp.request, response=resp
             )
@@ -665,6 +671,34 @@ async def _call_openai_compatible_json(
     return str(data["choices"][0]["message"]["content"])
 
 
+async def _call_groq_structured(
+    client: httpx.AsyncClient,
+    api_key: str,
+    system_prompt: str,
+    user_prompt: str,
+) -> str:
+    """Call Groq OpenAI-compatible JSON endpoint with model-level fallback across verified `GROQ_MODELS`."""
+    last_exc: Exception | None = None
+    for model_name in GROQ_MODELS:
+        try:
+            return await _call_openai_compatible_json(
+                client,
+                "https://api.groq.com/openai/v1/chat/completions",
+                api_key,
+                model_name,
+                system_prompt,
+                user_prompt,
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (400, 404, 503):
+                last_exc = exc
+                continue
+            raise
+    if last_exc is not None:
+        raise last_exc
+    raise ValueError("No Groq models configured.")
+
+
 def _should_cooldown_exception(exc: Exception) -> bool:
     """Trigger 60s per-key cooldown on HTTP 429 rate limits or network timeouts."""
     if isinstance(exc, httpx.TimeoutException):
@@ -714,11 +748,9 @@ async def _run_llm_with_fallback(
             break
         slot, api_key = acquired
         try:
-            raw = await _call_openai_compatible_json(
+            raw = await _call_groq_structured(
                 client,
-                "https://api.groq.com/openai/v1/chat/completions",
                 api_key,
-                GROQ_PRIMARY_MODEL,
                 f"{system_prompt}\nRespond strictly matching JSON schema: {json.dumps(schema_dict, ensure_ascii=False)}",
                 user_prompt,
             )
@@ -794,11 +826,9 @@ async def probe_provider_via_rotator(
                         http_client, api_key, sys_prompt, usr_prompt, schema_dict
                     )
                 else:
-                    raw = await _call_openai_compatible_json(
+                    raw = await _call_groq_structured(
                         http_client,
-                        "https://api.groq.com/openai/v1/chat/completions",
                         api_key,
-                        GROQ_PRIMARY_MODEL,
                         f"{sys_prompt}\nSchema: {json.dumps(schema_dict, ensure_ascii=False)}",
                         usr_prompt,
                     )
