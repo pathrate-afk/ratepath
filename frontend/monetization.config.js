@@ -101,11 +101,9 @@ export const MONETIZATION_CONFIG = {
     multiCryptoCheckoutEnabled: true, // NOWPayments hosted invoice with 300+ coins (BTC/ETH/SOL/TON/USDC...)
     cardCheckoutEnabled: false,       // Pending NOWPayments KYB approval for Guardarian/Banxa Visa/MC on-ramp
     // Paste your direct NOWPayments Payment Links below as instant fallback if API key is paused:
-    nowPaymentsVipUrl: "",         // $10/mo Business VIP + Bot: https://nowpayments.io/payment/?iid=YOUR_10_USD_LINK
-    nowPaymentsPersonalBotUrl: "", // $19/mo Personal Bot Pro:   https://nowpayments.io/payment/?iid=YOUR_19_USD_LINK
-    vipMonthlyPriceUsd: "10",
-    vipCardTwoMonthPriceUsd: "20", // 60 days @ $10/mo (clears ~$18 card on-ramp minimum)
-    personalBotMonthlyPriceUsd: "19",
+    nowPaymentsVipUrl: "",         // $5 / 30 days: https://nowpayments.io/payment/?iid=YOUR_5_USD_LINK
+    vipMonthlyPriceUsd: "5",
+    vipYearlyPriceUsd: "39",
     defaultPayCurrency: "usdtbsc",
   },
 

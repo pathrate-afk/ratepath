@@ -62,6 +62,7 @@ COMMENT ON TABLE public.market_memory IS
 CREATE OR REPLACE FUNCTION public.set_market_memory_updated_at()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SET search_path = ''
 AS $$
 BEGIN
     NEW.updated_at = NOW();
@@ -113,6 +114,7 @@ RETURNS TABLE (
 )
 LANGUAGE sql
 STABLE
+SET search_path = public, extensions
 AS $$
     SELECT
         mm.id,
@@ -146,8 +148,9 @@ EXCEPTION WHEN undefined_table THEN
     NULL;
 END $$;
 
--- 6. 24-Hour Due Predictions View for Evaluator Loop
-CREATE OR REPLACE VIEW public.v_pending_24h_evaluations AS
+-- 6. 24-Hour Due Predictions View for Evaluator Loop (security_invoker enforces caller RLS)
+CREATE OR REPLACE VIEW public.v_pending_24h_evaluations
+WITH (security_invoker = true) AS
 SELECT
     id,
     event_key,
@@ -161,6 +164,9 @@ WHERE record_type = 'live_prediction'
   AND evaluation_status = 'pending'
   AND event_timestamp <= (NOW() - INTERVAL '24 hours')
 ORDER BY event_timestamp ASC;
+
+REVOKE ALL ON public.v_pending_24h_evaluations FROM anon, authenticated;
+GRANT SELECT ON public.v_pending_24h_evaluations TO service_role;
 
 -- 7. Row-Level Security (RLS) Hardening
 ALTER TABLE public.market_memory ENABLE ROW LEVEL SECURITY;

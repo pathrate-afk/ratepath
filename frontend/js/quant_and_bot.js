@@ -98,8 +98,8 @@ export function createQuantAndBotController({
     searchLoading: false,
     selectedIntel: null,
     intelLoading: false,
-    selectedPlan: "monthly_personal_bot",
-    upgradeSelectedPlan: "monthly_personal_bot",
+    selectedPlan: "monthly_business_vip",
+    upgradeSelectedPlan: "monthly_business_vip",
     dailyDigest: true,
     digestHourUtc: 7,
   };
@@ -943,8 +943,8 @@ export function createQuantAndBotController({
     if (statusBox) {
       if (!cloudConfigured) {
         statusBox.innerHTML = isAr
-          ? `⚡ <strong>قائمة متابعتك محفوظة تلقائياً على جهازك!</strong> فعّل باقة <strong>VIP (10$)</strong> أو <strong>البوت الشخصي Pro (19$)</strong> لتنبيهات الاختراق الفورية عبر <code>@RatePathTerminalBot</code>.`
-          : `⚡ <strong>Your watchlist auto-saves on this device!</strong> Upgrade to <strong>Business VIP ($10/mo)</strong> or <strong>Personal Bot Pro ($19/mo)</strong> for instant Telegram breakout alerts via <code>@RatePathTerminalBot</code>.`;
+          ? `⚡ <strong>قائمة متابعتك محفوظة تلقائياً على جهازك!</strong> فعّل باقة <strong>VIP (5$ شهرياً)</strong> لتنبيهات الاختراق الفورية عبر <code>@RatePathTerminalBot</code>.`
+          : `⚡ <strong>Your watchlist auto-saves on this device!</strong> Upgrade to <strong>VIP ($5/mo)</strong> for instant Telegram breakout alerts via <code>@RatePathTerminalBot</code>.`;
       } else if (!isSignedIn) {
         statusBox.innerHTML = isAr
           ? `🔒 <strong>سجّل بالإيميل (مجاني)</strong> لحفظ قائمتك وربطها ببوت التلغرام الخاص بك لتصلك الإشعارات الفورية.`
@@ -1118,7 +1118,7 @@ export function createQuantAndBotController({
   function openUpgradeModal({
     reasonType = "limit",
     assetSymbol = "",
-    defaultPlan = "monthly_personal_bot",
+    defaultPlan = "monthly_business_vip",
   } = {}) {
     const modal = document.getElementById("modal-usdt-upgrade");
     if (!modal) return;
@@ -1130,12 +1130,12 @@ export function createQuantAndBotController({
       const symTag = assetSymbol ? ` (${assetSymbol})` : "";
       if (reasonType === "breakout") {
         reasonEl.textContent = isAr
-          ? `تنبيهات الاختراق الفورية على تلغرام${symTag} متاحة فوراً مع باقة VIP (10$/شهر) أو البوت الشخصي Pro (19$/شهر) عبر USDT.`
-          : `Instant Telegram Breakout Alerts${symTag} unlock immediately with Business VIP ($10/mo) or Personal Bot Pro ($19/mo) via direct USDT.`;
+          ? `تنبيهات الاختراق الفورية على تلغرام${symTag} متاحة فوراً مع باقة VIP (5$ شهرياً أو 39$ سنوياً).`
+          : `Instant Telegram Breakout Alerts${symTag} unlock immediately with VIP ($5/mo or $39/yr).`;
       } else {
         reasonEl.textContent = isAr
-          ? `وصلت للحد المجاني (3 أصول) أثناء إضافة${symTag || " أصل جديد"}. فعّل باقة VIP (10$/شهر) أو البوت الشخصي Pro (19$/شهر) بـ USDT لمتابعة حتى 50 أصلاً مع تنبيهات فورية.`
-          : `You reached the 3-asset Free limit${symTag ? ` while adding ${assetSymbol}` : ""}. Upgrade with USDT ($10/mo or $19/mo) to track up to 50 assets with instant Telegram breakout alerts.`;
+          ? `وصلت للحد المجاني (3 أصول) أثناء إضافة${symTag || " أصل جديد"}. فعّل باقة VIP (5$ شهرياً أو 39$ سنوياً) لمتابعة حتى 50 أصلاً مع تنبيهات فورية.`
+          : `You reached the 3-asset Free limit${symTag ? ` while adding ${assetSymbol}` : ""}. Upgrade to VIP ($5/mo or $39/yr) to track up to 50 assets with instant Telegram breakout alerts.`;
       }
     }
 
@@ -1170,9 +1170,7 @@ export function createQuantAndBotController({
     const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
     const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
     const directFallback = String(
-      planTier === "monthly_personal_bot"
-        ? vipCfg.nowPaymentsPersonalBotUrl || vipCfg.nowPaymentsVipUrl || ""
-        : vipCfg.nowPaymentsVipUrl || ""
+      planTier === "monthly_business_vip" ? vipCfg.nowPaymentsVipUrl || "" : ""
     ).trim();
 
     if (btnEl) btnEl.disabled = true;
@@ -1297,7 +1295,7 @@ export function createQuantAndBotController({
           openUpgradeModal({
             reasonType: "limit",
             assetSymbol: item.symbol,
-            defaultPlan: "monthly_personal_bot",
+            defaultPlan: "monthly_business_vip",
           });
           return;
         }
@@ -1344,7 +1342,7 @@ export function createQuantAndBotController({
       const planCard = e.target.closest("[data-upgrade-plan]");
       if (planCard) {
         localState.upgradeSelectedPlan =
-          planCard.getAttribute("data-upgrade-plan") || "monthly_personal_bot";
+          planCard.getAttribute("data-upgrade-plan") || "monthly_business_vip";
         renderUpgradePlanSelection();
         return;
       }
@@ -1411,7 +1409,7 @@ export function createQuantAndBotController({
       const btn = document.getElementById("btn-upgrade-card-submit");
       const method = MONETIZATION_CONFIG?.vipPayments?.cardCheckoutEnabled ? "card" : "crypto";
       await launchUsdtPlanCheckout(
-        localState.upgradeSelectedPlan || "monthly_personal_bot",
+        localState.upgradeSelectedPlan || "monthly_business_vip",
         "upgrade-usdt-network",
         btn,
         "upgrade-tg-user-id",
@@ -1423,7 +1421,7 @@ export function createQuantAndBotController({
       e.preventDefault();
       const btn = document.getElementById("btn-upgrade-usdt-submit");
       await launchUsdtPlanCheckout(
-        localState.upgradeSelectedPlan || "monthly_personal_bot",
+        localState.upgradeSelectedPlan || "monthly_business_vip",
         "upgrade-usdt-network",
         btn,
         "upgrade-tg-user-id"
@@ -1450,7 +1448,7 @@ export function createQuantAndBotController({
 
     document.getElementById("pbot-pro-checkout-form")?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const planTier = document.getElementById("pbot-plan-select")?.value || "monthly_personal_bot";
+      const planTier = document.getElementById("pbot-plan-select")?.value || "monthly_business_vip";
       const btn = document.getElementById("btn-pbot-usdt-checkout");
       await launchUsdtPlanCheckout(planTier, "pbot-usdt-network", btn);
     });

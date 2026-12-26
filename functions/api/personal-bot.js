@@ -6,8 +6,8 @@
  * - Computes the subscriber's true active plan tier server-side from `public.vip_subscriptions`
  *   (cannot be spoofed from browser localStorage/requests):
  *     * `free`: up to 3 tracked assets (currencies, gold, crypto, stocks)
- *     * `monthly_business_vip` ($10/mo USDT): up to 10 tracked assets + Business VIP Channel
- *     * `monthly_personal_bot` ($19/mo USDT): up to 50 tracked assets + stocks/company news + VIP Channel
+ *     * `monthly_business_vip` ($5/mo or $39/yr): up to 50 tracked assets + stocks/company news + VIP Channel
+ *     * `monthly_personal_bot`: retired Pro plan, same limits, kept for existing subscribers
  * - Issues a 1-click Telegram pairing deep link (`https://t.me/RatePathTerminalBot?start=link_<TOKEN>`).
  * - Informational data & monitoring service only — no financial advice or guaranteed outcomes.
  */
@@ -24,7 +24,7 @@ const ALLOWED_CATEGORIES = new Set(["fiat", "metal", "gold", "crypto", "stock"])
 
 export const PLAN_LIMITS = Object.freeze({
   free: { maxAssets: 3, priceUsd: 0, stocksAllowed: true, dailyDigest: true },
-  monthly_business_vip: { maxAssets: 10, priceUsd: 10, stocksAllowed: true, dailyDigest: true },
+  monthly_business_vip: { maxAssets: 50, priceUsd: 5, stocksAllowed: true, dailyDigest: true },
   monthly_personal_bot: { maxAssets: 50, priceUsd: 19, stocksAllowed: true, dailyDigest: true },
 });
 
@@ -271,9 +271,25 @@ export async function onRequestPost(context) {
     });
   }
 
+  const MAX_PROFILE_BODY_BYTES = 32 * 1024;
+  const contentLength = Number(context.request.headers.get("content-length") || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_PROFILE_BODY_BYTES) {
+    return new Response(JSON.stringify({ ok: false, error: "payload_too_large" }), {
+      status: 413,
+      headers: JSON_HEADERS,
+    });
+  }
+
   let body;
   try {
-    body = await context.request.json();
+    const rawText = await context.request.text();
+    if (new TextEncoder().encode(rawText).byteLength > MAX_PROFILE_BODY_BYTES) {
+      return new Response(JSON.stringify({ ok: false, error: "payload_too_large" }), {
+        status: 413,
+        headers: JSON_HEADERS,
+      });
+    }
+    body = JSON.parse(rawText);
   } catch {
     return new Response(JSON.stringify({ ok: false, error: "invalid_json" }), {
       status: 400,

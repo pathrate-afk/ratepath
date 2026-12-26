@@ -10,7 +10,7 @@ Verifies:
      `answerCallbackQuery` and `editMessageText` (zero chat flooding).
    - Adding 3 assets, blocking the 4th asset with exact 3/3 Free Limit Paywall, Replace Asset flow,
      and Target Price setting.
-   - `/upgrade` & `cb:upgrade_vip` / `cb:upgrade_pro` generating NOWPayments invoices with
+   - `/upgrade` & `cb:upgrade_vip` / `cb:upgrade_year` generating NOWPayments invoices with
      `order_id = {telegram_user_id}_{plan}_{timestamp}`.
    - NOWPayments HMAC-SHA512 IPN upgrading user tier (+30 days), generating single-use
      `createChatInviteLink(member_limit: 1)` (supporting `VIP_CHANNEL_ID`), and unlocking 10/50 slots.
@@ -395,9 +395,9 @@ assert.ok(paywallCall.body.text.includes("🔒 وصلت للحد الأقصى ل
 assert.ok(paywallCall.body.text.includes("1️⃣"));
 assert.ok(paywallCall.body.text.includes("2️⃣"));
 assert.ok(paywallCall.body.text.includes("3️⃣"));
-assert.equal(paywallCall.body.reply_markup.inline_keyboard[0][0].text, "🚀 الترقية الآن — 10$ USDT");
+assert.equal(paywallCall.body.reply_markup.inline_keyboard[0][0].text, "🚀 الترقية الآن — 5$ USDT");
 assert.equal(paywallCall.body.reply_markup.inline_keyboard[1][0].text, "🔄 استبدال أصل من قائمتي الحالية");
-assert.equal(paywallCall.body.reply_markup.inline_keyboard[2][0].text, "👑 مقارنة مع باقة Pro (50 أصل — 19$)");
+assert.equal(paywallCall.body.reply_markup.inline_keyboard[2][0].text, "🎯 اشتراك سنوي بـ 39$ (وفّر 35%)");
 
 // 4b. Replace Asset flow (`cb:replace_menu` -> `cb:replace_del:TRY` -> frees slot & opens Add Menu, then re-add TRY)
 const rRepMenu = await processTelegramUpdate({{
@@ -421,37 +421,37 @@ const rTarget = await processTelegramUpdate({{
 assert.equal(rTarget.mode, "alert_set");
 assert.equal(rTarget.symbol, "TRY");
 
-// 5. Click Upgrade ($10 VIP) -> Exact Arabic Payment Message + live NOWPayments URL with `user_id_vip10_ts`
+// 5. Click Upgrade ($5 VIP) -> Exact Arabic Payment Message + live NOWPayments URL with `user_id_vip5_ts`
 const rUpg = await processTelegramUpdate({{
   callback_query: {{ id: "cb_upg", from: {{ id: 777001 }}, message: {{ chat: {{ id: 777001 }}, message_id: 101 }}, data: "cb:upgrade_vip" }},
 }}, env, mockFetch);
 assert.equal(rUpg.mode, "upgrade_vip_shown");
-assert.ok(/^777001_vip10_\\d+$/.test(lastInvoiceOrderId), `Bad order_id: ${{lastInvoiceOrderId}}`);
+assert.ok(/^777001_vip5_\\d+$/.test(lastInvoiceOrderId), `Bad order_id: ${{lastInvoiceOrderId}}`);
 const vipOrderId = lastInvoiceOrderId;
 const upgCall = tgCalls[tgCalls.length - 1];
 assert.ok(upgCall.body.text.includes("💎 باقة Business VIP + البوت الشخصي"));
 assert.ok(upgCall.body.text.includes("USDT (TRC-20 • TRON)"));
-assert.equal(upgCall.body.reply_markup.inline_keyboard[0][0].text, "💳 ادفع 10$ USDT الآن (تفعيل فوري)");
+assert.equal(upgCall.body.reply_markup.inline_keyboard[0][0].text, "💳 ادفع 5$ USDT الآن (تفعيل فوري)");
 assert.ok(upgCall.body.reply_markup.inline_keyboard[0][0].url.includes(vipOrderId));
 
-// 5b. Click Pro Plan ($19) -> generates `777001_pro19_ts`
+// 5b. Click yearly plan ($39) -> generates `777001_vip39_ts`
 const rPro = await processTelegramUpdate({{
-  callback_query: {{ id: "cb_pro", from: {{ id: 777001 }}, message: {{ chat: {{ id: 777001 }}, message_id: 101 }}, data: "cb:upgrade_pro" }},
+  callback_query: {{ id: "cb_pro", from: {{ id: 777001 }}, message: {{ chat: {{ id: 777001 }}, message_id: 101 }}, data: "cb:upgrade_year" }},
 }}, env, mockFetch);
-assert.equal(rPro.mode, "upgrade_pro_shown");
-assert.ok(/^777001_pro19_\\d+$/.test(lastInvoiceOrderId), `Bad pro order_id: ${{lastInvoiceOrderId}}`);
+assert.equal(rPro.mode, "upgrade_year_shown");
+assert.ok(/^777001_vip39_\\d+$/.test(lastInvoiceOrderId), `Bad yearly order_id: ${{lastInvoiceOrderId}}`);
 
 // 6. Simulate NOWPayments IPN `finished` webhook -> Verifies HMAC-SHA512, upgrades Redis tier + 30d, issues VIP invite link!
 const ipnPayload = {{
   order_id: vipOrderId,
   payment_status: "finished",
-  price_amount: 10,
+  price_amount: 5,
   pay_currency: "usdttrc20",
   payment_id: "pay_777001",
 }};
 const sig = crypto.createHmac("sha512", env.NOWPAYMENTS_IPN_SECRET).update(JSON.stringify(sortObjectKeysDeep(ipnPayload))).digest("hex");
 assert.equal(await verifyNowPaymentsSignature(ipnPayload, sig, env.NOWPAYMENTS_IPN_SECRET), true);
-const meta = parseOrderIdMetadata(vipOrderId, 10);
+const meta = parseOrderIdMetadata(vipOrderId, 5);
 assert.equal(meta.telegramUserId, "777001");
 assert.equal(meta.planTier, "monthly_business_vip");
 
@@ -462,7 +462,7 @@ assert.equal(ipnRes.plan_tier, "monthly_business_vip");
 assert.equal(ipnRes.invite_issued, true);
 assert.ok(Date.parse(ipnRes.expires_at) > Date.now() + 29 * 86400 * 1000);
 
-// 7. Now user 777001 CAN add their 4th asset (ETH) cleanly up to 10 assets!
+// 7. Now user 777001 CAN add their 4th asset (ETH) cleanly up to 50 assets!
 const r4thAfterPaid = await processTelegramUpdate({{
   callback_query: {{ id: "cb_add_4_paid", from: {{ id: 777001 }}, message: {{ chat: {{ id: 777001 }}, message_id: 101 }}, data: "cb:add_pick:ETH" }},
 }}, env, mockFetch);
@@ -590,7 +590,7 @@ assert.equal(wMsg.body.reply_markup.inline_keyboard[0][0].text, "➕ Add First A
 assert.equal(wMsg.body.reply_markup.inline_keyboard[1][0].text, "📊 My Watchlist (0/3)");
 assert.equal(wMsg.body.reply_markup.inline_keyboard[1][1].text, "🌐 Open Live Site");
 assert.equal(wMsg.body.reply_markup.inline_keyboard[1][1].url, "https://ratepathlive.com");
-assert.equal(wMsg.body.reply_markup.inline_keyboard[2][0].text, "💎 VIP Plans ($10/mo)");
+assert.equal(wMsg.body.reply_markup.inline_keyboard[2][0].text, "💎 VIP Plan ($5/mo)");
 assert.equal(wMsg.body.reply_markup.inline_keyboard[2][1].text, "💬 AI Support");
 assert.equal(wMsg.body.reply_markup.inline_keyboard[3][0].text, "🇸🇦 العربية");
 
@@ -609,10 +609,10 @@ const enPaywall = tgCalls[tgCalls.length - 1];
 assert.equal(enPaywall.method, "editMessageText");
 assert.ok(enPaywall.body.text.includes("🔒 Free Plan Limit Reached (3 / 3 assets)"));
 assert.ok(enPaywall.body.text.includes("Your active watchlist:"));
-assert.ok(enPaywall.body.text.includes("💰 Monthly Plan: Just $10 USDT (instant activation)."));
-assert.equal(enPaywall.body.reply_markup.inline_keyboard[0][0].text, "🚀 Upgrade Now — $10 USDT");
+assert.ok(enPaywall.body.text.includes("💰 Just $5 / month or $39 / year in USDT (instant activation)."));
+assert.equal(enPaywall.body.reply_markup.inline_keyboard[0][0].text, "🚀 Upgrade Now — $5 USDT");
 assert.equal(enPaywall.body.reply_markup.inline_keyboard[1][0].text, "🔄 Replace an Existing Asset");
-assert.equal(enPaywall.body.reply_markup.inline_keyboard[2][0].text, "👑 Compare with Pro (50 Assets — $19)");
+assert.equal(enPaywall.body.reply_markup.inline_keyboard[2][0].text, "🎯 Yearly plan for $39 (save 35%)");
 
 // 3. `/upgrade` -> exact English Business VIP Upgrade Message & buttons
 const rEnUpg = await processTelegramUpdate({{
@@ -621,12 +621,12 @@ const rEnUpg = await processTelegramUpdate({{
 assert.equal(rEnUpg.mode, "upgrade_vip_shown");
 const enUpgMsg = tgCalls[tgCalls.length - 1];
 assert.ok(enUpgMsg.body.text.includes("💎 Business VIP + Personal Bot"));
-assert.ok(enUpgMsg.body.text.includes("Price: $10 USDT / month — no forced auto-renewal"));
+assert.ok(enUpgMsg.body.text.includes("Price: $5 USDT / month — no auto-renewal"));
 assert.ok(enUpgMsg.body.text.includes("• USDT (TRC-20 • TRON)"));
 assert.ok(enUpgMsg.body.text.includes("Transparent Notice: This subscription is a market data-monitoring and alert software service only"));
-assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[0][0].text, "💳 Pay $10 USDT Now (Instant)");
-assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[1][0].text, "🪙 Pay with 300+ Coins ($10/mo)");
-assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[2][0].text, "👑 Upgrade to Pro — 50 Assets + Stocks & News ($19)");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[0][0].text, "💳 Pay $5 USDT Now (Instant)");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[1][0].text, "🪙 Pay with 300+ Coins ($5)");
+assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[2][0].text, "🎯 Yearly plan for $39 (save 35%)");
 assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[3][0].text, "💬 AI Support");
 assert.equal(enUpgMsg.body.reply_markup.inline_keyboard[3][1].text, "🔙 Back");
 

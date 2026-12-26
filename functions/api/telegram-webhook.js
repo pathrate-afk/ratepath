@@ -11,8 +11,8 @@
  * - Strict per-user tier limits persisted across Upstash Redis + Supabase (`telegram_bot_users`
  *   & `user_tracker_profiles`):
  *     * Free: max 3 active assets -> triggers high-converting 3/3 Free Limit Paywall on 4th asset
- *     * Business VIP ($10/mo USDT): max 10 active assets + VIP Channel + priority alerts
- *     * Personal Bot Pro ($19/mo USDT): max 50 active assets + Stocks/News + VIP Channel
+ *     * Business VIP ($5/mo or $39/yr USDT): max 50 active assets + Stocks/News + VIP Channel
+ *     * Personal Bot Pro: retired, kept only for existing subscribers
  * - Bilingual UX (`ar` default + `en` toggle persisted per user) with exact high-converting
  *   Welcome, Free Limit (3/3), Replace Asset, Target Price, and NOWPayments USDT Upgrade screens.
  * - Preserves VIP AI Desk (`/ask <coin>` or natural AR/EN coin queries with 25/day quota & 15m cache).
@@ -54,7 +54,7 @@ const _localRefClaims = new Map();
 
 export const TIER_LIMITS = Object.freeze({
   free: { maxAssets: 3, priceUsd: 0, labelAr: "المجانية", labelEn: "Free" },
-  monthly_business_vip: { maxAssets: 10, priceUsd: 10, labelAr: "Business VIP", labelEn: "Business VIP" },
+  monthly_business_vip: { maxAssets: 50, priceUsd: 5, labelAr: "Business VIP", labelEn: "Business VIP" },
   monthly_personal_bot: { maxAssets: 50, priceUsd: 19, labelAr: "Personal Bot Pro", labelEn: "Personal Bot Pro" },
 });
 
@@ -335,7 +335,7 @@ function getSupaConfig(env) {
 export function normalizePlanTier(rawTier) {
   const t = String(rawTier || "free").trim().toLowerCase();
   if (t === "monthly_personal_bot" || t === "pro19" || t === "pro") return "monthly_personal_bot";
-  if (t === "monthly_business_vip" || t === "vip10" || t === "vip" || t === "monthly") return "monthly_business_vip";
+  if (t === "monthly_business_vip" || t === "vip10" || t === "vip5" || t === "vip" || t === "monthly") return "monthly_business_vip";
   return "free";
 }
 
@@ -567,20 +567,31 @@ export async function checkVipMembership(userId, env, fetchImpl = fetch) {
     return { isVip: true, planTier: "monthly_personal_bot", reason: "admin" };
   }
 
-  // 2. Supabase `public.vip_subscriptions` check (captures exact tier VIP $10 vs Pro $19!)
+  // 2. Supabase `public.vip_subscriptions` check (captures exact tier VIP vs legacy Pro & rejects expired subscriptions)
   const supa = getSupaConfig(env);
+  let hasExplicitExpiredSubscription = false;
   if (supa) {
     try {
-      const resp = await fetchImpl(
-        `${supa.restBase}/vip_subscriptions?telegram_user_id=eq.${encodeURIComponent(uidStr)}&payment_status=in.(finished,confirmed,active)&select=id,plan_tier,expires_at&order=created_at.desc&limit=5`,
+      const rSub = await fetchImpl(
+        `${supa.restBase}/vip_subscriptions?telegram_user_id=eq.${encodeURIComponent(uidStr)}&select=id,plan_tier,payment_status,expires_at&order=created_at.desc&limit=10`,
         withTimeout({ headers: supa.headers }, 4000)
       );
-      if (resp.ok) {
-        const rows = await resp.json();
+      if (rSub.ok) {
+        const rows = await rSub.json();
         if (Array.isArray(rows) && rows.length > 0) {
           let bestTier = null;
           for (const r of rows) {
-            if (r?.expires_at && Date.parse(r.expires_at) <= Date.now()) continue;
+            const st = String(r?.payment_status || "").toLowerCase();
+            const isExpiredRow =
+              st === "expired" ||
+              st === "refunded" ||
+              st === "failed" ||
+              (r?.expires_at && Date.parse(r.expires_at) <= Date.now());
+            if (isExpiredRow) {
+              hasExplicitExpiredSubscription = true;
+              continue;
+            }
+            if (st && !["finished", "confirmed", "active"].includes(st)) continue;
             const norm = normalizePlanTier(r?.plan_tier || "monthly_business_vip");
             if (norm === "monthly_personal_bot") {
               return { isVip: true, planTier: "monthly_personal_bot", reason: "supabase_vip_subscription" };
@@ -589,6 +600,10 @@ export async function checkVipMembership(userId, env, fetchImpl = fetch) {
           }
           if (bestTier) {
             return { isVip: true, planTier: bestTier, reason: "supabase_vip_subscription" };
+          }
+          // If the user has an explicitly expired/refunded DB subscription and NO active row, deny VIP even if still in channel
+          if (hasExplicitExpiredSubscription) {
+            return { isVip: false, planTier: "free", reason: "subscription_expired" };
           }
         }
       }
@@ -957,10 +972,13 @@ async function generateVipAiBrief(parsedAsset, snapshot, headlines, env, fetchIm
     for (const gModel of ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]) {
       try {
         const resp = await fetchImpl(
-          `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent`,
           withTimeout({
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": geminiKey,
+            },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sysPrompt }] },
               contents: [{ role: "user", parts: [{ text: usrPrompt }] }],
@@ -1017,7 +1035,7 @@ const ESCALATION_KEYWORDS_RE =
   /(paid|didn'?t activate|did not activate|not activated|payment issue|payment problem|txid|transaction hash|order\s*id|refund|talk to human|human support|real person|speak to admin|دفعت|تم الدفع|لم يتفعل|ما تفعل|مشكلة دفع|مشكله دفع|مشكلة في الدفع|تحويل للإدارة|موظف|بشري|رقم الطلب|معرف العملية|استرداد)/i;
 
 const TXID_OR_ORDER_RE =
-  /(\b(?:RPVIP2M|RPVIP|RPBOT)-[A-Z0-9-]{6,}\b|\b\d{5,20}_(?:vip10|vip2m|pro19)_\d{8,}\b|\b0x[a-fA-F0-9]{32,64}\b|\b[a-fA-F0-9]{48,64}\b)/;
+  /(\b(?:RPVIP1Y|RPVIP2M|RPVIP|RPBOT)-[A-Z0-9-]{6,}\b|\b\d{5,20}_(?:vip5|vip39|vip10|vip2m|pro19)_\d{8,}\b|\b0x[a-fA-F0-9]{32,64}\b|\b[a-fA-F0-9]{48,64}\b)/;
 
 export function detectSupportEscalationTrigger(text) {
   const s = String(text || "").trim();
@@ -1055,9 +1073,8 @@ export function buildAiSupportSystemPrompt() {
     "- Website: https://ratepathlive.com (live FX rates including USD/SYP, USD/TRY, USD/EGP, EUR, SAR, AED, Gold XAU/24K/21K/18K, Silver XAG, Crypto BTC/ETH/SOL/USDT, and 1200x630 PNG Quote Card generator).",
     "- Plans & Limits:",
     "  * Free Plan: up to 3 active assets in watchlist with live breakout/drop price alerts.",
-    "  * Business VIP ($10/mo USDT): up to 10 active assets + private RatePath VIP Channel (Quant Signal Matrix + 8h Funding Carry spreads) + priority alert delivery.",
-    "  * Personal Bot Pro ($19/mo USDT): up to 50 active assets + Global Stocks (AAPL, TSLA, NVDA, Aramco, etc.) & Company News alerts + full VIP Channel access + top priority.",
-    "- Payments: Powered by NOWPayments supporting (1) Direct USDT (BEP-20, TON, Solana, Arbitrum, TRC-20) starting at $10/mo, AND (2) 300+ cryptocurrencies (BTC, ETH, SOL, TON, USDC, LTC, BNB, etc.) at $10/mo VIP or $19/mo Pro — NO forced auto-renewal. (Bank Card Visa/Mastercard fiat on-ramp is pending NOWPayments KYB approval — coming soon.) Activation and single-use VIP Channel invite link delivery happen automatically right after confirmation.",
+    "  * Business VIP ($5 per 30 days, or $39 per year): up to 50 active assets including Global Stocks (AAPL, TSLA, NVDA, Aramco, etc.) + Company News + private RatePath VIP Channel (Quant Signal Matrix + 8h Funding Carry spreads). This is the only paid plan; the old Pro plan is no longer sold.",
+    "- Payments: Powered by NOWPayments supporting (1) Direct USDT (BEP-20, TON, Solana, Arbitrum, TRC-20), AND (2) 300+ cryptocurrencies (BTC, ETH, SOL, TON, USDC, LTC, BNB, etc.) — NO forced auto-renewal. (Bank Card Visa/Mastercard fiat on-ramp is pending NOWPayments KYB approval — coming soon.) Activation and single-use VIP Channel invite link delivery happen automatically as soon as the full payment appears on the network.",
     "- Common Troubleshooting:",
     "  * Add/remove/replace assets: tap /start -> 'Add Asset' or 'My Watchlist' (or 'Replace an Existing Asset' if at 3/3 Free limit).",
     "  * Set target price alerts: select an asset in My Watchlist -> tap 'Set Alert' -> choose quick % (+2%/-2%/+5%/-5%) or type your exact target number.",
@@ -1148,10 +1165,13 @@ export async function generateAiSupportReply(userText, historyTurns, replyLang, 
             parts: [{ text: m.content }],
           }));
         const resp = await fetchImpl(
-          `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent?key=${encodeURIComponent(geminiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${gModel}:generateContent`,
           withTimeout({
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: {
+              "Content-Type": "application/json",
+              "x-goog-api-key": geminiKey,
+            },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: sysPrompt }] },
               contents,
@@ -1437,8 +1457,8 @@ function buildSupportModeKeyboard(lang) {
 export function buildSupportGreetingView(lang) {
   const isAr = lang !== "en";
   const text = isAr
-    ? `💬 <b>الدعم الذكي — RatePath Terminal</b>\n\nأهلاً بك! اسألني أي سؤال عن:\n• إضافة العملات وضبط تنبيهات الأسعار\n• باقات VIP (10$) و Pro (19$) والدفع بـ USDT\n• التحقق من تفعيل الاشتراك أو حل أي مشكلة\n\n✏️ اكتب سؤالك الآن وسأجيبك فوراً (أو اضغط «تحويل للإدارة» للتواصل مع الدعم البشري).`
-    : `💬 <b>AI Support — RatePath Terminal</b>\n\nHi! Ask me anything about:\n• Adding assets &amp; setting instant breakout alerts\n• Business VIP ($10/mo), Pro ($19/mo) &amp; USDT payments\n• Verifying an activation or troubleshooting\n\n✏️ Type your question below for an instant answer (or tap «Talk to Human» to reach our admin team).`;
+    ? `💬 <b>الدعم الذكي — RatePath Terminal</b>\n\nأهلاً بك! اسألني أي سؤال عن:\n• إضافة العملات وضبط تنبيهات الأسعار\n• باقة VIP (5$ شهرياً أو 39$ سنوياً) والدفع بـ USDT\n• التحقق من تفعيل الاشتراك أو حل أي مشكلة\n\n✏️ اكتب سؤالك الآن وسأجيبك فوراً (أو اضغط «تحويل للإدارة» للتواصل مع الدعم البشري).`
+    : `💬 <b>AI Support — RatePath Terminal</b>\n\nHi! Ask me anything about:\n• Adding assets &amp; setting instant breakout alerts\n• Business VIP ($5/mo or $39/yr) &amp; USDT payments\n• Verifying an activation or troubleshooting\n\n✏️ Type your question below for an instant answer (or tap «Talk to Human» to reach our admin team).`;
   return {
     text,
     replyMarkup: buildSupportModeKeyboard(isAr ? "ar" : "en"),
@@ -1484,7 +1504,7 @@ export function buildWelcomeView(profile, publicSiteUrl = "https://ratepathlive.
             { text: "🌐 فتح الموقع المباشر", url: siteUrl },
           ],
           [
-            { text: "💎 مزايا باقة VIP ($10/شهر)", callback_data: "cb:upgrade_vip" },
+            { text: "💎 مزايا باقة VIP (5$/شهر)", callback_data: "cb:upgrade_vip" },
             { text: "💬 الدعم الذكي", callback_data: "cb:support" },
           ],
           [{ text: "🇬🇧 English", callback_data: "cb:lang:en" }],
@@ -1520,7 +1540,7 @@ export function buildWelcomeView(profile, publicSiteUrl = "https://ratepathlive.
           { text: "🌐 Open Live Site", url: siteUrl },
         ],
         [
-          { text: "💎 VIP Plans ($10/mo)", callback_data: "cb:upgrade_vip" },
+          { text: "💎 VIP Plan ($5/mo)", callback_data: "cb:upgrade_vip" },
           { text: "💬 AI Support", callback_data: "cb:support" },
         ],
         [{ text: "🇸🇦 العربية", callback_data: "cb:lang:ar" }],
@@ -1569,7 +1589,7 @@ export function buildReferralView(profile, botUsername = "RatePathTerminalBot") 
       `شارك رابطك الخاص مع أصدقائك واربح مكافآت فورية:\n` +
       `• <b>+${REFERRAL_JOIN_TOKENS} نقطة</b> لكل صديق جديد ينضم عبر رابطك.\n` +
       `• <b>+1 خانة مجانية إضافية</b> في قائمة متابعتك لكل صديقين (حتى <b>6 أصول مجانية</b>).\n` +
-      `• <b>+${REFERRAL_PAID_UPGRADE_TOKENS} نقطة</b> فور ترقية صديقك لباقة VIP أو Pro (كل 100 نقطة = <b>${REFERRAL_REDEEM_VIP_DAYS} أيام VIP مجاناً</b>!).\n\n` +
+      `• <b>+${REFERRAL_PAID_UPGRADE_TOKENS} نقطة</b> فور ترقية صديقك لباقة VIP (كل 100 نقطة = <b>${REFERRAL_REDEEM_VIP_DAYS} أيام VIP مجاناً</b>!).\n\n` +
       `📊 <b>إحصائياتك الحالية:</b>\n` +
       `• رصيد النقاط: <code>${tokens}</code> نقطة\n` +
       `• الأصدقاء المدعوون: <code>${refCount}</code> (ترقيات مدفوعة: <code>${paidRefs}</code>)\n` +
@@ -1579,7 +1599,7 @@ export function buildReferralView(profile, botUsername = "RatePathTerminalBot") 
       `Share your personal invite link and earn instant rewards:\n` +
       `• <b>+${REFERRAL_JOIN_TOKENS} Referral Tokens</b> for every new friend who joins via your link.\n` +
       `• <b>+1 Extra Free Watchlist Slot</b> for every 2 invited friends (up to <b>6 free slots</b>).\n` +
-      `• <b>+${REFERRAL_PAID_UPGRADE_TOKENS} Referral Tokens</b> whenever an invited friend upgrades to VIP or Pro (100 tokens = <b>${REFERRAL_REDEEM_VIP_DAYS} Free VIP Days</b>!).\n\n` +
+      `• <b>+${REFERRAL_PAID_UPGRADE_TOKENS} Referral Tokens</b> whenever an invited friend upgrades to VIP (100 tokens = <b>${REFERRAL_REDEEM_VIP_DAYS} Free VIP Days</b>!).\n\n` +
       `📊 <b>Your Referral Stats:</b>\n` +
       `• Token Balance: <code>${tokens}</code> tokens\n` +
       `• Friends Invited: <code>${refCount}</code> (Paid upgrades: <code>${paidRefs}</code>)\n` +
@@ -1606,17 +1626,28 @@ export async function processReferralJoin({
   if (uidStr === refStr) {
     return { credited: false, reason: "self_referral_blocked" };
   }
-  // Anti-duplicate check (already referred, already existing user, or claim key exists)
+  // Atomic claim lock (SET ... NX) prevents concurrent TOCTOU referral double-credit
   const claimKey = `${REF_CLAIMED_REDIS_PREFIX}${uidStr}`;
-  const existingClaim =
-    (await upstashCmd(env, ["GET", claimKey], fetchImpl)) || _localRefClaims.get(uidStr) || null;
-  if (existingClaim || profile?.referred_by || profile?._isNew === false) {
+  if (_localRefClaims.has(uidStr) || profile?.referred_by || profile?._isNew === false) {
     return { credited: false, reason: "duplicate_or_existing_user" };
   }
-
-  // Record referral claim atomically before awarding points
+  const hasLiveRedis = Boolean(
+    String(env?.UPSTASH_REDIS_REST_URL || "").trim() &&
+    String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim() &&
+    String(env?.UPSTASH_REDIS_REST_URL || "").trim().toLowerCase() !== "placeholder" &&
+    String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim().toLowerCase() !== "placeholder"
+  );
+  if (hasLiveRedis) {
+    const claimedAtomically = await upstashCmd(env, ["SET", claimKey, refStr, "NX"], fetchImpl);
+    if (claimedAtomically !== "OK") {
+      return { credited: false, reason: "duplicate_or_existing_user" };
+    }
+  } else {
+    const existingClaim = await upstashCmd(env, ["GET", claimKey], fetchImpl);
+    if (existingClaim) return { credited: false, reason: "duplicate_or_existing_user" };
+    await upstashCmd(env, ["SET", claimKey, refStr], fetchImpl);
+  }
   _localRefClaims.set(uidStr, refStr);
-  await upstashCmd(env, ["SET", claimKey, refStr], fetchImpl);
   profile.referred_by = refStr;
 
   const referrerProfile = await loadBotUserProfile(refStr, env, fetchImpl, "ar");
@@ -1663,12 +1694,12 @@ export async function processReferralJoin({
       `🪙 حصلت فوراً على <b>+${REFERRAL_JOIN_TOKENS} نقطة مكافآت</b>.\n` +
       `📊 رصيدك الآن: <code>${referrerProfile.referral_tokens}</code> نقطة • إجمالي المدعوين: <code>${referrerProfile.referral_count}</code>` +
       `${slotLineAr}\n\n` +
-      `💡 إذا قام صديقك بالترقية لباقة VIP أو Pro ستحصل تلقائياً على <b>+${REFERRAL_PAID_UPGRADE_TOKENS} نقطة إضافية</b> (= ${REFERRAL_REDEEM_VIP_DAYS} أيام VIP مجاناً)!`
+      `💡 إذا قام صديقك بالترقية لباقة VIP ستحصل تلقائياً على <b>+${REFERRAL_PAID_UPGRADE_TOKENS} نقطة إضافية</b> (= ${REFERRAL_REDEEM_VIP_DAYS} أيام VIP مجاناً)!`
     : `🎉 <b>Congrats! ${friendLabel} just joined via your invite link!</b>\n\n` +
       `🪙 You earned <b>+${REFERRAL_JOIN_TOKENS} referral tokens</b> instantly.\n` +
       `📊 New Balance: <code>${referrerProfile.referral_tokens}</code> tokens • Friends Invited: <code>${referrerProfile.referral_count}</code>` +
       `${slotLineEn}\n\n` +
-      `💡 If they upgrade to Business VIP or Pro, you'll automatically earn <b>+${REFERRAL_PAID_UPGRADE_TOKENS} bonus tokens</b> (= ${REFERRAL_REDEEM_VIP_DAYS} Free VIP Days)!`;
+      `💡 If they upgrade to Business VIP, you'll automatically earn <b>+${REFERRAL_PAID_UPGRADE_TOKENS} bonus tokens</b> (= ${REFERRAL_REDEEM_VIP_DAYS} Free VIP Days)!`;
 
   await sendTelegramReply(refStr, notifyHtml, env, fetchImpl, {
     inline_keyboard: [
@@ -1718,15 +1749,15 @@ export function buildFreeLimitPaywallView(profile) {
       `${activeLines}\n\n` +
       `تحتاج لمتابعة المزيد من العملات، الذهب، أو الكريبتو؟\n` +
       `بترقية حسابك إلى باقة Business VIP (+ البوت الشخصي) ستحصل فوراً على:\n\n` +
-      `✅ متابعة حتى 10 أصول مخصّصة بتنبيهات لحظية.\n` +
+      `✅ متابعة حتى 50 أصلاً مخصّصاً بتنبيهات لحظية.\n` +
       `✅ دخول مباشر لقناة RatePath VIP الخاصة (تحليلات كمّية + فروقات التمويل Funding).\n` +
       `✅ أولوية سرعة في إرسال تنبيهات كسر الأسعار.\n\n` +
-      `💰 الاشتراك الشهري: 10$ فقط بعملة USDT (تفعيل فوري).`;
+      `💰 الاشتراك: 5$ شهرياً أو 39$ سنوياً بعملة USDT (تفعيل فوري).`;
 
     const rows = [
-      [{ text: "🚀 الترقية الآن — 10$ USDT", callback_data: "cb:upgrade_vip" }],
+      [{ text: "🚀 الترقية الآن — 5$ USDT", callback_data: "cb:upgrade_vip" }],
       [{ text: "🔄 استبدال أصل من قائمتي الحالية", callback_data: "cb:replace_menu" }],
-      [{ text: "👑 مقارنة مع باقة Pro (50 أصل — 19$)", callback_data: "cb:upgrade_pro" }],
+      [{ text: "🎯 اشتراك سنوي بـ 39$ (وفّر 35%)", callback_data: "cb:upgrade_year" }],
     ];
     if (maxLim < TIER_LIMITS.free.maxAssets + FREE_MAX_BONUS_SLOTS) {
       rows.push([{ text: "🎁 ادعُ صديقين لفتح خانة مجانية (+1)", callback_data: "cb:referral" }]);
@@ -1740,15 +1771,15 @@ export function buildFreeLimitPaywallView(profile) {
     `${activeLines}\n\n` +
     `Need to track more currencies, gold, or crypto?\n` +
     `Upgrade to Business VIP (+ Personal Bot) and unlock immediately:\n\n` +
-    `✅ Track up to 10 custom assets with real-time alerts.\n` +
+    `✅ Track up to 50 custom assets with real-time alerts.\n` +
     `✅ Direct access to the private RatePath VIP Channel (Quant Matrix + 8h Funding Spreads).\n` +
     `✅ Priority breakout alert delivery.\n\n` +
-    `💰 Monthly Plan: Just $10 USDT (instant activation).`;
+    `💰 Just $5 / month or $39 / year in USDT (instant activation).`;
 
   const rowsEn = [
-    [{ text: "🚀 Upgrade Now — $10 USDT", callback_data: "cb:upgrade_vip" }],
+    [{ text: "🚀 Upgrade Now — $5 USDT", callback_data: "cb:upgrade_vip" }],
     [{ text: "🔄 Replace an Existing Asset", callback_data: "cb:replace_menu" }],
-    [{ text: "👑 Compare with Pro (50 Assets — $19)", callback_data: "cb:upgrade_pro" }],
+    [{ text: "🎯 Yearly plan for $39 (save 35%)", callback_data: "cb:upgrade_year" }],
   ];
   if (maxLim < TIER_LIMITS.free.maxAssets + FREE_MAX_BONUS_SLOTS) {
     rowsEn.push([{ text: "🎁 Invite 2 Friends (+1 Free Slot)", callback_data: "cb:referral" }]);
@@ -1780,15 +1811,9 @@ async function resolveUsdtCheckoutUrl(userId, planTier, lang, env, fetchImpl = f
     // Graceful fallback below
   }
 
-  const staticFallback =
-    planTier === "monthly_personal_bot"
-      ? String(env?.NOWPAYMENTS_PRO_URL || env?.NOWPAYMENTS_VIP_URL || "").trim()
-      : String(env?.NOWPAYMENTS_VIP_URL || "").trim();
-  if (/^https:\/\//i.test(staticFallback) && !/placeholder|your_/i.test(staticFallback)) {
-    return { url: staticFallback, orderId: null, liveInvoice: false };
-  }
+  // No static payment link here: it carries no order ID, so paying it could never activate anything
   return {
-    url: `${siteBase}/?lang=${lang}#personal-bot-hub`,
+    url: `${siteBase}/pricing/?lang=${lang}`,
     orderId: null,
     liveInvoice: false,
   };
@@ -1805,31 +1830,38 @@ function buildAltCheckoutDeepLink(userId, planTier, lang, env) {
   return `${siteBase}/pricing/?lang=${lang}&checkout=${mode}&plan=${encodeURIComponent(planTier)}${cleanUid ? `&tg=${encodeURIComponent(cleanUid)}` : ""}`;
 }
 
-export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) {
+const VIP_PLAN_LABELS = Object.freeze({
+  monthly_business_vip: { price: 5, ar: "شهرياً", en: "month" },
+  yearly_business_vip: { price: 39, ar: "سنوياً", en: "year" },
+});
+
+export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch, planTier = "monthly_business_vip") {
   const isAr = lang !== "en";
-  const checkout = await resolveUsdtCheckoutUrl(userId, "monthly_business_vip", isAr ? "ar" : "en", env, fetchImpl);
-  const altUrl = buildAltCheckoutDeepLink(userId, "monthly_business_vip", isAr ? "ar" : "en", env);
+  const { price, ar: periodAr, en: periodEn } = VIP_PLAN_LABELS[planTier];
+  const isYearly = planTier === "yearly_business_vip";
+  const checkout = await resolveUsdtCheckoutUrl(userId, planTier, isAr ? "ar" : "en", env, fetchImpl);
+  const altUrl = buildAltCheckoutDeepLink(userId, planTier, isAr ? "ar" : "en", env);
   const cardReady = isCardOnRampEnabled(env);
 
   if (isAr) {
     const text =
       `💎 باقة Business VIP + البوت الشخصي\n` +
-      `السعر: 10$ USDT / شهرياً — بدون تجديد تلقائي إجباري\n\n` +
-      `ماذا يُفتح لك فور إتمام الدفع؟\n` +
+      `السعر: ${price}$ USDT / ${periodAr} — بدون تجديد تلقائي\n\n` +
+      `ماذا يُفتح لك فور وصول الدفعة؟\n` +
       `━━━━━━━━━━━━━━━━━━\n` +
-      `🤖 البوت الشخصي: متابعة وتنبيهات فورية لـ 10 أصول (عملات، ذهب، كريبتو).\n` +
+      `🤖 البوت الشخصي: متابعة وتنبيهات فورية لـ 50 أصلاً (عملات، ذهب، كريبتو، أسهم).\n` +
       `📡 قناة VIP الخاصة: ملخصات السوق اليومية، محفّزات الاقتصاد الكلي، وفروقات التمويل (8h Funding).\n` +
       `⚡ تنبيهات كسر السعر: إشعار لحظي عند صعود أو هبوط الأصل عن السعر الذي تحدده.\n` +
       `━━━━━━━━━━━━━━━━━━\n\n` +
       `💳 الشبكات المدعومة للدفع المباشر (NOWPayments):\n` +
-      `• USDT (TRC-20 • TRON)\n` +
       `• USDT (BEP-20 • BSC)\n` +
       `• USDT (TON • Telegram)\n` +
-      `• USDT (Solana / Arbitrum)\n\n` +
-      `📌 خطوات التفعيل (أقل من دقيقتين):\n` +
-      `1. اضغط على زر "ادفع 10$ USDT الآن".\n` +
-      `2. اختر الشبكة المفضّلة لديك وأرسل المبلغ.\n` +
-      `3. يتم تفعيل حسابك وإرسال رابط قناة VIP تلقائياً فور تأكيد الشبكة.\n\n` +
+      `• USDT (Solana / Arbitrum)\n` +
+      `• USDT (TRC-20 • TRON)\n\n` +
+      `📌 خطوات التفعيل:\n` +
+      `1. اضغط على زر "ادفع ${price}$ USDT الآن".\n` +
+      `2. اختر الشبكة وأرسل المبلغ كاملاً.\n` +
+      `3. يتفعّل حسابك ويصلك رابط قناة VIP هنا تلقائياً فور ظهور الدفعة على الشبكة.\n\n` +
       `⚖️ ملاحظة شفافة: الاشتراك هو لخدمة برمجية لمتابعة البيانات وتنبيهات الأسعار فقط، ولا يُعد نصيحة استثمارية أو ضماناً للربح.`;
 
     return {
@@ -1838,9 +1870,13 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
       orderId: checkout.orderId,
       replyMarkup: {
         inline_keyboard: [
-          [{ text: "💳 ادفع 10$ USDT الآن (تفعيل فوري)", url: checkout.url }],
-          [{ text: cardReady ? "💎 الدفع بالبطاقة Visa / Mastercard (20$ لشهرين)" : "🪙 الدفع بـ +300 عملة رقمية (10$/شهر)", url: altUrl }],
-          [{ text: "👑 أريد باقة Pro — 50 أصل + أسهم وأخبار (19$)", callback_data: "cb:upgrade_pro" }],
+          [{ text: `💳 ادفع ${price}$ USDT الآن (تفعيل فوري)`, url: checkout.url }],
+          [{ text: cardReady ? "💎 الدفع بالبطاقة Visa / Mastercard (39$ لسنة)" : `🪙 الدفع بـ +300 عملة رقمية (${price}$)`, url: altUrl }],
+          [
+            isYearly
+              ? { text: "💎 أفضّل الاشتراك الشهري (5$)", callback_data: "cb:upgrade_vip" }
+              : { text: "🎯 اشتراك سنوي بـ 39$ (وفّر 35%)", callback_data: "cb:upgrade_year" },
+          ],
           [
             { text: "💬 الدعم الذكي", callback_data: "cb:support" },
             { text: "🔙 رجوع", callback_data: "cb:home" },
@@ -1852,22 +1888,22 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
 
   const textEn =
     `💎 Business VIP + Personal Bot\n` +
-    `Price: $10 USDT / month — no forced auto-renewal\n\n` +
-    `What unlocks immediately after payment?\n` +
+    `Price: $${price} USDT / ${periodEn} — no auto-renewal\n\n` +
+    `What unlocks as soon as your payment arrives?\n` +
     `━━━━━━━━━━━━━━━━━━\n` +
-    `🤖 Personal Bot: Track & set instant alerts for 10 assets (FX, Gold, Crypto).\n` +
+    `🤖 Personal Bot: Track & set instant alerts for 50 assets (FX, Gold, Crypto, Stocks).\n` +
     `📡 Private VIP Channel: Daily market briefs, macro catalysts & 8h Funding Carry spreads.\n` +
     `⚡ Breakout Alerts: Instant ping when your target price crosses above or drops below.\n` +
     `━━━━━━━━━━━━━━━━━━\n\n` +
     `💳 Supported Direct USDT Networks (NOWPayments):\n` +
-    `• USDT (TRC-20 • TRON)\n` +
     `• USDT (BEP-20 • BSC)\n` +
     `• USDT (TON • Telegram)\n` +
-    `• USDT (Solana / Arbitrum)\n\n` +
-    `📌 Activation in under 2 minutes:\n` +
-    `1. Tap "Pay $10 USDT Now".\n` +
-    `2. Choose your preferred network and send the exact amount.\n` +
-    `3. Your tier upgrades and your private VIP Channel invite link arrives automatically once confirmed.\n\n` +
+    `• USDT (Solana / Arbitrum)\n` +
+    `• USDT (TRC-20 • TRON)\n\n` +
+    `📌 How it works:\n` +
+    `1. Tap "Pay $${price} USDT Now".\n` +
+    `2. Choose your network and send the full amount.\n` +
+    `3. Your plan and private VIP Channel invite arrive here automatically once the payment appears on the network.\n\n` +
     `⚖️ Transparent Notice: This subscription is a market data-monitoring and alert software service only — not financial advice or a guarantee of profit.`;
 
   return {
@@ -1876,74 +1912,13 @@ export async function buildUpgradeVipView(userId, lang, env, fetchImpl = fetch) 
     orderId: checkout.orderId,
     replyMarkup: {
       inline_keyboard: [
-        [{ text: "💳 Pay $10 USDT Now (Instant)", url: checkout.url }],
-        [{ text: cardReady ? "💎 Pay by Card Visa / Mastercard ($20 / 2 mo)" : "🪙 Pay with 300+ Coins ($10/mo)", url: altUrl }],
-        [{ text: "👑 Upgrade to Pro — 50 Assets + Stocks & News ($19)", callback_data: "cb:upgrade_pro" }],
+        [{ text: `💳 Pay $${price} USDT Now (Instant)`, url: checkout.url }],
+        [{ text: cardReady ? "💎 Pay by Card Visa / Mastercard ($39 / year)" : `🪙 Pay with 300+ Coins ($${price})`, url: altUrl }],
         [
-          { text: "💬 AI Support", callback_data: "cb:support" },
-          { text: "🔙 Back", callback_data: "cb:home" },
+          isYearly
+            ? { text: "💎 I prefer monthly ($5)", callback_data: "cb:upgrade_vip" }
+            : { text: "🎯 Yearly plan for $39 (save 35%)", callback_data: "cb:upgrade_year" },
         ],
-      ],
-    },
-  };
-}
-
-export async function buildUpgradeProView(userId, lang, env, fetchImpl = fetch) {
-  const isAr = lang !== "en";
-  const checkout = await resolveUsdtCheckoutUrl(userId, "monthly_personal_bot", isAr ? "ar" : "en", env, fetchImpl);
-  const altUrl = buildAltCheckoutDeepLink(userId, "monthly_personal_bot", isAr ? "ar" : "en", env);
-  const cardReady = isCardOnRampEnabled(env);
-
-  if (isAr) {
-    const text =
-      `👑 باقة Personal Bot Pro + قناة VIP\n` +
-      `السعر: 19$ USDT / شهرياً — بدون تجديد تلقائي إجباري\n\n` +
-      `الفرق بين الباقتين:\n` +
-      `━━━━━━━━━━━━━━━━━━\n` +
-      `💎 Business VIP (10$): 10 أصول + قناة VIP + تنبيهات فورية.\n` +
-      `👑 Personal Bot Pro (19$): 50 أصلاً + أسهم الشركات العالمية (AAPL/TSLA/NVDA/أرامكو) + أخبار الشركات + دخول كامل لقناة VIP + أعلى أولوية سرعة.\n` +
-      `━━━━━━━━━━━━━━━━━━\n\n` +
-      `💳 الدفع المباشر عبر NOWPayments (TRC-20 / BEP-20 / TON / SOL / ARB) والتفعيل تلقائي فور تأكيد الشبكة.\n\n` +
-      `⚖️ ملاحظة شفافة: خدمة برمجية لمتابعة البيانات وتنبيهات الأسعار فقط وليست نصيحة استثمارية.`;
-
-    return {
-      text,
-      checkoutUrl: checkout.url,
-      orderId: checkout.orderId,
-      replyMarkup: {
-        inline_keyboard: [
-          [{ text: "💳 ادفع 19$ USDT الآن (تفعيل Pro فوري)", url: checkout.url }],
-          [{ text: cardReady ? "💎 الدفع بالبطاقة Visa / Mastercard (19$/شهر)" : "🪙 الدفع بـ +300 عملة رقمية (19$/شهر)", url: altUrl }],
-          [{ text: "💎 العودة لباقة Business VIP (10$ USDT)", callback_data: "cb:upgrade_vip" }],
-          [
-            { text: "💬 الدعم الذكي", callback_data: "cb:support" },
-            { text: "🔙 رجوع", callback_data: "cb:home" },
-          ],
-        ],
-      },
-    };
-  }
-
-  const textEn =
-    `👑 Personal Bot Pro + VIP Channel\n` +
-    `Price: $19 USDT / month — no forced auto-renewal\n\n` +
-    `Plan Comparison:\n` +
-    `━━━━━━━━━━━━━━━━━━\n` +
-    `💎 Business VIP ($10): 10 assets + VIP Channel + priority alerts.\n` +
-    `👑 Personal Bot Pro ($19): 50 assets + Global Stocks (AAPL/TSLA/NVDA/Aramco) + Company News + full VIP Channel + top alert priority.\n` +
-    `━━━━━━━━━━━━━━━━━━\n\n` +
-    `💳 Direct USDT checkout via NOWPayments (TRC-20 / BEP-20 / TON / SOL / ARB) with automatic activation.\n\n` +
-    `⚖️ Transparent Notice: Data monitoring & alert software only — not investment advice.`;
-
-  return {
-    text: textEn,
-    checkoutUrl: checkout.url,
-    orderId: checkout.orderId,
-    replyMarkup: {
-      inline_keyboard: [
-        [{ text: "💳 Pay $19 USDT Now (Instant Pro)", url: checkout.url }],
-        [{ text: cardReady ? "💎 Pay by Card Visa / Mastercard ($19/mo)" : "🪙 Pay with 300+ Coins ($19/mo)", url: altUrl }],
-        [{ text: "💎 Switch to Business VIP ($10 USDT)", callback_data: "cb:upgrade_vip" }],
         [
           { text: "💬 AI Support", callback_data: "cb:support" },
           { text: "🔙 Back", callback_data: "cb:home" },
@@ -2041,7 +2016,7 @@ function buildReplaceAssetView(profile) {
     return [{ text: `🗑 ${nm} (${sym})`, callback_data: `cb:replace_del:${sym}` }];
   });
   rows.push([
-    { text: isAr ? "🚀 الترقية إلى 10 أصول (10$)" : "🚀 Upgrade to 10 Assets ($10)", callback_data: "cb:upgrade_vip" },
+    { text: isAr ? "🚀 الترقية إلى 50 أصلاً (5$)" : "🚀 Upgrade to 50 Assets ($5)", callback_data: "cb:upgrade_vip" },
   ]);
   rows.push([{ text: isAr ? "🔙 رجوع" : "🔙 Back", callback_data: "cb:home" }]);
 
@@ -2378,10 +2353,10 @@ async function handleCallbackQuery(cbq, env, fetchImpl = fetch) {
       const maxLim = getTierMeta(profile.plan_tier).maxAssets;
       const capMsg =
         profile.lang === "ar"
-          ? `⚠️ وصلت للحد الأقصى لباقتك (${maxLim} أصول). احذف أصلاً أو ترقّ لباقة Pro (50 أصلاً).`
-          : `⚠️ You reached your plan limit (${maxLim} assets). Remove one or upgrade to Pro (50 assets).`;
+          ? `⚠️ وصلت للحد الأقصى لباقتك (${maxLim} أصلاً). احذف أصلاً لإضافة غيره.`
+          : `⚠️ You reached your plan limit (${maxLim} assets). Remove one to add another.`;
       await editOrSendTelegram(chatId, messageId, capMsg, env, fetchImpl, {
-        inline_keyboard: [[{ text: profile.lang === "ar" ? "👑 باقة Pro (50 أصل)" : "👑 Pro Plan (50 Assets)", callback_data: "cb:upgrade_pro" }]],
+        inline_keyboard: [[{ text: profile.lang === "ar" ? "📊 قائمة متابعتي" : "📊 My Watchlist", callback_data: "cb:watchlist" }]],
       });
       return { handled: true, mode: "tier_limit_reached", attempted: sym };
     }
@@ -2519,18 +2494,18 @@ async function handleCallbackQuery(cbq, env, fetchImpl = fetch) {
     }
   }
 
-  // Upgrade VIP ($10/mo USDT)
-  if (data === "cb:upgrade_vip") {
+  // Upgrade VIP monthly (`cb:upgrade_pro` still exists on old messages of the retired Pro plan)
+  if (data === "cb:upgrade_vip" || data === "cb:upgrade_pro") {
     const view = await buildUpgradeVipView(userId, profile.lang, env, fetchImpl);
     await editOrSendTelegram(chatId, messageId, view.text, env, fetchImpl, view.replyMarkup);
     return { handled: true, mode: "upgrade_vip_shown", orderId: view.orderId };
   }
 
-  // Upgrade Pro ($19/mo USDT)
-  if (data === "cb:upgrade_pro") {
-    const view = await buildUpgradeProView(userId, profile.lang, env, fetchImpl);
+  // Upgrade VIP yearly
+  if (data === "cb:upgrade_year") {
+    const view = await buildUpgradeVipView(userId, profile.lang, env, fetchImpl, "yearly_business_vip");
     await editOrSendTelegram(chatId, messageId, view.text, env, fetchImpl, view.replyMarkup);
-    return { handled: true, mode: "upgrade_pro_shown", orderId: view.orderId };
+    return { handled: true, mode: "upgrade_year_shown", orderId: view.orderId };
   }
 
   // Enter AI Support Mode (`cb:support`)
@@ -2603,9 +2578,22 @@ async function handleCallbackQuery(cbq, env, fetchImpl = fetch) {
     return { handled: true, mode: "referral_shown", refLink: view.refLink, tokens: profile.referral_tokens };
   }
 
-  // Redeem 100 Referral Tokens -> +7 Free Business VIP Days (`cb:ref_redeem`)
+  // Redeem 100 Referral Tokens -> +7 Free Business VIP Days (`cb:ref_redeem`) with atomic mutex lock
   if (data === "cb:ref_redeem") {
     const isAr = profile.lang !== "en";
+    const redeemLockKey = `ratepath:ref_redeem_lock:${userId}`;
+    const hasLiveRedis = Boolean(
+      String(env?.UPSTASH_REDIS_REST_URL || "").trim() &&
+      String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim() &&
+      String(env?.UPSTASH_REDIS_REST_URL || "").trim().toLowerCase() !== "placeholder" &&
+      String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim().toLowerCase() !== "placeholder"
+    );
+    if (hasLiveRedis) {
+      const lockOk = await upstashCmd(env, ["SET", redeemLockKey, "1", "NX", "EX", "30"], fetchImpl);
+      if (lockOk !== "OK") {
+        return { handled: true, mode: "referral_redeem_busy" };
+      }
+    }
     const curTokens = Math.max(0, Number(profile.referral_tokens || 0));
     if (curTokens < REFERRAL_REDEEM_COST_TOKENS) {
       const shortMsg = isAr
@@ -2652,7 +2640,7 @@ async function handleCallbackQuery(cbq, env, fetchImpl = fetch) {
 
 async function claimWebOrder(orderId, userId, env, fetchImpl) {
   const supa = getSupaConfig(env);
-  if (!supa) return "unavailable";
+  if (!supa) return { status: "unavailable" };
   const uid = String(userId);
   const rowUrl = `${supa.restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}`;
   try {
@@ -2665,16 +2653,20 @@ async function claimWebOrder(orderId, userId, env, fetchImpl) {
         body: JSON.stringify({ telegram_user_id: uid }),
       }, 4000)
     );
-    if (!patched.ok) return "unavailable";
+    if (!patched.ok) return { status: "unavailable" };
     const resp = await fetchImpl(`${rowUrl}&select=*&limit=1`, withTimeout({ headers: supa.headers }, 4000));
-    if (!resp.ok) return "unavailable";
+    if (!resp.ok) return { status: "unavailable" };
     const row = (await resp.json())?.[0];
-    if (!row || String(row.telegram_user_id) !== uid) return "invalid";
-    if (!["finished", "confirmed"].includes(row.payment_status)) return "pending";
+    if (!row || String(row.telegram_user_id) !== uid) return { status: "invalid" };
+    // Expire unclaimed web order links after 7 days
+    if (row.created_at && Date.now() - Date.parse(row.created_at) > 7 * 86400 * 1000) {
+      return { status: "invalid" };
+    }
+    if (!["finished", "confirmed"].includes(row.payment_status)) return { status: "pending" };
 
     const profile = await loadBotUserProfile(uid, env, fetchImpl);
     if (profile.plan_tier !== "free" && Date.parse(profile.expires_at || "") >= Date.parse(row.expires_at || "")) {
-      return "already_active";
+      return { status: "already_active", inviteLink: row.invite_link_issued };
     }
     await processNowPaymentsIpn(
       {
@@ -2687,16 +2679,16 @@ async function claimWebOrder(orderId, userId, env, fetchImpl) {
       fetchImpl,
       { isClaim: true }
     );
-    return "activated";
+    return { status: "activated" };
   } catch {
-    return "unavailable";
+    return { status: "unavailable" };
   }
 }
 
 const CLAIM_REPLIES = Object.freeze({
   pending: {
-    ar: "⏳ تم ربط طلبك بحسابك. سيصلك التفعيل هنا تلقائياً فور تأكيد الشبكة. إذا تأخر أكثر من 10 دقائق، افتح رابط العودة مرة ثانية أو أرسل /support.",
-    en: "⏳ Your order is linked to this account. Activation arrives here once the network confirms. If it takes over 10 minutes, open the return link again or send /support.",
+    ar: "⏳ تم ربط طلبك بحسابك. سيصلك التفعيل هنا تلقائياً فور ظهور الدفعة على الشبكة. إذا تأخر أكثر من 10 دقائق، افتح رابط العودة مرة ثانية أو أرسل /support.",
+    en: "⏳ Your order is linked to this account. Activation arrives here as soon as the payment appears on the network. If it takes over 10 minutes, open the return link again or send /support.",
   },
   already_active: { ar: "✅ اشتراكك فعّال بالفعل. أرسل /watchlist لإدارة أصولك.", en: "✅ Your subscription is already active. Send /watchlist to manage your assets." },
   invalid: { ar: "⚠️ رقم الطلب غير موجود أو مرتبط بحساب آخر. أرسل /support مع رقم الطلب.", en: "⚠️ This order was not found or belongs to another account. Send /support with your order ID." },
@@ -2764,12 +2756,13 @@ export async function processTelegramUpdate(update, env, fetchImpl = fetch) {
   }
 
   // 1b. Website purchase made without a Telegram ID (`/start claim_<ORDER_ID>`)
-  const claimMatch = rawText.match(/^\/start(?:@\w+)?\s+claim_(RP(?:VIP2M|VIP|BOT)-[A-Z0-9]+-[A-F0-9]{12})$/);
+  const claimMatch = rawText.match(/^\/start(?:@\w+)?\s+claim_(RP(?:VIP1Y|VIP2M|VIP|BOT)-[A-Z0-9]+-[A-F0-9]{12}|\d{5,20}_vip(?:5|39)_\d{8,})$/);
   if (claimMatch) {
-    const status = await claimWebOrder(claimMatch[1], userId, env, fetchImpl);
+    const { status, inviteLink } = await claimWebOrder(claimMatch[1], userId, env, fetchImpl);
     // "activated" already sent the full activation message with the VIP invite
     if (status !== "activated") {
-      await sendTelegramReply(chatId, CLAIM_REPLIES[status][defaultLang === "en" ? "en" : "ar"], env, fetchImpl);
+      const reply = CLAIM_REPLIES[status][defaultLang === "en" ? "en" : "ar"];
+      await sendTelegramReply(chatId, inviteLink ? `${reply}\n\n🔑 VIP: ${inviteLink}` : reply, env, fetchImpl);
     }
     return { handled: true, mode: "web_order_claim", status };
   }
@@ -2973,7 +2966,7 @@ export async function processTelegramUpdate(update, env, fetchImpl = fetch) {
             callback_data: `cb:add_pick:${parsed.symbol}`,
           },
           {
-            text: parsed.lang === "ar" ? "💎 ترقية VIP (10$)" : "💎 Upgrade VIP ($10)",
+            text: parsed.lang === "ar" ? "💎 ترقية VIP (5$)" : "💎 Upgrade VIP ($5)",
             callback_data: "cb:upgrade_vip",
           },
         ],

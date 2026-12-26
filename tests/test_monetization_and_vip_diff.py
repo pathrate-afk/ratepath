@@ -1,4 +1,4 @@
-"""Comprehensive Tests for Executive VIP vs Public Differentiation, $10 USDT NOWPayments & Geo-Filtered Affiliates."""
+"""Comprehensive Tests for Executive VIP vs Public Differentiation, $5 USDT NOWPayments & Geo-Filtered Affiliates."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from tests.test_contract_and_publisher import make_valid_feed_payload
 
 
 def test_vip_channel_is_distinct_and_richer_than_public_channel() -> None:
-    """VIP ($10/mo) posts MUST deliver exclusive Direction Matrix, 100-Yr Precedent, Conviction & Carry Radar."""
+    """VIP posts MUST deliver exclusive Direction Matrix, 100-Yr Precedent, Conviction & Carry Radar."""
     feed = make_valid_feed_payload()
     # Ensure BTC has a high-yield annualized funding spread (>= 2.00%) so VIP Carry Radar renders
     feed["crypto"]["assets"]["BTC"]["funding"]["annualized_spread_pct"] = "12.40"
@@ -91,14 +91,14 @@ import {{ onRequestGet as geoGet }} from "{geo_uri}";
 import {{ selectGeoCompliantPartners }} from "{aff_uri}";
 import {{ MONETIZATION_CONFIG }} from "{mon_uri}";
 
-// 1. Verify $10/month USDT pricing config
-assert.equal(MONETIZATION_CONFIG.vipPayments.vipMonthlyPriceUsd, "10");
+// 1. Verify $5/month USDT pricing config
+assert.equal(MONETIZATION_CONFIG.vipPayments.vipMonthlyPriceUsd, "5");
 assert.equal(MONETIZATION_CONFIG.vipPayments.defaultPayCurrency, "usdtbsc");
 assert.equal(normalizePayCurrency("usdtton"), "usdtton");
 assert.equal(normalizePayCurrency("usdtsol"), "usdtsol");
 assert.equal(normalizePayCurrency("invalid_coin"), "usdtbsc");
 
-// 2. Verify NOWPayments $10 USDT Checkout Session creation
+// 2. Verify NOWPayments $5 USDT Checkout Session creation
 const calls = [];
 const mockCheckoutFetch = async (url, init) => {{
   calls.push({{ url: String(url), method: init?.method || "GET", body: init?.body ? JSON.parse(init.body) : null }});
@@ -120,15 +120,15 @@ const ck = await createVipCheckoutSession(
 );
 assert.equal(ck.status, 200);
 assert.equal(ck.payload.ok, true);
-assert.equal(ck.payload.amount_usd, 10);
+assert.equal(ck.payload.amount_usd, 5);
 assert.equal(ck.payload.pay_currency, "usdttrc20");
-assert.equal(calls[0].body.price_amount, 10);
+assert.equal(calls[0].body.price_amount, 5);
 assert.equal(calls[0].body.pay_currency, "usdttrc20");
 assert.equal(calls[0].body.is_fee_paid_by_user, false);
 
 // 3. Verify NOWPayments HMAC-SHA512 IPN signature + single-use VIP invite link issuance
 const ipnSecret = "super_ipn_secret_123";
-const ipnBody = {{ order_id: ck.payload.order_id, payment_status: "finished", price_amount: 10, pay_currency: "usdttrc20", payment_id: "pay_77" }};
+const ipnBody = {{ order_id: ck.payload.order_id, payment_status: "finished", price_amount: 5, pay_currency: "usdttrc20", payment_id: "pay_77" }};
 const canonical = JSON.stringify(sortObjectKeysDeep(ipnBody));
 const validSig = crypto.createHmac("sha512", ipnSecret).update(canonical).digest("hex");
 assert.equal(await verifyNowPaymentsSignature(ipnBody, validSig, ipnSecret), true);

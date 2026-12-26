@@ -330,7 +330,7 @@ function registerServiceWorker() {
     window.location.reload();
   });
   navigator.serviceWorker
-    .register("./sw.js?v=20261216_v4", { updateViaCache: "none" })
+    .register("./sw.js?v=20261222_v1", { updateViaCache: "none" })
     .then((reg) => reg.update?.())
     .catch(() => {});
 }
@@ -3601,9 +3601,7 @@ function bindEvents() {
     const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
     const checkoutEndpoint = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
     const staticFallbackUrl = String(
-      planTier === "monthly_personal_bot"
-        ? vipCfg.nowPaymentsPersonalBotUrl || vipCfg.nowPaymentsVipUrl || ""
-        : vipCfg.nowPaymentsVipUrl || ""
+      planTier === "monthly_business_vip" ? vipCfg.nowPaymentsVipUrl || "" : ""
     ).trim();
 
     if (btnEl) btnEl.disabled = true;

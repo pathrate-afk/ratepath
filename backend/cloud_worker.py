@@ -29,7 +29,7 @@ from backend.evaluator import MarketMemoryStore, extract_price_snapshot
 from backend.math_engine import loads_decimal_json
 from backend.publisher import execute_live_cycle
 from backend.seed_history import seed_market_memory
-from backend.telegram_bot import send_admin_watchdog_alert
+from backend.telegram_bot import redact_secrets, send_admin_watchdog_alert
 import logging
 
 log = logging.getLogger(__name__)
@@ -39,11 +39,14 @@ MARKET_CYCLE_INTERVAL_SECONDS: int = 300   # 5 minutes
 EVALUATOR_INTERVAL_SECONDS: int = 3600     # 60 minutes
 
 CORS_HEADERS: tuple[tuple[str, str], ...] = (
-    ("Access-Control-Allow-Origin", "*"),
+    ("Access-Control-Allow-Origin", "https://ratepathlive.com"),
     ("Access-Control-Allow-Methods", "GET, HEAD, OPTIONS"),
-    ("Access-Control-Allow-Headers", "Content-Type, Authorization, Cache-Control"),
+    ("Access-Control-Allow-Headers", "Content-Type, Cache-Control"),
     ("Access-Control-Max-Age", "86400"),
+    ("Strict-Transport-Security", "max-age=31536000; includeSubDomains"),
     ("X-Content-Type-Options", "nosniff"),
+    ("X-Frame-Options", "DENY"),
+    ("Referrer-Policy", "strict-origin-when-cross-origin"),
 )
 
 
@@ -95,7 +98,8 @@ class WorkerState:
             "graded_predictions_total": self.graded_predictions_total,
             "last_feed_generated_at": generated_at,
             "last_evaluation_at": self.last_evaluation_at,
-            "last_error": self.last_error,
+            "has_error": self.last_error is not None,
+            "last_error": "internal_cycle_error" if self.last_error else None,
             "timestamp": _utc_iso(),
         }
 
@@ -270,7 +274,7 @@ async def run_single_market_iteration(
         worker_state.last_error = None
         return payload
     except Exception as exc:
-        err_msg = f"Market cycle error: {exc}"
+        err_msg = redact_secrets(f"Market cycle error ({type(exc).__name__}): {exc}")
         worker_state.last_error = err_msg
         await send_admin_watchdog_alert("Cloud Worker Market Cycle Failure", err_msg, settings=cfg)
         return None
@@ -296,7 +300,7 @@ async def run_single_evaluator_iteration(
         worker_state.last_evaluation_at = _utc_iso()
         return len(graded)
     except Exception as exc:
-        err_msg = f"Evaluator loop error: {exc}"
+        err_msg = redact_secrets(f"Evaluator loop error ({type(exc).__name__}): {exc}")
         worker_state.last_error = err_msg
         await send_admin_watchdog_alert("Cloud Worker 24h Evaluator Failure", err_msg, settings=cfg)
         return 0

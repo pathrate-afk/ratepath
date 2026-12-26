@@ -40,6 +40,13 @@ html[data-theme="light"] {
   --shadow-modal: 0 24px 60px -16px rgba(26, 34, 45, 0.32);
   --row-hover: #f9f8f4;
   --row-active: rgba(31, 111, 91, 0.07);
+  --row-alt: #faf9f5;
+  --rp-gold: #9a6700;
+  --rp-gold-bg: #fef3c7;
+  --rp-gold-border: rgba(154, 103, 0, 0.28);
+  --rp-tg: #0b78b8;
+  --rp-tg-soft: rgba(11, 120, 184, 0.09);
+  --rp-tg-border: rgba(11, 120, 184, 0.28);
   --rp-vw: 100vw;
   --rp-vh: 1vh;
   --rp-header-h: 72px;
@@ -81,6 +88,13 @@ html[data-theme="dark"] {
   --shadow-modal: 0 28px 64px -16px rgba(4, 8, 14, 0.78);
   --row-hover: rgba(35, 48, 66, 0.72);
   --row-active: rgba(79, 179, 155, 0.11);
+  --row-alt: rgba(255, 255, 255, 0.018);
+  --rp-gold: #fbbf24;
+  --rp-gold-bg: rgba(251, 191, 36, 0.14);
+  --rp-gold-border: rgba(251, 191, 36, 0.34);
+  --rp-tg: #38bdf8;
+  --rp-tg-soft: rgba(56, 189, 248, 0.12);
+  --rp-tg-border: rgba(56, 189, 248, 0.32);
 }
 
 /* =========================================================================
@@ -415,19 +429,20 @@ header.rp-header {
   outline: none;
 }
 
-/* Live Feed Freshness Dot + Motion-Safe Pulse */
-@keyframes rpFreshPulse {
-  0%, 100% {
-    opacity: 1;
-    box-shadow: 0 0 0 0 rgba(21, 128, 61, 0.45);
+/* Live Feed Freshness Dot + 100% GPU-Composited Pulse Ring (transform & opacity ONLY) */
+@keyframes rpFreshRingGpu {
+  0% {
+    transform: scale(1);
+    opacity: 0.72;
   }
-  50% {
-    opacity: 0.75;
-    box-shadow: 0 0 0 5px rgba(21, 128, 61, 0);
+  75%, 100% {
+    transform: scale(2.2);
+    opacity: 0;
   }
 }
 
 .rp-fresh-dot {
+  position: relative;
   width: 8px;
   height: 8px;
   border-radius: 9999px;
@@ -437,12 +452,24 @@ header.rp-header {
 
 .rp-fresh-dot-live {
   background-color: var(--fresh-live);
-  animation: rpFreshPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.rp-fresh-dot-live::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: var(--fresh-live);
+  pointer-events: none;
+  animation: rpFreshRingGpu 2.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
 }
 
 .rp-fresh-dot-stale {
   background-color: var(--fresh-stale);
-  animation: none;
+}
+
+.rp-fresh-dot-stale::after {
+  display: none;
 }
 
 /* "Since Your Last Visit" Dismissible Strip */
@@ -613,63 +640,191 @@ select option {
   transform: rotate(180deg);
 }
 
-/* Subtle Tick Highlights (Botanical Sage / Warm Terracotta) */
-@keyframes rpTickUp {
+/* Pure GPU-Composited Price Tick Flash & Row Entrance (transform + opacity ONLY) */
+@keyframes rpTickOverlayGpu {
   0% {
-    background-color: var(--pill-buy-bg);
+    opacity: 0.28;
+    transform: translate3d(0, var(--tick-y, 0px), 0);
   }
   100% {
-    background-color: transparent;
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
   }
 }
 
-@keyframes rpTickDown {
-  0% {
-    background-color: var(--pill-sell-bg);
+@keyframes rpRowEnterGpu {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
   }
-  100% {
-    background-color: transparent;
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
   }
 }
 
-.rp-tick-up {
-  animation: rpTickUp 900ms ease-out;
-  border-radius: 6px;
+@keyframes rpModalSheetInGpu {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
+.rp-board-row:nth-child(even) {
+  background-color: var(--row-alt);
+}
+
+.rp-board-row {
+  animation: rpRowEnterGpu 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.rp-board-row:nth-child(2) { animation-delay: 28ms; }
+.rp-board-row:nth-child(3) { animation-delay: 56ms; }
+.rp-board-row:nth-child(4) { animation-delay: 84ms; }
+.rp-board-row:nth-child(5) { animation-delay: 112ms; }
+.rp-board-row:nth-child(6) { animation-delay: 140ms; }
+.rp-board-row:nth-child(7) { animation-delay: 168ms; }
+.rp-board-row:nth-child(8) { animation-delay: 196ms; }
+.rp-board-row:nth-child(n+9) { animation-delay: 210ms; }
+
+.rp-tick-up,
 .rp-tick-down {
-  animation: rpTickDown 900ms ease-out;
+  position: relative;
   border-radius: 6px;
 }
 
-/* Smooth Skeleton Loading Shimmer */
-@keyframes rpShimmer {
-  0% {
-    opacity: 0.45;
+.rp-tick-up::before,
+.rp-tick-down::before {
+  content: "";
+  position: absolute;
+  inset: -2px -4px;
+  border-radius: 6px;
+  pointer-events: none;
+  animation: rpTickOverlayGpu 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.rp-tick-up::before {
+  --tick-y: -2px;
+  background-color: var(--fresh-live);
+}
+
+.rp-tick-down::before {
+  --tick-y: 2px;
+  background-color: var(--dir-down-text);
+}
+
+/* Pure GPU-Composited Skeleton Loading Shimmer (Zero CLS, Zero Repaint) */
+@keyframes rpShimmerGpu {
+  from {
+    transform: translate3d(-100%, 0, 0);
   }
-  50% {
-    opacity: 0.85;
-  }
-  100% {
-    opacity: 0.45;
+  to {
+    transform: translate3d(100%, 0, 0);
   }
 }
 
 .rp-skeleton {
+  position: relative;
+  overflow: hidden;
   background-color: var(--bg-subtle);
   border-radius: 0.5rem;
-  animation: rpShimmer 1.4s ease-in-out infinite;
+}
+
+.rp-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.18) 50%, transparent 100%);
+  transform: translate3d(-100%, 0, 0);
+  animation: rpShimmerGpu 1.35s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Fintech Tabular Numerals & Tactile Button Physics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
+.rp-btn-primary,
+.rp-btn-secondary,
+.rp-btn-accent-soft,
+.ws-filter-btn,
+.preset-chip {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.rp-btn-primary:active,
+.rp-btn-secondary:active,
+.rp-btn-accent-soft:active,
+.ws-filter-btn:active,
+.preset-chip:active {
+  transform: scale(0.975);
+}
+
+/* Telegram Bot & VIP Alerts Callout Card */
+.rp-tg-callout {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--rp-tg-border);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-card);
+}
+
+.rp-tg-badge {
+  background-color: var(--rp-tg-soft);
+  color: var(--rp-tg);
+  border: 1px solid var(--rp-tg-border);
+}
+
+.rp-tg-btn {
+  background-color: var(--rp-tg);
+  color: #ffffff;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+html.dark .rp-tg-btn,
+html[data-theme="dark"] .rp-tg-btn {
+  color: #08131f;
+}
+
+.rp-tg-btn:hover {
+  opacity: 0.92;
+}
+
+.rp-tg-btn:active {
+  transform: scale(0.98);
+}
+
+.rp-gold-chip {
+  background-color: var(--rp-gold-bg);
+  color: var(--rp-gold);
+  border: 1px solid var(--rp-gold-border);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rp-tick-up,
-  .rp-tick-down,
-  .rp-skeleton,
-  .rp-fresh-dot-live {
+  .rp-tick-up::before,
+  .rp-tick-down::before,
+  .rp-skeleton::after,
+  .rp-fresh-dot-live::after,
+  .rp-board-row,
+  .rp-modal-sheet {
     animation: none !important;
   }
   .rp-swap-btn,
-  .rp-row-chevron {
+  .rp-row-chevron,
+  .rp-btn-primary,
+  .rp-btn-secondary,
+  .rp-btn-accent-soft,
+  .ws-filter-btn,
+  .preset-chip,
+  .rp-tg-btn {
     transition: none !important;
   }
 }
@@ -691,6 +846,7 @@ select option {
   box-shadow: var(--shadow-modal);
   max-height: calc(var(--rp-vh, 1vh) * 92);
   max-height: 92dvh;
+  animation: rpModalSheetInGpu 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media (max-width: 639px) {

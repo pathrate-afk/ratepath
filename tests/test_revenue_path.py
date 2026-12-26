@@ -36,6 +36,7 @@ const mock = async (url, init = {}) => {
   if (u.startsWith("https://redis.test")) {
     const [c, k, v] = body;
     if (c === "SET") redis.set(k, v);
+    if (c === "INCR") { redis.set(k, (redis.get(k) || 0) + 1); return json({ result: redis.get(k) }); }
     return json({ result: c === "GET" ? redis.get(k) ?? null : "OK" });
   }
   if (u.includes("/vip_subscriptions")) {
@@ -79,9 +80,48 @@ assert.equal((await pay(b)).telegram_user_id, "50003");
 
 // 4. Early renewal keeps remaining days; a repeated webhook adds nothing
 const c = (await createVipCheckoutSession({ telegram_user_id: "50001" }, env, mock)).payload.order_id;
-assert.ok(invoice.success_url.startsWith("https://ratepathlive.com/"));
+assert.equal(invoice.success_url, `https://t.me/RatePathTerminalBot?start=claim_${c}`);
 await pay(c); await pay(c);
 assert.equal(days(rows.get(c).expires_at), 60);
+// The buyer opening the return link still gets the invite, even if the bot could not message them first
+sent.length = 0;
+assert.equal((await start(50001, c)).status, "already_active");
+assert.ok(sent[0].text.includes("https://t.me/+x"));
+
+// 4b. Instant activation: the first full on-chain sighting activates; a short payment never does
+const ipn = (order_id, payment_status, actually_paid) => processNowPaymentsIpn({ order_id, payment_status, actually_paid, pay_amount: 39, price_amount: 39, payment_id: 2 }, env, mock);
+const y = (await createVipCheckoutSession({ telegram_user_id: "50009", plan_tier: "yearly_business_vip" }, env, mock)).payload.order_id;
+assert.equal(invoice.price_amount, 39);
+assert.equal((await ipn(y, "confirming", 1)).status, "confirming");
+assert.equal((await ipn(y, "confirmed", 38)).status, "confirmed");
+assert.equal(rows.get(y).expires_at, null);
+sent.length = 0;
+await ipn(y, "partially_paid", 38);
+assert.ok(sent.some((m) => String(m.chat_id) === "50009" && m.text.includes(y)));
+assert.equal((await ipn(y, "confirming", 39)).status, "fulfilled");
+assert.equal(days(rows.get(y).expires_at), 365);
+assert.equal((await ipn(y, "finished", 39)).status, "already_fulfilled");
+
+// 4c. Two status webhooks at the same moment add the days once
+const z = (await createVipCheckoutSession({ telegram_user_id: "50010" }, env, mock)).payload.order_id;
+const both = (await Promise.all([ipn(z, "confirming", 39), ipn(z, "confirmed", 39)])).map((r) => r.status).sort();
+assert.deepEqual(both, ["fulfilled", "in_progress"]);
+assert.equal(days(rows.get(z).expires_at), 30);
+
+// 4d. The buyer opens the bot while the payment webhook is still running
+const w = (await createVipCheckoutSession({}, env, mock)).payload.order_id;
+sent.length = 0;
+const racing = async (url, init) => {
+  if (String(url).includes("createChatInviteLink") && !rows.get(w).telegram_user_id) rows.get(w).telegram_user_id = "50011";
+  return mock(url, init);
+};
+await processNowPaymentsIpn({ order_id: w, payment_status: "confirming", pay_amount: 5, actually_paid: 5, price_amount: 5, payment_id: 3 }, env, racing);
+assert.ok(sent.some((m) => String(m.chat_id) === "50011"));
+assert.equal(days(rows.get(w).expires_at), 30);
+
+// 4e. Orders sold before the price change still activate
+const legacy = await processNowPaymentsIpn({ order_id: "50012_pro19_1760000000", payment_status: "finished", price_amount: 19, payment_id: 4 }, env, mock);
+assert.equal(legacy.plan_tier, "monthly_personal_bot");
 
 // 5. Offshore exchanges are never promoted in the EU, Turkey, Syria or an unknown country; only links that pay are shown
 for (const countryCode of ["DE", "SE", "TR", "SY", "GLOBAL", "XX"]) {

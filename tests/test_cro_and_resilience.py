@@ -44,14 +44,13 @@ def test_cro_resilience_config_seo_and_zero_dev_warnings() -> None:
     assert "export const SUPABASE_ANON_KEY" in mon_js
     assert "export const FEATURE_FLAGS" in mon_js
     assert "nowPaymentsVipUrl" in mon_js
-    assert "nowPaymentsPersonalBotUrl" in mon_js
     for partner in ("bybit", "okx", "bitget", "mexc", "tradingview"):
         assert f"{partner}:" in mon_js
 
-    # 4. Free-to-USDT conversion upgrade modal ($10 & $19) + Quote Card traffic watermark
+    # 4. Free-to-USDT conversion upgrade modal (monthly & yearly VIP) + Quote Card traffic watermark
     assert 'id="modal-usdt-upgrade"' in index_html
     assert 'data-upgrade-plan="monthly_business_vip"' in index_html
-    assert 'data-upgrade-plan="monthly_personal_bot"' in index_html
+    assert 'data-upgrade-plan="yearly_business_vip"' in index_html
     assert "openUpgradeModal" in quant_js
     assert "data-pbot-instant-alert" in quant_js
     assert "ratepathlive.com" in card_js

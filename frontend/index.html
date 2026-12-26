@@ -55,9 +55,9 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&amp;family=Plus+Jakarta+Sans:wght@400;700&amp;display=optional" rel="stylesheet" /></noscript>
 
   <!-- Production Tailwind CSS + Ergonomic Optical Token System -->
-  <link rel="stylesheet" href="./styles/tailwind.min.css?v=20261216_v4" />
-  <link rel="stylesheet" href="./styles/terminal.css?v=20261216_v4" />
-  <link rel="modulepreload" href="./js/app.js?v=20261216_v4" />
+  <link rel="stylesheet" href="./styles/tailwind.min.css?v=20261225_p2" />
+  <link rel="stylesheet" href="./styles/terminal.css?v=20261225_p2" />
+  <link rel="modulepreload" href="./js/app.js?v=20261222_v1" />
 
   <!-- Structured JSON-LD Financial SEO Schema -->
   <script id="seo-jsonld" type="application/ld+json">
@@ -407,10 +407,34 @@
 
           <!-- Calm Secondary Price Alert Action (keeps VIP as the single highlighted CTA) -->
           <button id="btn-converter-alert-cta" type="button"
-            class="rp-btn-accent-soft w-full py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
+            class="rp-btn-accent-soft w-full min-h-[44px] py-3 px-4 rounded-xl text-sm font-bold flex items-center justify-center gap-2 cursor-pointer">
             <span aria-hidden="true">🔔</span>
             <span data-i18n="setPriceAlertBtn">تفعيل تنبيه سعري</span>
           </button>
+        </section>
+
+        <!-- CARD 3: Seamless Telegram Bot & VIP Signal Callout -->
+        <section id="telegram-bot-callout" aria-label="Telegram Live Price Bot" class="rp-tg-callout p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <span class="rp-tg-badge inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold">
+              <span aria-hidden="true">✈️</span>
+              <span dir="ltr">@RatePathTerminalBot</span>
+            </span>
+            <span class="rp-gold-chip inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold">
+              <span aria-hidden="true">⚡</span>
+              <span>VIP Live</span>
+            </span>
+          </div>
+          <p class="text-xs sm:text-[13px] leading-relaxed rp-text-secondary m-0"
+             data-seo-link-ar="استلم تنبيهات فورية على تيليغرام فور وصول الذهب أو الدولار أو الليرة السورية لسعرك المستهدف."
+             data-seo-link-en="Receive instant Telegram alerts the second Gold, USD, SYP, or Crypto hits your target price.">
+            استلم تنبيهات فورية على تيليغرام فور وصول الذهب أو الدولار أو الليرة السورية لسعرك المستهدف.
+          </p>
+          <a href="https://t.me/RatePathTerminalBot" target="_blank" rel="noopener noreferrer"
+             class="rp-tg-btn w-full min-h-[44px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2">
+            <span aria-hidden="true">🤖</span>
+            <span data-seo-link-ar="افتح بوت ريت باث على تيليغرام" data-seo-link-en="Open @RatePathTerminalBot">افتح بوت ريت باث على تيليغرام</span>
+          </a>
         </section>
 
         <!-- Native Geo-Filtered Partner Slot (Plain links, zero iframes, auto-hidden when inactive) -->
@@ -624,8 +648,8 @@
           </p>
           <select id="vip-plan-tier" aria-label="VIP Plan Tier"
             class="rp-input w-full h-10 px-3 rounded-xl text-xs font-bold">
-            <option value="monthly_business_vip" data-i18n="pbotPlanOptVip">💎 Business VIP + Bot — $10/mo (10 Assets + VIP Channel)</option>
-            <option value="monthly_personal_bot" data-i18n="pbotPlanOptPro">🤖 Personal Bot Pro + VIP — $19/mo (50 Assets + Stocks &amp; Breakout Alerts)</option>
+            <option value="monthly_business_vip" data-i18n="pbotPlanOptVip">💎 VIP — $5 / 30 days (50 Assets + VIP Channel)</option>
+            <option value="yearly_business_vip" data-i18n="pbotPlanOptPro">🎯 VIP Yearly — $39 / year (save 35%)</option>
           </select>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <select id="vip-usdt-network" aria-label="USDT Network"
@@ -654,13 +678,13 @@
             </button>
           </div>
           <p class="text-[10px] rp-text-secondary text-center leading-relaxed" data-i18n="paymentTrustNote">
-            Instant USDT (BEP-20 / TON / SOL / TRC-20) &amp; 300+ cryptocurrencies via NOWPayments ($10/mo VIP • $19/mo Pro) — no auto-renewal. Bank Card (Visa/MC) coming soon.
+            Instant USDT (BEP-20 / TON / SOL / TRC-20) &amp; 300+ cryptocurrencies via NOWPayments (VIP: $5/mo or $39/yr) — no auto-renewal. Bank Card (Visa/MC) coming soon.
           </p>
         </form>
 
         <a id="nowpayments-vip-link" href="#" target="_blank" rel="noopener noreferrer sponsored"
           class="hidden block w-full text-center py-2 px-3 rounded-xl text-xs font-bold rp-btn-secondary" data-i18n="nowPaymentsStaticBtn">
-          Direct NOWPayments USDT Link ($10/mo)
+          Direct NOWPayments USDT Link ($5/mo)
         </a>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
@@ -759,8 +783,8 @@
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <select id="pbot-plan-select" aria-label="Subscription Tier" class="rp-input h-10 px-3 rounded-xl text-xs font-bold">
-            <option value="monthly_personal_bot" data-i18n="pbotPlanOptPro">🤖 Personal Bot Pro + VIP — $19/mo (50 Assets)</option>
-            <option value="monthly_business_vip" data-i18n="pbotPlanOptVip">💎 Business VIP + Bot — $10/mo (10 Assets)</option>
+            <option value="monthly_business_vip" data-i18n="pbotPlanOptVip">💎 VIP — $5 / 30 days (50 Assets + VIP Channel)</option>
+            <option value="yearly_business_vip" data-i18n="pbotPlanOptPro">🎯 VIP Yearly — $39 / year (save 35%)</option>
           </select>
           <select id="pbot-usdt-network" aria-label="USDT Network" class="rp-input h-10 px-3 rounded-xl text-xs font-semibold">
             <option value="usdtbsc">USDT (BEP-20 • BSC) ⚡</option>
@@ -993,7 +1017,7 @@
   </div>
 
   <!-- ===================================================================== -->
-  <!-- MODAL 6: UPGRADE MODAL ($10 VIP / $19 PRO VIA NOWPAYMENTS)            -->
+  <!-- MODAL 6: UPGRADE MODAL (VIP $5 MONTHLY / $39 YEARLY VIA NOWPAYMENTS)  -->
   <!-- ===================================================================== -->
   <div id="modal-usdt-upgrade" role="dialog" aria-modal="true" aria-labelledby="upgrade-modal-title"
     class="hidden fixed inset-0 z-50 rp-modal-backdrop items-end sm:items-center justify-center p-0 sm:p-4 md:p-5">
@@ -1020,25 +1044,25 @@
         <button type="button" data-upgrade-plan="monthly_business_vip"
           class="upgrade-plan-card text-start p-3.5 rounded-xl rp-subtle space-y-1.5 cursor-pointer">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold rp-text-primary" data-i18n="upgradePlan1Name">Business VIP + Bot</span>
-            <span class="text-sm font-extrabold rp-text-accent tabular-nums" dir="ltr" data-i18n="upgradePlan1Price">$10 / mo</span>
+            <span class="text-xs font-extrabold rp-text-primary" data-i18n="upgradePlan1Name">VIP Monthly</span>
+            <span class="text-sm font-extrabold rp-text-accent tabular-nums" dir="ltr" data-i18n="upgradePlan1Price">$5 / 30 days</span>
           </div>
           <p class="text-[11px] rp-text-secondary leading-relaxed" data-i18n="upgradePlan1Desc">
-            10 tracked assets, Private VIP AR/EN channel &amp; priority Telegram alerts.
+            50 tracked assets (FX, Gold, Crypto &amp; Stocks), private VIP channel &amp; instant Telegram alerts.
           </p>
         </button>
 
-        <button type="button" data-upgrade-plan="monthly_personal_bot"
+        <button type="button" data-upgrade-plan="yearly_business_vip"
           class="upgrade-plan-card text-start p-3.5 rounded-xl rp-card border-2 space-y-1.5 cursor-pointer" style="border-color: var(--accent-primary);">
           <div class="flex items-center justify-between gap-2">
             <span class="inline-flex items-center gap-2 flex-wrap">
-              <span class="text-xs font-extrabold rp-text-primary" data-i18n="upgradePlan2Name">Personal Bot Pro + VIP</span>
-              <span class="rp-pill-buy px-2 py-0.5 text-[9px] font-extrabold whitespace-nowrap" data-i18n="upgradePlan2Badge">MOST POPULAR</span>
+              <span class="text-xs font-extrabold rp-text-primary" data-i18n="upgradePlan2Name">VIP Yearly</span>
+              <span class="rp-pill-buy px-2 py-0.5 text-[9px] font-extrabold whitespace-nowrap" data-i18n="upgradePlan2Badge">SAVE 35%</span>
             </span>
-            <span class="text-sm font-extrabold rp-text-accent shrink-0 tabular-nums" dir="ltr" data-i18n="upgradePlan2Price">$19 / mo</span>
+            <span class="text-sm font-extrabold rp-text-accent shrink-0 tabular-nums" dir="ltr" data-i18n="upgradePlan2Price">$39 / year</span>
           </div>
           <p class="text-[11px] rp-text-secondary leading-relaxed" data-i18n="upgradePlan2Desc">
-            50 tracked assets (FX, Gold, Crypto &amp; Global Stocks), instant breakout alerts &amp; full VIP channel.
+            Everything in VIP for a full year with one payment.
           </p>
         </button>
       </div>
@@ -1068,7 +1092,7 @@
           </button>
         </div>
         <p class="text-[10px] rp-text-secondary text-center leading-relaxed" data-i18n="paymentTrustNote">
-          Instant USDT (BEP-20 / TON / SOL / TRC-20) &amp; 300+ cryptocurrencies via NOWPayments ($10/mo VIP • $19/mo Pro) — no auto-renewal. Bank Card (Visa/MC) coming soon.
+          Instant USDT (BEP-20 / TON / SOL / TRC-20) &amp; 300+ cryptocurrencies via NOWPayments (VIP: $5/mo or $39/yr) — no auto-renewal. Bank Card (Visa/MC) coming soon.
         </p>
       </form>
 
@@ -1085,6 +1109,6 @@
   </div>
 
   <!-- Modular Vanilla JS Entry Point -->
-  <script type="module" src="./js/app.js?v=20261216_v4"></script>
+  <script type="module" src="./js/app.js?v=20261222_v1"></script>
 </body>
 </html>

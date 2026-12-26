@@ -756,8 +756,27 @@ async def _send_telegram_payload(
             content=json.dumps(fallback_payload, ensure_ascii=False).encode("utf-8"),
         )
 
-    resp.raise_for_status()
+    try:
+        resp.raise_for_status()
+    except httpx.HTTPStatusError as exc:
+        raise RuntimeError(f"Telegram API HTTP {exc.response.status_code}: {redact_secrets(exc.response.text[:180])}") from None
     return json.loads(resp.text)
+
+
+_SECRET_REDACTION_PATTERNS: tuple[tuple[str, str], ...] = (
+    (r"bot\d{5,15}:[A-Za-z0-9_-]{20,}", "bot[REDACTED]"),
+    (r"([?&](?:key|token|api_key|apikey)=)[^&\s'\"]+", r"\1[REDACTED]"),
+    (r"(Bearer\s+)[A-Za-z0-9._\-+/=]{12,}", r"\1[REDACTED]"),
+    (r"\b(?:sb_secret_|sk-|gsk_|AQ\.)[A-Za-z0-9._\-]{12,}", "[REDACTED_KEY]"),
+)
+
+
+def redact_secrets(text: str) -> str:
+    """Strip Telegram bot tokens, API keys, and bearer tokens before logging or alerting."""
+    cleaned = str(text or "")
+    for pat, repl in _SECRET_REDACTION_PATTERNS:
+        cleaned = re.sub(pat, repl, cleaned, flags=re.IGNORECASE)
+    return cleaned
 
 
 async def send_admin_watchdog_alert(
@@ -773,8 +792,9 @@ async def send_admin_watchdog_alert(
     if not cfg.has_live_telegram or is_placeholder_secret(cfg.admin_chat_id):
         return {"status": "skipped_placeholder", "channel": "admin"}
 
+    safe_details = redact_secrets(details)
     payload = build_admin_watchdog_payload(
-        alert_title, details, admin_chat_id=cfg.admin_chat_id
+        alert_title, safe_details, admin_chat_id=cfg.admin_chat_id
     )
     owns_client = client is None
     http_client = client or httpx.AsyncClient(timeout=httpx.Timeout(12))
