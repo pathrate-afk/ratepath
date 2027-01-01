@@ -514,9 +514,11 @@ export function formatSimSnapshotHtml(symbol, snapshot, nowSec = Math.floor(Date
     );
   }
 
+  const isStaleCache = Number.isFinite(age.ageSec) && age.ageSec > 900;
   lines.push(
     "",
-    `🕒 <b>Data Age / عمر البيانات:</b> ${escapeHtml(age.en)} (${escapeHtml(age.ar)}) · <code>${escapeHtml(src)}</code>`,
+    `🕒 <b>Data Age / عمر البيانات:</b> ${escapeHtml(age.en)} (${escapeHtml(age.ar)}) · <code>${escapeHtml(src)}</code>` +
+      (isStaleCache ? "\n⚠️ <b>Stale Cache Notice:</b> Snapshot is &gt;15m old (awaiting next scheduled refresh)." : ""),
     "",
     `ℹ️ <i>${escapeHtml(snapshot.disclaimer_en || DISCLAIMER_EN)}</i>`,
     `ℹ️ <i>${escapeHtml(snapshot.disclaimer_ar || DISCLAIMER_AR)}</i>`
@@ -549,9 +551,10 @@ export function formatSimAllHtml(snapshotsBySymbol, nowSec = Math.floor(Date.now
     const px = snap.last_price ? formatPriceForSymbol(snap.last_price, sym) : "—";
     const ev = snap.time_machine?.expected_value_r ? `EV ${snap.time_machine.expected_value_r}R` : "no EV";
     const age = formatDataAge(snap.evaluated_at_utc, nowSec);
+    const staleTag = Number.isFinite(age.ageSec) && age.ageSec > 900 ? " ⚠️stale" : "";
     lines.push(
       `• <b>${escapeHtml(sym)}</b> (${escapeHtml(px)}): ${icon} <code>${escapeHtml(snap.signal_state)}</code> ` +
-        `| <code>${escapeHtml(dir)}</code> | <code>${score}/100</code> | <code>${escapeHtml(ev)}</code> (${escapeHtml(age.en)})`
+        `| <code>${escapeHtml(dir)}</code> | <code>${score}/100</code> | <code>${escapeHtml(ev)}</code> (${escapeHtml(age.en)}${staleTag})`
     );
   }
 

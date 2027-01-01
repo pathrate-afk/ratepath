@@ -36,6 +36,7 @@ const mock = async (url, init = {}) => {
   if (u.startsWith("https://redis.test")) {
     const [c, k, v] = body;
     if (c === "SET") redis.set(k, v);
+    if (c === "INCR") { redis.set(k, (redis.get(k) || 0) + 1); return json({ result: redis.get(k) }); }
     return json({ result: c === "GET" ? redis.get(k) ?? null : "OK" });
   }
   if (u.includes("/vip_subscriptions")) {
@@ -79,9 +80,48 @@ assert.equal((await pay(b)).telegram_user_id, "50003");
 
 // 4. Early renewal keeps remaining days; a repeated webhook adds nothing
 const c = (await createVipCheckoutSession({ telegram_user_id: "50001" }, env, mock)).payload.order_id;
-assert.ok(invoice.success_url.startsWith("https://ratepathlive.com/"));
+assert.equal(invoice.success_url, `https://t.me/RatePathTerminalBot?start=claim_${c}`);
 await pay(c); await pay(c);
 assert.equal(days(rows.get(c).expires_at), 60);
+// The buyer opening the return link still gets the invite, even if the bot could not message them first
+sent.length = 0;
+assert.equal((await start(50001, c)).status, "already_active");
+assert.ok(sent[0].text.includes("https://t.me/+x"));
+
+// 4b. Instant activation: the first full on-chain sighting activates; a short payment never does
+const ipn = (order_id, payment_status, actually_paid) => processNowPaymentsIpn({ order_id, payment_status, actually_paid, pay_amount: 39, price_amount: 39, payment_id: 2 }, env, mock);
+const y = (await createVipCheckoutSession({ telegram_user_id: "50009", plan_tier: "yearly_business_vip" }, env, mock)).payload.order_id;
+assert.equal(invoice.price_amount, 39);
+assert.equal((await ipn(y, "confirming", 1)).status, "confirming");
+assert.equal((await ipn(y, "confirmed", 38)).status, "confirmed");
+assert.equal(rows.get(y).expires_at, null);
+sent.length = 0;
+await ipn(y, "partially_paid", 38);
+assert.ok(sent.some((m) => String(m.chat_id) === "50009" && m.text.includes(y)));
+assert.equal((await ipn(y, "confirming", 39)).status, "fulfilled");
+assert.equal(days(rows.get(y).expires_at), 365);
+assert.equal((await ipn(y, "finished", 39)).status, "already_fulfilled");
+
+// 4c. Two status webhooks at the same moment add the days once
+const z = (await createVipCheckoutSession({ telegram_user_id: "50010" }, env, mock)).payload.order_id;
+const both = (await Promise.all([ipn(z, "confirming", 39), ipn(z, "confirmed", 39)])).map((r) => r.status).sort();
+assert.deepEqual(both, ["fulfilled", "in_progress"]);
+assert.equal(days(rows.get(z).expires_at), 30);
+
+// 4d. The buyer opens the bot while the payment webhook is still running
+const w = (await createVipCheckoutSession({}, env, mock)).payload.order_id;
+sent.length = 0;
+const racing = async (url, init) => {
+  if (String(url).includes("createChatInviteLink") && !rows.get(w).telegram_user_id) rows.get(w).telegram_user_id = "50011";
+  return mock(url, init);
+};
+await processNowPaymentsIpn({ order_id: w, payment_status: "confirming", pay_amount: 5, actually_paid: 5, price_amount: 5, payment_id: 3 }, env, racing);
+assert.ok(sent.some((m) => String(m.chat_id) === "50011"));
+assert.equal(days(rows.get(w).expires_at), 30);
+
+// 4e. Orders sold before the price change still activate
+const legacy = await processNowPaymentsIpn({ order_id: "50012_pro19_1760000000", payment_status: "finished", price_amount: 19, payment_id: 4 }, env, mock);
+assert.equal(legacy.plan_tier, "monthly_personal_bot");
 
 // 5. Offshore exchanges are never promoted in the EU, Turkey, Syria or an unknown country; only links that pay are shown
 for (const countryCode of ["DE", "SE", "TR", "SY", "GLOBAL", "XX"]) {
@@ -119,3 +159,84 @@ def test_public_daily_cap_blocks_after_limit_and_resets_next_day(tmp_path: Path)
     first, other_channel, next_day = asyncio.run(_run())
     assert first == [True] * PUBLIC_DAILY_POST_CAP + [False]
     assert other_channel and next_day
+
+
+def test_affiliate_click_counter_and_inline_partner_slots() -> None:
+    """Verify /api/aff-click increments rp:aff:<partner>:<yyyymmdd> with zero PII and partner cards match geo rules."""
+    node = shutil.which("node")
+    assert node, "Node.js is required"
+    js = r"""
+import assert from "node:assert/strict";
+import { recordAffiliateClick, onRequestPost } from "./functions/api/aff-click.js";
+import { renderAffiliateCardsHtml, selectNativeAffiliateCards } from "./frontend/js/affiliates.js";
+
+const pipelineCalls = [];
+const mockFetch = async (url, init) => {
+  pipelineCalls.push({ url: String(url), body: JSON.parse(init.body) });
+  return new Response(JSON.stringify([{ result: 7 }, { result: 1 }]), { status: 200 });
+};
+const env = { UPSTASH_REDIS_REST_URL: "https://redis.test", UPSTASH_REDIS_REST_TOKEN: "tok" };
+const fixedDate = new Date("2026-12-26T10:00:00Z");
+
+// 1. Valid partner increments exact key rp:aff:<partner>:<yyyymmdd> with zero personal data
+const r1 = await recordAffiliateClick("ByBit", env, mockFetch, fixedDate);
+assert.equal(r1.ok, true);
+assert.equal(r1.key, "rp:aff:bybit:20261226");
+assert.equal(r1.count, 7);
+assert.equal(pipelineCalls.length, 1);
+assert.deepEqual(pipelineCalls[0].body[0], ["INCR", "rp:aff:bybit:20261226"]);
+
+// 2. Rejects unknown / Redis-injection partner IDs cleanly (HTTP 400)
+for (const bad of ["", "unknown_broker", "bybit:2026\r\nFLUSHALL", "../etc"]) {
+  const rb = await recordAffiliateClick(bad, env, mockFetch, fixedDate);
+  assert.equal(rb.ok, false);
+  assert.equal(rb.status, 400);
+}
+assert.equal(pipelineCalls.length, 1, "Invalid partner must NEVER hit Upstash");
+
+// 3. Rejects oversized bodies (HTTP 413) and checks CORS allow-list
+const bigReq = new Request("https://ratepathlive.com/api/aff-click", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Origin: "https://evil.example" },
+  body: JSON.stringify({ partner: "bybit", pad: "x".repeat(1200) }),
+});
+const bigResp = await onRequestPost({ request: bigReq, env: {} });
+assert.equal(bigResp.status, 413);
+assert.equal(bigResp.headers.get("Access-Control-Allow-Origin"), null);
+
+const okReq = new Request("https://ratepathlive.com/api/aff-click", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", Origin: "https://ratepathlive.com" },
+  body: JSON.stringify({ partner: "wise" }),
+});
+const okResp = await onRequestPost({ request: okReq, env: {} });
+assert.equal(okResp.status, 200);
+assert.equal(okResp.headers.get("Access-Control-Allow-Origin"), "https://ratepathlive.com");
+
+// 4. Native slot selection & labelled card HTML include data-aff-partner, rel="sponsored noopener" & Sponsored/إعلان
+const cfg = { bybit: "https://www.bybitglobal.com/en/invite/?ref=TEST", wise: "https://wise.com/invite/u/TEST" };
+const usdtCards = selectNativeAffiliateCards({ countryCode: "AE", affiliatesConfig: cfg, affiliatesEnabled: true, slot: "usdt", maxCount: 1 });
+const remTr = selectNativeAffiliateCards({ countryCode: "TR", affiliatesConfig: cfg, affiliatesEnabled: true, slot: "remittance", maxCount: 1 });
+const remSy = selectNativeAffiliateCards({ countryCode: "SY", affiliatesConfig: cfg, affiliatesEnabled: true, slot: "remittance", maxCount: 1 });
+assert.equal(usdtCards.length, 1);
+assert.equal(usdtCards[0].id, "bybit");
+assert.equal(remTr.length, 1);
+assert.equal(remTr[0].id, "wise");
+assert.equal(remSy.length, 0, "Sanctioned SY must stay blocked for Wise");
+
+const htmlAr = renderAffiliateCardsHtml(remTr, true);
+assert.ok(htmlAr.includes('data-aff-partner="wise"'));
+assert.ok(htmlAr.includes('rel="sponsored noopener noreferrer"'));
+assert.ok(htmlAr.includes("إعلان"));
+console.log("AFF_CLICK_OK");
+"""
+    proc = subprocess.run(
+        [node, "--input-type=module", "-e", js],
+        capture_output=True, text=True, encoding="utf-8", cwd=WORKSPACE_ROOT, check=False,
+    )
+    assert proc.returncode == 0 and "AFF_CLICK_OK" in proc.stdout, proc.stderr
+
+    app_src = (WORKSPACE_ROOT / "frontend" / "js" / "app.js").read_text(encoding="utf-8")
+    assert 'data-aff-slot="usdt"' in app_src
+    assert 'data-aff-slot="remittance"' in app_src
+    assert 'data-aff-partner=' in app_src

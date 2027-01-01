@@ -330,7 +330,7 @@ function registerServiceWorker() {
     window.location.reload();
   });
   navigator.serviceWorker
-    .register("./sw.js?v=20261216_v4", { updateViaCache: "none" })
+    .register("./sw.js?v=20261222_v1", { updateViaCache: "none" })
     .then((reg) => reg.update?.())
     .catch(() => {});
 }
@@ -1095,7 +1095,7 @@ function renderContextualAffiliateCta() {
     .map((partner, idx) => {
       const btnText = isAr ? partner.ctaAr : partner.ctaEn;
       const cls = idx === 0 ? primaryBtnCls : secondaryBtnCls;
-      return `<a href="${safeHref(partner.url)}" target="_blank" rel="noopener noreferrer sponsored"
+      return `<a href="${safeHref(partner.url)}" target="_blank" rel="noopener noreferrer sponsored" data-aff-partner="${escapeHtml(partner.id || "")}"
         class="px-3 py-1.5 rounded-lg text-xs font-bold ${cls} transition-colors whitespace-nowrap">
         ${escapeHtml(btnText)}${idx === 0 ? " ↗" : ""}
       </a>`;
@@ -2061,18 +2061,42 @@ function renderConversionMatrix() {
                   affiliatesConfig: MONETIZATION_CONFIG?.affiliates || {},
                   affiliatesEnabled: affEnabled,
                   slot: "usdt",
-                  maxCount: 2,
+                  maxCount: 1,
                 });
                 if (exPartners.length === 0) return "";
-                const sponsorTag = isAr ? "إعلان" : "Sponsored";
+                const sponsorTag = isAr ? "إعلان / Sponsored" : "Sponsored / إعلان";
                 const linksHtml = exPartners
                   .map((p) => {
                     const rule = PARTNER_GEO_RULES[p.id] || p;
                     const cta = isAr ? rule.ctaAr : rule.ctaEn;
-                    return `<a href="${safeHref(p.url)}" rel="sponsored noopener" target="_blank" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap">${escapeHtml(cta)} ↗</a>`;
+                    return `<a href="${safeHref(p.url)}" rel="sponsored noopener" target="_blank" data-aff-partner="${escapeHtml(p.id)}" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap">${escapeHtml(cta)} ↗</a>`;
                   })
                   .join("");
-                return `<div class="rp-board-row flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 text-[11px] rp-subtle"><span class="font-bold rp-text-secondary">${escapeHtml(sponsorTag)}</span><div class="flex flex-wrap items-center gap-1.5">${linksHtml}</div></div>`;
+                return `<div class="rp-board-row flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 text-[11px] rp-subtle" data-aff-slot="usdt"><span class="font-bold rp-text-secondary">${escapeHtml(sponsorTag)}</span><div class="flex flex-wrap items-center gap-1.5">${linksHtml}</div></div>`;
+              })()
+            : ""
+        }
+        ${
+          !isEdit && (item.id === "SYP" || item.id === "TRY" || item.id === "EGP") && !visibleAssets.slice(0, visibleAssets.indexOf(item)).some((prev) => prev.id === "SYP" || prev.id === "TRY" || prev.id === "EGP")
+            ? (() => {
+                const affEnabled = Boolean(AFFILIATES_ENABLED && MONETIZATION_CONFIG?.AFFILIATES_ENABLED !== false);
+                const remPartners = selectNativeAffiliateCards({
+                  countryCode: state.visitorCountry,
+                  affiliatesConfig: MONETIZATION_CONFIG?.affiliates || {},
+                  affiliatesEnabled: affEnabled,
+                  slot: "remittance",
+                  maxCount: 1,
+                });
+                if (remPartners.length === 0) return "";
+                const sponsorTag = isAr ? "إعلان / Sponsored" : "Sponsored / إعلان";
+                const linksHtml = remPartners
+                  .map((p) => {
+                    const rule = PARTNER_GEO_RULES[p.id] || p;
+                    const cta = isAr ? rule.ctaAr : rule.ctaEn;
+                    return `<a href="${safeHref(p.url)}" rel="sponsored noopener" target="_blank" data-aff-partner="${escapeHtml(p.id)}" class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold whitespace-nowrap">${escapeHtml(cta)} ↗</a>`;
+                  })
+                  .join("");
+                return `<div class="rp-board-row flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2 text-[11px] rp-subtle" data-aff-slot="remittance"><span class="font-bold rp-text-secondary">${escapeHtml(sponsorTag)}</span><div class="flex flex-wrap items-center gap-1.5">${linksHtml}</div></div>`;
               })()
             : ""
         }
@@ -3601,9 +3625,7 @@ function bindEvents() {
     const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
     const checkoutEndpoint = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
     const staticFallbackUrl = String(
-      planTier === "monthly_personal_bot"
-        ? vipCfg.nowPaymentsPersonalBotUrl || vipCfg.nowPaymentsVipUrl || ""
-        : vipCfg.nowPaymentsVipUrl || ""
+      planTier === "monthly_business_vip" ? vipCfg.nowPaymentsVipUrl || "" : ""
     ).trim();
 
     if (btnEl) btnEl.disabled = true;

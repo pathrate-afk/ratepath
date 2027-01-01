@@ -67,8 +67,8 @@ def build_expiry_reminder_message(lang: str, plan_tier: str, hours_left: int) ->
     days_label_ar = "يومين" if hours_left > 24 else "24 ساعة"
     days_label_en = "2 days" if hours_left > 24 else "24 hours"
     is_pro = plan_tier == "monthly_personal_bot"
-    plan_ar = "البوت الشخصي Pro (19$ USDT)" if is_pro else "باقة Business VIP (10$ USDT)"
-    plan_en = "Personal Bot Pro ($19 USDT)" if is_pro else "Business VIP ($10 USDT)"
+    plan_ar = "البوت الشخصي Pro" if is_pro else "باقة Business VIP"
+    plan_en = "Personal Bot Pro" if is_pro else "Business VIP"
 
     if lang == "ar":
         text = (
@@ -80,7 +80,7 @@ def build_expiry_reminder_message(lang: str, plan_tier: str, hours_left: int) ->
         )
         markup = {
             "inline_keyboard": [
-                [{"text": "🔄 تجديد الاشتراك الآن (USDT)", "callback_data": "cb:upgrade_pro" if is_pro else "cb:upgrade_vip"}],
+                [{"text": "🔄 تجديد الاشتراك الآن (USDT)", "callback_data": "cb:upgrade_vip"}],
                 [{"text": "📊 قائمة متابعتي", "callback_data": "cb:watchlist"}],
             ]
         }
@@ -93,7 +93,7 @@ def build_expiry_reminder_message(lang: str, plan_tier: str, hours_left: int) ->
         )
         markup = {
             "inline_keyboard": [
-                [{"text": "🔄 Renew Now (USDT)", "callback_data": "cb:upgrade_pro" if is_pro else "cb:upgrade_vip"}],
+                [{"text": "🔄 Renew Now (USDT)", "callback_data": "cb:upgrade_vip"}],
                 [{"text": "📊 My Watchlist", "callback_data": "cb:watchlist"}],
             ]
         }
@@ -105,11 +105,11 @@ def build_downgrade_notice_message(lang: str, kept_count: int) -> tuple[str, dic
         text = (
             "ℹ️ <b>انتهت صلاحية اشتراكك المدفوع</b>\n\n"
             f"تم تحويل حسابك بسلاسة إلى الباقة المجانية مع الاحتفاظ بأول <b>{kept_count} أصول</b> نشطة في قائمتك.\n\n"
-            "يمكنك استعادة 10–50 أصلاً وقناة VIP في أي وقت بضغطة زر عبر /upgrade."
+            "يمكنك استعادة 50 أصلاً وقناة VIP في أي وقت بضغطة زر عبر /upgrade."
         )
         markup = {
             "inline_keyboard": [
-                [{"text": "🚀 إعادة تفعيل باقة VIP — 10$ USDT", "callback_data": "cb:upgrade_vip"}],
+                [{"text": "🚀 إعادة تفعيل باقة VIP — 5$ USDT", "callback_data": "cb:upgrade_vip"}],
                 [{"text": "📊 عرض قائمتي (3/3)", "callback_data": "cb:watchlist"}],
             ]
         }
@@ -117,11 +117,11 @@ def build_downgrade_notice_message(lang: str, kept_count: int) -> tuple[str, dic
         text = (
             "ℹ️ <b>Your Paid Subscription Has Expired</b>\n\n"
             f"Your account has returned cleanly to the Free tier, keeping your first <b>{kept_count} assets</b> active.\n\n"
-            "Re-activate 10–50 assets + VIP Channel anytime via /upgrade."
+            "Re-activate 50 assets + VIP Channel anytime via /upgrade."
         )
         markup = {
             "inline_keyboard": [
-                [{"text": "🚀 Re-Activate VIP — $10 USDT", "callback_data": "cb:upgrade_vip"}],
+                [{"text": "🚀 Re-Activate VIP — $5 USDT", "callback_data": "cb:upgrade_vip"}],
                 [{"text": "📊 View My Watchlist", "callback_data": "cb:watchlist"}],
             ]
         }
@@ -223,6 +223,51 @@ async def _downgrade_user_storage(
     return kept_assets_count
 
 
+async def _remove_expired_user_from_vip_channels(
+    client: httpx.AsyncClient,
+    cfg: Settings,
+    tg_user_id: str | None,
+) -> int:
+    """Remove expired subscriber from private VIP Telegram channels (ban + immediate unban so future renewal works)."""
+    if not tg_user_id or not cfg.has_live_telegram:
+        return 0
+    raw_channels = [
+        getattr(cfg, "telegram_vip_channel_ar", ""),
+        getattr(cfg, "telegram_vip_channel_en", ""),
+        getattr(cfg, "vip_channel_id", ""),
+    ]
+    channels: list[str] = []
+    for ch in raw_channels:
+        c = str(ch or "").strip()
+        if c and c.lower() != "placeholder" and c not in channels:
+            channels.append(c)
+    if not channels:
+        return 0
+
+    removed = 0
+    for chat_id in channels:
+        try:
+            ban_resp = await client.post(
+                f"https://api.telegram.org/bot{cfg.telegram_bot_token}/banChatMember",
+                headers={"Content-Type": "application/json"},
+                content=json.dumps({"chat_id": chat_id, "user_id": int(tg_user_id)}, ensure_ascii=False).encode("utf-8"),
+            )
+            if ban_resp.status_code == 200:
+                removed += 1
+                # Unban immediately with only_if_banned=True so the user can re-join cleanly if they renew
+                await client.post(
+                    f"https://api.telegram.org/bot{cfg.telegram_bot_token}/unbanChatMember",
+                    headers={"Content-Type": "application/json"},
+                    content=json.dumps(
+                        {"chat_id": chat_id, "user_id": int(tg_user_id), "only_if_banned": True},
+                        ensure_ascii=False,
+                    ).encode("utf-8"),
+                )
+        except Exception as exc:
+            logger.warning("VIP channel removal failed for channel %s: %s", chat_id, type(exc).__name__)
+    return removed
+
+
 async def run_subscription_lifecycle_check(
     *,
     settings: Settings | None = None,
@@ -317,6 +362,7 @@ async def run_subscription_lifecycle_check(
                     kept = await _downgrade_user_storage(
                         http_client, cfg, rest_base, supa_headers, tg_uid, email
                     )
+                    await _remove_expired_user_from_vip_channels(http_client, cfg, tg_uid)
                     downgraded += 1
                     if tg_uid and cfg.has_live_telegram:
                         msg_text, markup = build_downgrade_notice_message(lang, kept)

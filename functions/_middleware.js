@@ -7,6 +7,20 @@
 
 const RATE_LIMIT_MAX_PER_MIN = 60;
 const WEBHOOK_PATHS = new Set(["/api/nowpayments-webhook", "/api/telegram-webhook"]);
+const API_SECURITY_HEADERS = Object.freeze({
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains; preload",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
+  "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+});
+
+function applyApiSecurityHeaders(headers) {
+  for (const [k, v] of Object.entries(API_SECURITY_HEADERS)) {
+    if (!headers.has(k)) headers.set(k, v);
+  }
+}
 
 async function checkApiRateLimit(request, env) {
   const redisUrl = String(env?.UPSTASH_REDIS_REST_URL || "").trim().replace(/\/+$/, "");
@@ -66,14 +80,15 @@ export async function onRequest(context) {
   if (p.startsWith("/api/") && !WEBHOOK_PATHS.has(p) && context.request.method !== "OPTIONS") {
     const rl = await checkApiRateLimit(context.request, context.env);
     if (rl.limited) {
+      console.warn(JSON.stringify({ event: "api_rate_limited", path: p, status: 429 }));
       return new Response(JSON.stringify({ ok: false, error: "rate_limit_exceeded" }), {
         status: 429,
         headers: {
           "Content-Type": "application/json; charset=utf-8",
           "Cache-Control": "no-store",
           "Retry-After": "60",
-          "X-Content-Type-Options": "nosniff",
           "X-Robots-Tag": "noindex",
+          ...API_SECURITY_HEADERS,
         },
       });
     }
@@ -98,6 +113,15 @@ export async function onRequest(context) {
     p.endsWith(".html") ||
     p.endsWith(".js") ||
     p.endsWith(".css");
+
+  if (p.startsWith("/api/")) {
+    const securedResp = new Response(resp.body, resp);
+    applyApiSecurityHeaders(securedResp.headers);
+    if (securedResp.status === 401 || securedResp.status === 403 || securedResp.status === 429) {
+      console.warn(JSON.stringify({ event: "api_security_reject", path: p, method: context.request.method, status: securedResp.status }));
+    }
+    return securedResp;
+  }
 
   if (isSw || isFreshAsset) {
     const nextResp = new Response(resp.body, resp);

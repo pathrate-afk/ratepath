@@ -4,10 +4,9 @@
  * Official NOWPayments IPN Webhook Handler:
  * 1. Verifies `x-nowpayments-sig` HMAC-SHA512 signature over recursively sorted JSON keys
  *    using `env.NOWPAYMENTS_IPN_SECRET` (constant-time compare).
- * 2. Parses `order_id` metadata (`{telegram_user_id}_{plan}_{timestamp}` OR legacy `RPVIP-/RPBOT-`).
- * 3. On `finished` / `confirmed` payment status:
- *    - Upgrades the user's tier (`monthly_business_vip` $10/mo -> 10 assets, `monthly_personal_bot` $19/mo -> 50 assets)
- *      and sets `expires_at = now + 30 days` across Supabase (`vip_subscriptions`, `user_tracker_profiles`,
+ * 2. Parses `order_id` metadata (`{telegram_user_id}_{plan}_{timestamp}` OR `RPVIP-/RPVIP1Y-`).
+ * 3. As soon as the full amount is seen on-chain (`confirming`), or on `confirmed` / `finished`:
+ *    - Upgrades the user to VIP (50 assets) and sets `expires_at` (30 or 365 days) across Supabase (`vip_subscriptions`, `user_tracker_profiles`,
  *      `telegram_bot_users`) AND Upstash Redis (`ratepath:tg_user:{telegram_user_id}`).
  *    - Generates a single-use (`member_limit: 1`, 24h expiry) Telegram VIP invite link
  *      (using `TELEGRAM_VIP_CHANNEL_AR`/`TELEGRAM_VIP_CHANNEL_EN` or `VIP_CHANNEL_ID`).
@@ -23,6 +22,7 @@ const JSON_HEADERS = {
 };
 const SUPABASE_SERVER_UA = "RatePath-Edge/2.0 (server)";
 const COMPLETED_STATUSES = new Set(["finished", "confirmed"]);
+const IN_FLIGHT_STATUSES = new Set(["confirming", "confirmed", "sending"]);
 const SUBSCRIPTION_DAYS = 30;
 const TG_USER_REDIS_PREFIX = "ratepath:tg_user:";
 const TG_USERS_INDEX_REDIS_KEY = "ratepath:tg_users:index";
@@ -45,11 +45,14 @@ export function sortObjectKeysDeep(val) {
 export function parseOrderIdMetadata(orderId, priceAmount = 10) {
   const raw = String(orderId || "").trim();
   const structured = raw.match(
-    /^(\d{5,20})_(vip10|vip2m|pro19|monthly_business_vip|monthly_business_vip_2m|monthly_personal_bot)_(\d+)$/i
+    /^(\d{5,20})_(vip5|vip39|vip10|vip2m|pro19|monthly_business_vip|monthly_business_vip_2m|monthly_personal_bot)_(\d+)$/i
   );
   if (structured) {
     const tgId = structured[1];
     const planTok = structured[2].toLowerCase();
+    if (planTok === "vip39") {
+      return { telegramUserId: tgId, planTier: "monthly_business_vip", durationDays: 365 };
+    }
     if (planTok === "vip2m" || planTok === "monthly_business_vip_2m") {
       return { telegramUserId: tgId, planTier: "monthly_business_vip", durationDays: 60 };
     }
@@ -59,6 +62,9 @@ export function parseOrderIdMetadata(orderId, priceAmount = 10) {
         : "monthly_business_vip";
     return { telegramUserId: tgId, planTier: tier, durationDays: SUBSCRIPTION_DAYS };
   }
+  if (raw.startsWith("RPVIP1Y-")) {
+    return { telegramUserId: null, planTier: "monthly_business_vip", durationDays: 365 };
+  }
   if (raw.startsWith("RPVIP2M-")) {
     return { telegramUserId: null, planTier: "monthly_business_vip", durationDays: 60 };
   }
@@ -67,6 +73,60 @@ export function parseOrderIdMetadata(orderId, priceAmount = 10) {
       ? "monthly_personal_bot"
       : "monthly_business_vip";
   return { telegramUserId: null, planTier: fallbackTier, durationDays: SUBSCRIPTION_DAYS };
+}
+
+function escapeHtml(raw) {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function getExpectedMinPriceUsd(orderId, existingRow) {
+  if (existingRow && Number(existingRow.amount_usd) > 0) {
+    return Number(existingRow.amount_usd);
+  }
+  const raw = String(orderId || "").trim();
+  if (raw.startsWith("RPVIP1Y-") || /_vip39_\d+$/.test(raw)) return 39;
+  if (raw.startsWith("RPBOT-") || /_pro19_\d+$/.test(raw)) return 19;
+  return 5;
+}
+
+async function removeUserFromVipChannels(tgUserId, env, fetchImpl = fetch) {
+  const botToken = String(env?.TELEGRAM_BOT_TOKEN || "").trim();
+  if (!tgUserId || !botToken || botToken.toLowerCase() === "placeholder") return;
+  const channels = [env?.TELEGRAM_VIP_CHANNEL_AR, env?.TELEGRAM_VIP_CHANNEL_EN, env?.VIP_CHANNEL_ID]
+    .map((c) => String(c || "").trim())
+    .filter((c, i, arr) => c && c.toLowerCase() !== "placeholder" && arr.indexOf(c) === i);
+  for (const chatId of channels) {
+    try {
+      await fetchImpl(`https://api.telegram.org/bot${botToken}/banChatMember`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, user_id: Number(tgUserId) }),
+      });
+      await fetchImpl(`https://api.telegram.org/bot${botToken}/unbanChatMember`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chat_id: chatId, user_id: Number(tgUserId), only_if_banned: true }),
+      });
+    } catch {
+      // Best-effort channel revocation
+    }
+  }
+}
+
+/** Activate on first full on-chain sighting instead of waiting for confirmations; never on a short payment. */
+function isPaymentSufficient(ipn, status, expectedMinUsd = 5) {
+  const currency = String(ipn?.price_currency || "usd").trim().toLowerCase();
+  if (currency !== "usd") return false;
+  const rawPrice = ipn?.price_amount != null ? Number(ipn.price_amount) : expectedMinUsd;
+  if (!Number.isFinite(rawPrice) || rawPrice + 0.01 < expectedMinUsd) return false;
+  if (status === "finished") return true;
+  if (!IN_FLIGHT_STATUSES.has(status)) return false;
+  if (ipn?.pay_amount == null || ipn?.actually_paid == null) return status === "confirmed";
+  return Number(ipn.pay_amount) > 0 && Number(ipn.actually_paid) >= Number(ipn.pay_amount);
 }
 
 function timingSafeEqualHex(a, b) {
@@ -172,7 +232,7 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
   const orderId = String(ipnPayload?.order_id || "").trim();
   const paymentStatus = String(ipnPayload?.payment_status || "").trim().toLowerCase();
   const paymentId = ipnPayload?.payment_id != null ? String(ipnPayload.payment_id) : null;
-  const priceAmount = Number(ipnPayload?.price_amount || 10);
+  const priceAmount = Number(ipnPayload?.price_amount || 5);
 
   if (!orderId) {
     return { handled: false, reason: "missing_order_id" };
@@ -194,6 +254,10 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
     "Content-Type": "application/json",
   };
 
+  const botToken = String(env?.TELEGRAM_BOT_TOKEN || "").trim();
+  const rawAdminId = String(env?.ADMIN_TELEGRAM_ID || env?.ADMIN_CHAT_ID || "").trim();
+  const adminId = rawAdminId.toLowerCase() === "placeholder" ? "" : rawAdminId;
+
   let existingRow = null;
   if (hasSupa) {
     try {
@@ -210,21 +274,72 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
     }
   }
 
-  // Idempotency guard: if already fulfilled for this order, skip duplicate fulfillment
+  // Idempotency guard: if already fulfilled for this order, skip duplicate fulfillment (but REVOKE on failed/refunded!)
   if (
     !isClaim &&
     existingRow &&
     COMPLETED_STATUSES.has(String(existingRow.payment_status || "")) &&
     (existingRow.invite_link_issued || existingRow.expires_at)
   ) {
+    if (paymentStatus === "failed" || paymentStatus === "refunded") {
+      const revTgId = existingRow.telegram_user_id ? String(existingRow.telegram_user_id) : null;
+      if (hasSupa) {
+        await fetchImpl(
+          `${restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}`,
+          {
+            method: "PATCH",
+            headers: { ...supaHeaders, Prefer: "return=minimal" },
+            body: JSON.stringify({ payment_status: paymentStatus }),
+          }
+        ).catch(() => {});
+      }
+      if (revTgId) {
+        const rawProf = await upstashCmd(env, ["GET", `${TG_USER_REDIS_PREFIX}${revTgId}`], fetchImpl);
+        if (typeof rawProf === "string" && rawProf.trim()) {
+          try {
+            const pObj = JSON.parse(rawProf);
+            pObj.plan_tier = "free";
+            pObj.expires_at = null;
+            await upstashCmd(env, ["SET", `${TG_USER_REDIS_PREFIX}${revTgId}`, JSON.stringify(pObj)], fetchImpl);
+          } catch {
+            // Best-effort downgrade
+          }
+        }
+        await removeUserFromVipChannels(revTgId, env, fetchImpl);
+      }
+      await sendTelegramMessage(
+        adminId,
+        `⚠️ Order <code>${escapeHtml(orderId)}</code> was activated, but its payment is now <b>${escapeHtml(paymentStatus)}</b>. VIP access has been revoked.`,
+        botToken,
+        fetchImpl
+      );
+      return { handled: true, status: "revoked", order_id: orderId };
+    }
     return { handled: true, status: "already_fulfilled", order_id: orderId };
   }
 
-  const isPaid = COMPLETED_STATUSES.has(paymentStatus);
+  const expectedMinUsd = getExpectedMinPriceUsd(orderId, existingRow);
+  const isPaid = isPaymentSufficient(ipnPayload, paymentStatus, expectedMinUsd);
+  if (isPaid && !isClaim) {
+    // Status webhooks can arrive together; only one may add days to the subscription
+    const hasLiveRedis = Boolean(
+      String(env?.UPSTASH_REDIS_REST_URL || "").trim() &&
+      String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim() &&
+      String(env?.UPSTASH_REDIS_REST_URL || "").trim().toLowerCase() !== "placeholder" &&
+      String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim().toLowerCase() !== "placeholder"
+    );
+    const lockKey = `ratepath:order_lock:${orderId}`;
+    const lockRes = await upstashCmd(env, ["INCR", lockKey], fetchImpl);
+    if (hasLiveRedis && lockRes === null) {
+      return { handled: false, status: "in_progress", order_id: orderId };
+    }
+    const holders = Number(lockRes || 0);
+    await upstashCmd(env, ["EXPIRE", lockKey, "120"], fetchImpl);
+    if (holders > 1) return { handled: false, status: "in_progress", order_id: orderId };
+  }
   let inviteLink = existingRow?.invite_link_issued || null;
   let expiresAt = existingRow?.expires_at || null;
 
-  const botToken = String(env?.TELEGRAM_BOT_TOKEN || "").trim();
   const tgUserId =
     String(existingRow?.telegram_user_id || parsedMeta.telegramUserId || "").trim() || null;
 
@@ -264,7 +379,8 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
 
   if (hasSupa) {
     const patchBody = {
-      payment_status: paymentStatus || "waiting",
+      // "confirmed" is what every reader treats as an active subscription
+      payment_status: isPaid && paymentStatus !== "finished" ? "confirmed" : paymentStatus || "waiting",
       payment_id: paymentId || existingRow?.payment_id || null,
       // Omitted when unknown so a claim made meanwhile is not erased
       ...(tgUserId ? { telegram_user_id: tgUserId } : {}),
@@ -287,7 +403,7 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
           headers: { ...supaHeaders, Prefer: "return=minimal" },
           body: JSON.stringify({
             order_id: orderId,
-            amount_usd: Number.isFinite(priceAmount) ? priceAmount : 10,
+            amount_usd: Number.isFinite(priceAmount) ? priceAmount : 5,
             plan_tier: resolvedTier,
             lang,
             ...patchBody,
@@ -358,7 +474,6 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
 
   if (isPaid && botToken) {
     const isPersonalBot = resolvedTier === "monthly_personal_bot";
-    const maxSlots = isPersonalBot ? 50 : 10;
     if (tgUserId) {
       const inviteBlockAr = inviteLink
         ? `\n\n🔑 رابط الدخول الخاص لقناة VIP (للاستخدام مرة واحدة خلال 24 ساعة):\n${inviteLink}`
@@ -369,14 +484,14 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
       const userMsg =
         lang === "ar"
           ? `✅ <b>تم تفعيل اشتراكك بنجاح!</b>\n\n` +
-            `💎 الباقة: <b>${isPersonalBot ? "البوت الشخصي الذكي Pro + VIP (19$)" : durationDays >= 60 ? "Business VIP + البوت الشخصي (20$ — شهران)" : "Business VIP + البوت الشخصي (10$)"}</b>\n` +
-            `📊 الحد النشط الآن: <b>${maxSlots} أصول</b> مع أولوية التنبيهات الفورية لمدة <b>${durationDays} يوماً</b>.` +
+            `💎 الباقة: <b>${isPersonalBot ? "البوت الشخصي الذكي Pro + VIP" : "Business VIP + البوت الشخصي"}</b>\n` +
+            `📊 الحد النشط الآن: <b>50 أصلاً</b> مع أولوية التنبيهات الفورية لمدة <b>${durationDays} يوماً</b>.` +
             `${inviteBlockAr}\n\n` +
             `🤖 اضغط الزر أدناه لإضافة أصولك الآن أو أرسل /watchlist.\n\n` +
             `⚖️ <i>خدمة برمجية لمتابعة البيانات وتنبيهات الأسعار فقط وليست نصيحة استثمارية.</i>`
           : `✅ <b>Your Subscription Is Now Active!</b>\n\n` +
-            `💎 Plan: <b>${isPersonalBot ? "Personal Bot Pro + VIP ($19)" : durationDays >= 60 ? "Business VIP + Personal Bot ($20 — 2 Months)" : "Business VIP + Personal Bot ($10)"}</b>\n` +
-            `📊 Active Limit: <b>${maxSlots} assets</b> with priority breakout alerts for <b>${durationDays} days</b>.` +
+            `💎 Plan: <b>${isPersonalBot ? "Personal Bot Pro + VIP" : "Business VIP + Personal Bot"}</b>\n` +
+            `📊 Active Limit: <b>50 assets</b> with priority breakout alerts for <b>${durationDays} days</b>.` +
             `${inviteBlockEn}\n\n` +
             `🤖 Tap below to add your assets now or send /watchlist.\n\n` +
             `⚖️ <i>Informational data &amp; price-alert service only — not investment advice.</i>`;
@@ -507,18 +622,40 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
       }
     }
 
-    const adminId = String(env?.ADMIN_TELEGRAM_ID || env?.ADMIN_CHAT_ID || "").trim();
-    if (!isClaim && adminId && adminId.toLowerCase() !== "placeholder") {
+    if (!isClaim && adminId) {
       const adminMsg =
         `💰 <b>New RatePath USDT Payment Confirmed!</b>\n` +
-        `• Plan: <code>${resolvedTier}</code>\n` +
-        `• User TG ID: <code>${tgUserId || "web_only"}</code>\n` +
-        `• Order: <code>${orderId}</code>\n` +
-        `• Amount: <code>$${priceAmount} USD</code> (${String(ipnPayload?.pay_currency || "USDT").toUpperCase()})\n` +
-        `• Expires: <code>${String(expiresAt || "").slice(0, 10)}</code>\n` +
+        `• Plan: <code>${escapeHtml(resolvedTier)}</code>\n` +
+        `• User TG ID: <code>${escapeHtml(tgUserId || "web_only")}</code>\n` +
+        `• Order: <code>${escapeHtml(orderId)}</code>\n` +
+        `• Amount: <code>$${escapeHtml(priceAmount)} USD</code> (${escapeHtml(String(ipnPayload?.pay_currency || "USDT").toUpperCase())})\n` +
+        `• Expires: <code>${escapeHtml(String(expiresAt || "").slice(0, 10))}</code>\n` +
         `• Invite Issued: ${inviteLink ? "✅ Yes" : "⚠️ Manual follow-up"}` +
-        (referralBonusAwarded ? `\n• Referral Bonus: +100 tokens -> <code>${rewardedReferrerId}</code>` : "");
+        (referralBonusAwarded ? `\n• Referral Bonus: +100 tokens -> <code>${escapeHtml(rewardedReferrerId)}</code>` : "");
       await sendTelegramMessage(adminId, adminMsg, botToken, fetchImpl);
+    }
+  }
+
+  if (paymentStatus === "partially_paid" && tgUserId) {
+    await sendTelegramMessage(
+      tgUserId,
+      lang === "ar"
+        ? `⚠️ وصلت دفعتك ناقصة، لذلك لم يتفعّل الاشتراك بعد. أرسل /support مع رقم الطلب:\n<code>${escapeHtml(orderId)}</code>`
+        : `⚠️ Your payment arrived short, so the subscription is not active yet. Send /support with your order ID:\n<code>${escapeHtml(orderId)}</code>`,
+      botToken,
+      fetchImpl
+    );
+  }
+
+  // The buyer may have opened the bot while this webhook was running: deliver to them now
+  if (isPaid && !tgUserId && !isClaim && hasSupa) {
+    const rLinked = await fetchImpl(
+      `${restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}&select=telegram_user_id&limit=1`,
+      { headers: supaHeaders }
+    ).catch(() => null);
+    const linkedRow = rLinked?.ok ? (await rLinked.json().catch(() => []))?.[0] : null;
+    if (linkedRow?.telegram_user_id) {
+      return processNowPaymentsIpn(ipnPayload, env, fetchImpl, { isClaim: true });
     }
   }
 
@@ -565,6 +702,7 @@ export async function onRequestPost(context) {
   const sig = request.headers.get("x-nowpayments-sig");
   const valid = await verifyNowPaymentsSignature(payload, sig, env?.NOWPAYMENTS_IPN_SECRET);
   if (!valid) {
+    console.warn(JSON.stringify({ event: "nowpayments_ipn_invalid_sig", status: 401 }));
     return new Response(JSON.stringify({ ok: false, error: "invalid_ipn_signature" }), {
       status: 401,
       headers: JSON_HEADERS,
@@ -573,13 +711,15 @@ export async function onRequestPost(context) {
 
   try {
     const result = await processNowPaymentsIpn(payload, env, fetch);
-    return new Response(JSON.stringify({ ok: true, ...result }), {
-      status: 200,
+    // Any non-2xx answer makes NOWPayments send the notification again
+    const busy = result.status === "in_progress";
+    return new Response(JSON.stringify({ ok: !busy, ...result }), {
+      status: busy ? 409 : 200,
       headers: JSON_HEADERS,
     });
   } catch {
     return new Response(JSON.stringify({ ok: false, error: "internal_error" }), {
-      status: 200,
+      status: 500,
       headers: JSON_HEADERS,
     });
   }

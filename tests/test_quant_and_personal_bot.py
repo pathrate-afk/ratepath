@@ -95,7 +95,7 @@ def test_personal_bot_worker_decimal_triggers() -> None:
 
 
 def test_edge_dual_tier_checkout_and_personal_bot_sanitizer() -> None:
-    """Verify $10 VIP vs $19 Personal Bot Pro checkout & watchlist sanitizer on Edge functions."""
+    """Verify yearly VIP checkout, retired-plan mapping & watchlist sanitizer on Edge functions."""
     res = _run_node(
         """
         import { createVipCheckoutSession, normalizePlanTier } from './functions/api/create-vip-checkout.js';
@@ -112,7 +112,7 @@ def test_edge_dual_tier_checkout_and_personal_bot_sanitizer() -> None:
         };
 
         const out = await createVipCheckoutSession(
-          { plan_tier: 'monthly_personal_bot', lang: 'ar', pay_currency: 'usdttrc20', email: 'test@example.com' },
+          { plan_tier: 'yearly_business_vip', lang: 'ar', pay_currency: 'usdttrc20', email: 'test@example.com' },
           { NOWPAYMENTS_API_KEY: 'live_key_123', PUBLIC_SITE_URL: 'https://ratepathlive.com' },
           mockFetch
         );
@@ -140,11 +140,11 @@ def test_edge_dual_tier_checkout_and_personal_bot_sanitizer() -> None:
         }));
         """
     )
-    assert res["tierNorm"] == "monthly_personal_bot"
+    assert res["tierNorm"] == "monthly_business_vip"
     assert res["status"] == 200
-    assert res["amountUsd"] == 19
-    assert res["sentAmount"] == 19
-    assert res["orderPrefix"] == "RPBOT"
+    assert res["amountUsd"] == 39
+    assert res["sentAmount"] == 39
+    assert res["orderPrefix"] == "RPVIP1Y"
     assert res["wlCount"] == 3
     assert res["wlSyms"] == ["AAPL", "BTC", "RUB"]
     assert res["flatBias"] == "neutral"

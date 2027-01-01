@@ -305,18 +305,33 @@ _RISK_OFF_SAFE_HAVEN_TERMS = (
     "gold rises",
     "gold hits",
 )
-_CRYPTO_BULL_TERMS = (
+_CRYPTO_ASSET_TERMS = (
     "bitcoin",
     "btc",
     "crypto",
-    "etf inflow",
-    "institutional adoption",
+    "cryptocurrency",
     "digital asset",
     "ethereum",
+    "eth",
     "solana",
+    "sol",
+)
+_CRYPTO_BULL_TERMS = (
+    "etf inflow",
+    "etf inflows",
+    "institutional adoption",
+    "bitcoin surges",
+    "bitcoin rallies",
+    "bitcoin jumps",
+    "bitcoin rises",
+    "bitcoin climbs",
+    "crypto rally",
+    "crypto surges",
+    "bull run",
+    "all-time high",
+    "record high",
+    "buying interest",
     "risk-on",
-    "rally",
-    "generational",
 )
 _CRYPTO_BEAR_TERMS = (
     "hack",
@@ -328,6 +343,51 @@ _CRYPTO_BEAR_TERMS = (
     "sec lawsuit",
     "risk-off",
     "market rout",
+    "plunge",
+    "plunges",
+    "crash",
+    "crashes",
+    "slump",
+    "slumps",
+    "worst year",
+    "gives up",
+    "selloff",
+    "sell-off",
+    "sold billions",
+    "out of crypto",
+    "tumbles",
+    "bearish",
+    "loss",
+    "losses",
+    "drops",
+    "falls",
+    "declines",
+)
+_GOLD_BULL_TERMS = (
+    "central bank gold",
+    "gold rises",
+    "gold surges",
+    "gold rallies",
+    "gold climbs",
+    "gold jumps",
+    "gold hits record",
+    "gold gains",
+    "safe haven",
+    "safe-haven",
+)
+_GOLD_BEAR_TERMS = (
+    "gold falls",
+    "gold drops",
+    "gold tumbles",
+    "gold slides",
+    "gold slips",
+    "gold heads for",
+    "monthly loss",
+    "annual drop",
+    "annual drops",
+    "worst year",
+    "down from record",
+    "hawkish fed",
 )
 _PRICED_IN_TERMS = (
     "as expected",
@@ -365,15 +425,19 @@ def _deterministic_strategist_pass1(
     is_hawkish = _contains_any(corpus, _HAWKISH_USD_TERMS)
     is_dovish = _contains_any(corpus, _DOVISH_USD_TERMS)
     is_safe_haven = _contains_any(corpus, _RISK_OFF_SAFE_HAVEN_TERMS)
-    is_crypto_bull = _contains_any(corpus, _CRYPTO_BULL_TERMS)
-    is_crypto_bear = _contains_any(corpus, _CRYPTO_BEAR_TERMS)
+    mentions_crypto = _contains_any(corpus, _CRYPTO_ASSET_TERMS)
+    mentions_gold = "gold" in corpus or "xau" in corpus
+    is_crypto_bull = mentions_crypto and _contains_any(corpus, _CRYPTO_BULL_TERMS)
+    is_crypto_bear = mentions_crypto and _contains_any(corpus, _CRYPTO_BEAR_TERMS)
+    is_gold_bull = mentions_gold and _contains_any(corpus, _GOLD_BULL_TERMS)
+    is_gold_bear = mentions_gold and _contains_any(corpus, _GOLD_BEAR_TERMS)
     is_priced_in = _contains_any(corpus, _PRICED_IN_TERMS)
 
     if is_hawkish and not is_dovish:
         usd_bias: BiasDirection = "bullish"
         eur_bias: BiasDirection = "bearish"
         gbp_bias: BiasDirection = "bearish"
-        xau_bias: BiasDirection = "bullish" if is_safe_haven else "bearish"
+        xau_bias: BiasDirection = "bullish" if (is_safe_haven and not is_gold_bear) else "bearish"
         btc_bias: BiasDirection = "bearish"
         regime_en = "Stronger US Dollar"
         regime_ar = "قوة في سعر الدولار الأمريكي"
@@ -407,7 +471,7 @@ def _deterministic_strategist_pass1(
         usd_bias = "bullish"
         eur_bias = "bearish"
         gbp_bias = "bearish"
-        xau_bias = "bullish"
+        xau_bias = "bullish" if not is_gold_bear else "neutral"
         btc_bias = "bearish" if is_crypto_bear else "neutral"
         regime_en = "Higher Demand for Gold & Safety"
         regime_ar = "إقبال متزايد على الذهب والملاذات الآمنة"
@@ -420,6 +484,23 @@ def _deterministic_strategist_pass1(
             f"المتعاملين نحو زيادة الإقبال على الذهب والدولار كخيار أكثر أماناً."
         )
         base_conf = 80
+    elif is_crypto_bear:
+        usd_bias = "neutral"
+        eur_bias = "neutral"
+        gbp_bias = "neutral"
+        xau_bias = "bearish" if (is_gold_bear and not is_gold_bull) else "neutral"
+        btc_bias = "bearish"
+        regime_en = "Pressure on Digital Currencies"
+        regime_ar = "ضغط وتراجع في العملات الرقمية"
+        thesis_en = (
+            f"Cautious headlines from {item.source_name} point to selling pressure "
+            f"and softer sentiment across Bitcoin and major digital currencies today."
+        )
+        thesis_ar = (
+            f"تشير أخبار {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
+            f"إلى ضغط بيعي وحذر واضح في بيتكوين والعملات الرقمية الرئيسية اليوم."
+        )
+        base_conf = 72
     elif is_crypto_bull and not is_crypto_bear:
         usd_bias = "neutral"
         eur_bias = "neutral"
@@ -437,11 +518,28 @@ def _deterministic_strategist_pass1(
             f"طلباً إيجابياً وملحوظاً على بيتكوين والعملات الرقمية الرئيسية اليوم."
         )
         base_conf = 72
+    elif is_gold_bear and not is_gold_bull:
+        usd_bias = "neutral"
+        eur_bias = "neutral"
+        gbp_bias = "neutral"
+        xau_bias = "bearish"
+        btc_bias = "neutral"
+        regime_en = "Pressure on Gold Prices"
+        regime_ar = "ضغط وتراجع في أسعار الذهب"
+        thesis_en = (
+            f"Updates from {item.source_name} reflect downward pressure on spot gold "
+            f"as traders weigh interest-rate and macro headwinds."
+        )
+        thesis_ar = (
+            f"تشير تقارير {_SOURCE_AR_MAP.get(item.source_name, item.source_name)} "
+            f"إلى ضغط بيعي وتراجع في أسعار الذهب الفوري وسط متابعة تطورات الفائدة."
+        )
+        base_conf = 70
     else:
         usd_bias = "neutral"
         eur_bias = "neutral"
         gbp_bias = "neutral"
-        xau_bias = "bullish" if "gold" in corpus else "neutral"
+        xau_bias = "bullish" if (is_gold_bull and not is_gold_bear) else "neutral"
         btc_bias = "bearish" if is_crypto_bear else "neutral"
         regime_en = "Calm & Steady Market"
         regime_ar = "استقرار وهدوء في السوق"
@@ -576,8 +674,14 @@ GEMINI_MODELS: tuple[str, ...] = (
     "gemini-3.5-flash-lite",
     "gemini-3.1-flash-lite",
     "gemini-4-hydrogen",
+    "gemini-2.5-flash-lite",
 )
-GROQ_PRIMARY_MODEL: str = "openai/gpt-oss-120b"
+GROQ_MODELS: tuple[str, ...] = (
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+)
+GROQ_PRIMARY_MODEL: str = GROQ_MODELS[0]
 OPENROUTER_PRIMARY_MODEL: str = "meta-llama/llama-3.3-70b-instruct"
 
 
@@ -610,7 +714,7 @@ async def _call_gemini_structured(
             },
             content=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
         )
-        if resp.status_code in (404, 503):
+        if resp.status_code in (400, 404, 503):
             last_exc = httpx.HTTPStatusError(
                 f"Gemini {model_name} unavailable ({resp.status_code})", request=resp.request, response=resp
             )
@@ -665,6 +769,34 @@ async def _call_openai_compatible_json(
     return str(data["choices"][0]["message"]["content"])
 
 
+async def _call_groq_structured(
+    client: httpx.AsyncClient,
+    api_key: str,
+    system_prompt: str,
+    user_prompt: str,
+) -> str:
+    """Call Groq OpenAI-compatible JSON endpoint with model-level fallback across verified `GROQ_MODELS`."""
+    last_exc: Exception | None = None
+    for model_name in GROQ_MODELS:
+        try:
+            return await _call_openai_compatible_json(
+                client,
+                "https://api.groq.com/openai/v1/chat/completions",
+                api_key,
+                model_name,
+                system_prompt,
+                user_prompt,
+            )
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code in (400, 404, 503):
+                last_exc = exc
+                continue
+            raise
+    if last_exc is not None:
+        raise last_exc
+    raise ValueError("No Groq models configured.")
+
+
 def _should_cooldown_exception(exc: Exception) -> bool:
     """Trigger 60s per-key cooldown on HTTP 429 rate limits or network timeouts."""
     if isinstance(exc, httpx.TimeoutException):
@@ -714,11 +846,9 @@ async def _run_llm_with_fallback(
             break
         slot, api_key = acquired
         try:
-            raw = await _call_openai_compatible_json(
+            raw = await _call_groq_structured(
                 client,
-                "https://api.groq.com/openai/v1/chat/completions",
                 api_key,
-                GROQ_PRIMARY_MODEL,
                 f"{system_prompt}\nRespond strictly matching JSON schema: {json.dumps(schema_dict, ensure_ascii=False)}",
                 user_prompt,
             )
@@ -794,11 +924,9 @@ async def probe_provider_via_rotator(
                         http_client, api_key, sys_prompt, usr_prompt, schema_dict
                     )
                 else:
-                    raw = await _call_openai_compatible_json(
+                    raw = await _call_groq_structured(
                         http_client,
-                        "https://api.groq.com/openai/v1/chat/completions",
                         api_key,
-                        GROQ_PRIMARY_MODEL,
                         f"{sys_prompt}\nSchema: {json.dumps(schema_dict, ensure_ascii=False)}",
                         usr_prompt,
                     )

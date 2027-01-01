@@ -74,7 +74,7 @@ def test_cloud_worker_health_and_live_feed_cors_endpoints(tmp_path: Path) -> Non
                 # 1. GET /health
                 health_resp = await client.get(f"{base_url}/health")
                 assert health_resp.status_code == 200
-                assert health_resp.headers["access-control-allow-origin"] == "*"
+                assert health_resp.headers["access-control-allow-origin"] == "https://ratepathlive.com"
                 health_json = health_resp.json()
                 assert health_json["status"] == "ok"
                 assert health_json["platform"] == "RatePath"
@@ -85,13 +85,13 @@ def test_cloud_worker_health_and_live_feed_cors_endpoints(tmp_path: Path) -> Non
                 # 2. OPTIONS /live_feed.json preflight
                 opt_resp = await client.options(f"{base_url}/live_feed.json")
                 assert opt_resp.status_code == 204
-                assert opt_resp.headers["access-control-allow-origin"] == "*"
+                assert opt_resp.headers["access-control-allow-origin"] == "https://ratepathlive.com"
                 assert "GET" in opt_resp.headers["access-control-allow-methods"]
 
                 # 3. GET /live_feed.json CORS real-time endpoint
                 feed_resp = await client.get(f"{base_url}/live_feed.json")
                 assert feed_resp.status_code == 200
-                assert feed_resp.headers["access-control-allow-origin"] == "*"
+                assert feed_resp.headers["access-control-allow-origin"] == "https://ratepathlive.com"
                 assert "max-age=60" in feed_resp.headers["cache-control"]
                 body = feed_resp.json()
                 assert body["meta"]["platform_ar"] == "ريت باث"

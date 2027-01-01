@@ -351,19 +351,33 @@ export function selectNativeAffiliateCards({
   return [];
 }
 
+function escapeCardHtml(raw) {
+  return String(raw ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /** Inner HTML of the labelled partner card, shared by the homepage and the SEO pages. */
 export function renderAffiliateCardsHtml(partners, isAr) {
   const cards = partners
     .map((p) => {
-      const href = p.url.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+      const safeUrl = /^https?:\/\//i.test(String(p.url || "")) ? String(p.url) : "#";
+      const href = escapeCardHtml(safeUrl);
+      const safeId = escapeCardHtml(p.id || "");
+      const safeName = escapeCardHtml(p.name);
+      const safeBadge = escapeCardHtml(isAr ? p.badgeAr : p.badgeEn);
+      const safeCta = escapeCardHtml(isAr ? p.ctaAr : p.ctaEn);
       return `
-        <a href="${href}" rel="sponsored noopener" target="_blank"
+        <a href="${href}" rel="sponsored noopener noreferrer" target="_blank" data-aff-partner="${safeId}"
           class="flex items-center justify-between gap-3 p-3 rounded-xl rp-subtle hover:opacity-90 transition-opacity">
           <div class="min-w-0">
-            <span class="block text-xs font-extrabold rp-text-primary truncate">${p.name}</span>
-            <span class="block text-[11px] rp-text-secondary truncate">${isAr ? p.badgeAr : p.badgeEn}</span>
+            <span class="block text-xs font-extrabold rp-text-primary truncate">${safeName}</span>
+            <span class="block text-[11px] rp-text-secondary truncate">${safeBadge}</span>
           </div>
-          <span class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0">${isAr ? p.ctaAr : p.ctaEn} ↗</span>
+          <span class="rp-btn-secondary px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0">${safeCta} ↗</span>
         </a>`;
     })
     .join("");
@@ -406,4 +420,49 @@ export async function detectVisitorCountry() {
     // Local dev or offline fallback
   }
   return "GLOBAL";
+}
+
+/**
+ * Privacy-safe aggregate partner click counter (`POST /api/aff-click` -> Upstash `INCR rp:aff:<partner>:<yyyymmdd>`).
+ * Sends strictly the partner slug — zero personal data, zero blocking of outbound navigation.
+ */
+export function trackAffiliateClick(partnerId) {
+  const id = String(partnerId || "").trim().toLowerCase();
+  if (!id || !Object.prototype.hasOwnProperty.call(PARTNER_GEO_RULES, id)) return false;
+  const payload = JSON.stringify({ partner: id });
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
+      const blob = new Blob([payload], { type: "application/json" });
+      if (navigator.sendBeacon("/api/aff-click", blob)) return true;
+    }
+    if (typeof fetch === "function") {
+      fetch("/api/aff-click", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        keepalive: true,
+      }).catch(() => {});
+      return true;
+    }
+  } catch {
+    // Non-blocking telemetry
+  }
+  return false;
+}
+
+let _affClickListenerBound = false;
+
+export function bindAffiliateClickTracking(root = typeof document !== "undefined" ? document : null) {
+  if (!root || _affClickListenerBound) return;
+  _affClickListenerBound = true;
+  root.addEventListener("click", (ev) => {
+    const link = ev?.target?.closest?.("a[data-aff-partner]");
+    if (!link) return;
+    const partnerId = link.getAttribute("data-aff-partner");
+    if (partnerId) trackAffiliateClick(partnerId);
+  });
+}
+
+if (typeof document !== "undefined") {
+  bindAffiliateClickTracking(document);
 }

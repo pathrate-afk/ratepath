@@ -9,7 +9,7 @@ Architecture & Guarantees (Pure Decimal, ZERO floats):
 2. **Anti-Spam Debouncing & Breakout Latch**: Marks triggered breakout thresholds (`triggered_above_target`
    / `triggered_below_target`) and enforces a cooldown so price oscillation around a target NEVER spams.
 3. **Tier Priority & Post-Value Conversion Nudge**:
-   - Evaluates Pro ($19/mo, 50 assets) and VIP ($10/mo, 10 assets) before Free (3 assets).
+   - Evaluates paid VIP / legacy Pro (50 assets) before Free (3 assets).
    - Appends a subtle 1-line `/upgrade` nudge whenever a Free user receives a triggered alert.
 4. **Resilience, Exponential Backoff & 403 Blocked Handling**:
    - Retries Telegram 429 (honoring `retry_after`), 5xx, and transient network errors with
@@ -57,7 +57,7 @@ TIER_PRIORITY: dict[str, int] = {
 }
 TIER_MAX_ASSETS: dict[str, int] = {
     "free": 3,
-    "monthly_business_vip": 10,
+    "monthly_business_vip": 50,
     "monthly_personal_bot": 50,
 }
 
@@ -436,8 +436,8 @@ def _is_cooldown_elapsed(last_alerted_at: str | None, now_utc: datetime) -> bool
 def build_free_post_value_nudge(lang: str) -> str:
     """Subtle 1-line conversion footer appended ONLY to Free-tier triggered alerts."""
     if lang == "ar":
-        return "💡 تريد متابعة 10 أصول مع قناة VIP؟ اضغط /upgrade"
-    return "💡 Want 10 assets + VIP Channel alerts? Tap /upgrade"
+        return "💡 تريد متابعة 50 أصلاً مع قناة VIP؟ اضغط /upgrade"
+    return "💡 Want 50 assets + VIP Channel alerts? Tap /upgrade"
 
 
 async def send_telegram_with_retry(
@@ -621,7 +621,7 @@ async def _load_all_active_profiles(
                 except Exception:
                     continue
 
-    # Sort by priority: Pro ($19) -> VIP ($10) -> Free (3 assets)
+    # Sort by priority: legacy Pro -> VIP -> Free (3 assets)
     profiles = [p for p in by_chat.values() if not p.get("alerts_paused", False)]
     profiles.sort(key=lambda p: TIER_PRIORITY.get(str(p.get("plan_tier") or "free"), 2))
     return profiles
@@ -839,7 +839,7 @@ async def process_personal_tracker_alerts(
             )
             if digest_due:
                 news_blocks: list[str] = []
-                if plan_tier == "monthly_personal_bot":
+                if plan_tier != "free":
                     for it in updated_watchlist[:3]:
                         if it.get("news_alerts", True):
                             titles = await fetch_company_news_titles(

@@ -16,6 +16,7 @@ from backend.agents.crypto_solvency import evaluate_solvency_telemetry
 from backend.agents.orchestrator import DEFAULT_TRUST_WEIGHTS
 from backend.agents.quant_macro_signals import score_asset_quant_signal
 from backend.agents.strategic_planner import (
+    DEFAULT_FACTOR_WEIGHTS,
     EVOLUTION_PROFILE_REDIS_KEY,
     build_swarm_5stage_strategic_briefing,
     compute_macd_decimal,
@@ -298,3 +299,126 @@ def test_active_ai_models_zero_deprecated_404_references() -> None:
     # Fast healthy Gemini models must precede high-demand gemini-4-hydrogen
     assert GEMINI_MODELS[0] == "gemini-3.5-flash-lite"
     assert GEMINI_MODELS[1] == "gemini-3.1-flash-lite"
+
+
+def test_master_strategist_llm_narrative_only_cannot_override_quant_bias(tmp_path: Path) -> None:
+    """LLM in master_strategist is scoped strictly to narrative; assets_bias_24h stays locked to deterministic quant."""
+    from backend.agents.master_strategist import synthesize_master_strategy
+    from backend.ai_strategist import (
+        GROQ_MODELS,
+        _call_gemini_structured,
+        _call_groq_structured,
+    )
+
+    quant_biases = {
+        "USD": "bearish",
+        "EUR": "bullish",
+        "GBP": "neutral",
+        "XAU": "bullish",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "bearish",
+    }
+    reports = [
+        AgentReport(
+            agent_id="agent_8_quant_macro",
+            tier="hard_truth",
+            healthy=True,
+            signal_direction="bullish",
+            confidence=82,
+            headline="Quant signals favor Gold and Euro while USD softens",
+            metrics={"quant_biases_json": json.dumps(quant_biases, ensure_ascii=False)},
+            flags=["QUANT_ENSEMBLE_ACTIVE"],
+        )
+    ]
+
+    llm_opposing_response = {
+        "event_en": "LLM Narrative Summary Headline",
+        "event_ar": "ملخص سردي إخباري من النموذج اللغوي",
+        "money_flow_en": "Narrative liquidity summary.",
+        "money_flow_ar": "ملخص حركة السيولة الإخباري.",
+        "verdict_en": "Narrative takeaway only.",
+        "verdict_ar": "خلاصة وصفية فقط.",
+        "matched_twin_key": "hist-1973-oil-embargo-stagflation",
+        "stage": "consolidation",
+        "priced_in_active": False,
+        "assets_bias_24h": {
+            "USD": "bullish",
+            "EUR": "bearish",
+            "GBP": "bullish",
+            "XAU": "bearish",
+            "BTC": "bullish",
+            "ETH": "bullish",
+            "SOL": "bullish",
+        },
+        "raw_conviction": 81,
+    }
+
+    gemini_models_tried: list[str] = []
+    groq_models_tried: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        body = json.loads(request.content.decode("utf-8"))
+        if "generativelanguage.googleapis.com" in url:
+            model = body.get("model", "")
+            gemini_models_tried.append(model)
+            if model == GEMINI_MODELS[0]:
+                return httpx.Response(404, json={"error": "model_not_found"})
+            return httpx.Response(
+                200,
+                json={"output_text": json.dumps(llm_opposing_response, ensure_ascii=False)},
+            )
+        if "api.groq.com" in url:
+            model = body.get("model", "")
+            groq_models_tried.append(model)
+            if model == GROQ_MODELS[0]:
+                return httpx.Response(404, json={"error": "model_not_found"})
+            return httpx.Response(
+                200,
+                json={"choices": [{"message": {"content": '{"ok": true}'}}]},
+            )
+        return httpx.Response(404, text="unmocked")
+
+    cfg = Settings(
+        gemini_api_key="test_gem_key",
+        groq_api_key="test_groq_key",
+        openrouter_api_key="placeholder",
+        supabase_url="placeholder",
+        supabase_key="placeholder",
+        upstash_redis_rest_url="placeholder",
+        upstash_redis_rest_token="placeholder",
+        telegram_bot_token="placeholder",
+        telegram_public_channel="placeholder",
+        telegram_vip_channel="placeholder",
+        admin_chat_id="placeholder",
+    )
+
+    async def _run() -> None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            brief = await synthesize_master_strategy(
+                reports,
+                settings=cfg,
+                client=client,
+                use_llm=True,
+                evolution_profile={"factor_weights": dict(DEFAULT_FACTOR_WEIGHTS)},
+            )
+            # LLM narrative preserved
+            assert brief.provider_used == "live_llm_rotator"
+            assert brief.event_en == "LLM Narrative Summary Headline"
+            assert brief.event_ar == "ملخص سردي إخباري من النموذج اللغوي"
+            # Direction LOCKED strictly to deterministic quant path (LLM opposing directions ignored!)
+            assert brief.assets_bias_24h == quant_biases
+            # Gemini model fallback worked cleanly on 404
+            assert gemini_models_tried[:2] == [GEMINI_MODELS[0], GEMINI_MODELS[1]]
+
+            # Direct Groq fallback test on 404
+            groq_out = await _call_groq_structured(client, "test_groq_key", "sys", "usr")
+            assert '"ok": true' in groq_out
+            assert groq_models_tried[:2] == [GROQ_MODELS[0], GROQ_MODELS[1]]
+
+            # Direct Gemini fallback test on 404
+            gem_out = await _call_gemini_structured(client, "test_gem_key", "sys", "usr", {"type": "object"})
+            assert "LLM Narrative Summary Headline" in gem_out
+
+    asyncio.run(_run())

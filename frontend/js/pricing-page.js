@@ -38,9 +38,7 @@ async function launchNowPaymentsCheckout(planTier, paymentMethod, lang, btnEl) {
   const vipCfg = MONETIZATION_CONFIG?.vipPayments || {};
   const checkoutUrl = vipCfg.checkoutApiUrl || "/api/create-vip-checkout";
   const fallbackUrl = String(
-    planTier === "monthly_personal_bot"
-      ? vipCfg.nowPaymentsPersonalBotUrl || vipCfg.nowPaymentsVipUrl || ""
-      : vipCfg.nowPaymentsVipUrl || ""
+    planTier === "monthly_business_vip" ? vipCfg.nowPaymentsVipUrl || "" : ""
   ).trim();
 
   if (btnEl) btnEl.disabled = true;
@@ -159,8 +157,8 @@ document.addEventListener("DOMContentLoaded", () => {
   const autoCheckout = params.get("checkout");
   if (autoCheckout === "crypto" || autoCheckout === "card") {
     const requestedPlan =
-      params.get("plan") === "monthly_personal_bot"
-        ? "monthly_personal_bot"
+      params.get("plan") === "yearly_business_vip"
+        ? "yearly_business_vip"
         : "monthly_business_vip";
     const resolvedMethod =
       autoCheckout === "card" && MONETIZATION_CONFIG?.vipPayments?.cardCheckoutEnabled ? "card" : "crypto";
