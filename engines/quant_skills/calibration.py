@@ -768,3 +768,42 @@ class QuantCalibrationLedger:
             "storage": save_info,
             "stats": stats.to_dict(),
         }
+
+    def publish_stats_heartbeat(
+        self,
+        *,
+        evaluated_at_utc: int,
+        wait_no_edge_symbols: Sequence[str] = (),
+        persist: bool = True,
+    ) -> dict[str, Any]:
+        """Always publish live calibration stats + cycle heartbeat so `/sim stats` is never empty `null`."""
+        records = self.load_records()
+        stats_payload = compute_calibration_stats(records).to_dict()
+
+        prev_cycles = 0
+        prev_wait_cycles = 0
+        if self.redis_cache is not None and self.redis_cache.is_configured:
+            prev = self.redis_cache.get_json(CALIBRATION_STATS_REDIS_KEY)
+            if isinstance(prev, Mapping):
+                try:
+                    prev_cycles = max(0, int(prev.get("cycles_audited", 0)))
+                    prev_wait_cycles = max(0, int(prev.get("wait_no_edge_cycles", 0)))
+                except (TypeError, ValueError):
+                    prev_cycles = 0
+                    prev_wait_cycles = 0
+
+        stats_payload["last_cycle_utc"] = int(evaluated_at_utc)
+        stats_payload["cycles_audited"] = prev_cycles + 1
+        stats_payload["wait_no_edge_cycles"] = prev_wait_cycles + (1 if wait_no_edge_symbols else 0)
+        stats_payload["last_wait_no_edge_symbols"] = [str(s).upper() for s in wait_no_edge_symbols]
+
+        saved = False
+        if persist and self.redis_cache is not None and self.redis_cache.is_configured:
+            w = self.redis_cache.set_json(
+                CALIBRATION_STATS_REDIS_KEY,
+                stats_payload,
+                ttl_sec=CALIBRATION_LEDGER_TTL_SEC,
+            )
+            saved = bool(w.ok)
+
+        return {"saved": saved, "stats": stats_payload}

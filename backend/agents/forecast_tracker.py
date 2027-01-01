@@ -53,10 +53,15 @@ from backend.agents.contracts import (
     utc_now_iso,
 )
 from backend.agents.strategic_planner import (
+    ASSET_WEIGHT_CATEGORIES,
     DEFAULT_FACTOR_WEIGHTS,
+    LEARNED_MAX_FACTOR_WEIGHT,
+    LEARNED_MIN_FACTOR_WEIGHT,
     LOCAL_EVOLUTION_STATE_PATH,
     MAX_FACTOR_WEIGHT,
     MIN_FACTOR_WEIGHT,
+    asset_weight_category,
+    default_category_factor_weights,
     load_evolution_profile,
     save_evolution_profile,
 )
@@ -1058,7 +1063,7 @@ def diagnose_and_reinforce_forecast(
     updated_weights = dict(DEFAULT_FACTOR_WEIGHTS)
     for k, v in factor_weights.items():
         if k in updated_weights:
-            updated_weights[k] = max(MIN_FACTOR_WEIGHT, min(MAX_FACTOR_WEIGHT, int(v)))
+            updated_weights[k] = max(LEARNED_MIN_FACTOR_WEIGHT, min(LEARNED_MAX_FACTOR_WEIGHT, int(v)))
 
     sym = str(record.get("asset", "")).upper()
     direction = str(record.get("direction", "bullish")).lower()
@@ -1068,13 +1073,19 @@ def diagnose_and_reinforce_forecast(
     is_vip = record.get("mode") == "vip_published"
 
     if outcome == "expired_flat":
+        # Gentle mean-reversion toward baseline 100 during flat markets prevents weight lock-in
+        for fk, cur_w in list(updated_weights.items()):
+            if cur_w > 100:
+                updated_weights[fk] = cur_w - 1
+            elif cur_w < 100:
+                updated_weights[fk] = cur_w + 1
         return {
             "updated_factor_weights": updated_weights,
             "root_causes": [],
             "reinforced_factors": [],
             "penalized_factors": [],
-            "lesson_en": f"{sym} stayed range-bound ({format_decimal(move_pct, QUANT_2DP)}%) after 24h — holding factor weights steady.",
-            "lesson_ar": f"تحرك {sym} بشكل عرضي هادئ ({format_decimal(move_pct, QUANT_2DP)}%) بعد 24 ساعة — الإبقاء على أوزان المؤشرات دون تغيير.",
+            "lesson_en": f"{sym} stayed range-bound ({format_decimal(move_pct, QUANT_2DP)}%) after 24h — nudged factor weights gently toward baseline.",
+            "lesson_ar": f"تحرك {sym} بشكل عرضي هادئ ({format_decimal(move_pct, QUANT_2DP)}%) بعد 24 ساعة — تمت موازنة أوزان المؤشرات تدريجياً نحو خط الأساس.",
         }
 
     reinforced: list[str] = []
@@ -1082,16 +1093,16 @@ def diagnose_and_reinforce_forecast(
     root_causes: list[str] = []
 
     if outcome == "hit":
-        step = 4 if is_vip else 3
+        step = 3
         for fk, raw_vote in votes.items():
             if fk not in updated_weights:
                 continue
             v_int = int(raw_vote)
             if v_int == predicted_sign:
-                updated_weights[fk] = min(MAX_FACTOR_WEIGHT, updated_weights[fk] + step)
+                updated_weights[fk] = min(LEARNED_MAX_FACTOR_WEIGHT, updated_weights[fk] + step)
                 reinforced.append(fk)
             elif v_int == -predicted_sign:
-                updated_weights[fk] = max(MIN_FACTOR_WEIGHT, updated_weights[fk] - 1)
+                updated_weights[fk] = max(LEARNED_MIN_FACTOR_WEIGHT, updated_weights[fk] - 1)
                 penalized.append(fk)
 
         factors_en = ", ".join(reinforced) or "multi_factor_confluence"
@@ -1163,17 +1174,17 @@ def diagnose_and_reinforce_forecast(
     if not root_causes:
         root_causes.append("false_technical_signal")
 
-    pen_step = 5 if is_vip else 4
+    pen_step = 3
     for fk, raw_vote in votes.items():
         if fk not in updated_weights:
             continue
         v_int = int(raw_vote)
         if v_int == predicted_sign:
-            updated_weights[fk] = max(MIN_FACTOR_WEIGHT, updated_weights[fk] - pen_step)
+            updated_weights[fk] = max(LEARNED_MIN_FACTOR_WEIGHT, updated_weights[fk] - pen_step)
             penalized.append(fk)
         elif realized_sign != 0 and v_int == realized_sign:
             # Reward the dissenting indicator that correctly warned against the failed call
-            updated_weights[fk] = min(MAX_FACTOR_WEIGHT, updated_weights[fk] + 2)
+            updated_weights[fk] = min(LEARNED_MAX_FACTOR_WEIGHT, updated_weights[fk] + 2)
             reinforced.append(fk)
 
     cause_ar_map = {
@@ -1310,6 +1321,17 @@ async def evaluate_active_forecasts(
 
     evo = await load_evolution_profile(cfg, client=client, local_path=local_evo_path)
     factor_weights = dict(evo.get("factor_weights") or DEFAULT_FACTOR_WEIGHTS)
+    category_factor_weights: dict[str, dict[str, int]] = default_category_factor_weights()
+    raw_cfw = evo.get("category_factor_weights")
+    if isinstance(raw_cfw, dict):
+        for cat in ASSET_WEIGHT_CATEGORIES:
+            if isinstance(raw_cfw.get(cat), dict):
+                for fk in DEFAULT_FACTOR_WEIGHTS:
+                    if fk in raw_cfw[cat]:
+                        category_factor_weights[cat][fk] = max(
+                            LEARNED_MIN_FACTOR_WEIGHT,
+                            min(LEARNED_MAX_FACTOR_WEIGHT, int(raw_cfw[cat][fk])),
+                        )
     stats = dict(evo.get("forecast_stats") or {"vip_hits": 0, "vip_misses": 0, "shadow_hits": 0, "shadow_misses": 0})
     targets = cfg.resolve_telegram_targets()
 
@@ -1444,15 +1466,19 @@ async def evaluate_active_forecasts(
             if outcome is None:
                 continue
 
-            # Apply Diagnostic Learning & Factor Weight Reinforcement
+            # Apply Diagnostic Learning & Isolated Per-Category Factor Weight Reinforcement
+            asset_cat = asset_weight_category(sym)
             diag = diagnose_and_reinforce_forecast(
                 rec,
                 outcome=outcome,
                 move_pct=move_pct,
                 current_macro=current_macro,
-                factor_weights=factor_weights,
+                factor_weights=category_factor_weights[asset_cat],
             )
-            factor_weights = diag["updated_factor_weights"]
+            category_factor_weights[asset_cat] = diag["updated_factor_weights"]
+            for fk in DEFAULT_FACTOR_WEIGHTS:
+                cat_total = sum(category_factor_weights[c][fk] for c in ASSET_WEIGHT_CATEGORIES)
+                factor_weights[fk] = (cat_total + (len(ASSET_WEIGHT_CATEGORIES) // 2)) // len(ASSET_WEIGHT_CATEGORIES)
 
             rec["status"] = outcome
             rec["evaluated_at"] = utc_now_iso()
@@ -1541,6 +1567,7 @@ async def evaluate_active_forecasts(
             await store.save_forecasts(records, client=http_client)
         if evo_dirty and not dry_run:
             evo["factor_weights"] = factor_weights
+            evo["category_factor_weights"] = category_factor_weights
             evo["forecast_stats"] = stats
             evo["updated_at"] = utc_now_iso()
             await save_evolution_profile(evo, settings=cfg, client=http_client, local_path=local_evo_path)

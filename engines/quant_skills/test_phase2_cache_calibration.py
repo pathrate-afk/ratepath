@@ -468,6 +468,33 @@ class TestQuantCycleRunner(unittest.TestCase):
         self.assertEqual(mm_row["record_type"], "calibration_lesson")
         self.assertEqual(mm_row["evaluation_status"], "graded")
 
+    def test_heartbeat_stats_persisted_even_when_zero_high_conviction(self) -> None:
+        redis_srv = _FakeUpstashServer()
+        cache = UpstashRedisCache(
+            url="https://mock-upstash.example.com",
+            token="secret-token",
+            http_post=redis_srv,
+        )
+        ledger = QuantCalibrationLedger(redis_cache=cache, env={})
+        hb1 = ledger.publish_stats_heartbeat(
+            evaluated_at_utc=BASE_NOW_UTC,
+            wait_no_edge_symbols=("BTCUSDT",),
+            persist=True,
+        )
+        self.assertTrue(hb1["saved"])
+        self.assertIn(CALIBRATION_STATS_REDIS_KEY, redis_srv.store)
+        self.assertEqual(hb1["stats"]["cycles_audited"], 1)
+        self.assertEqual(hb1["stats"]["wait_no_edge_cycles"], 1)
+        self.assertEqual(hb1["stats"]["total_recorded"], 0)
+
+        hb2 = ledger.publish_stats_heartbeat(
+            evaluated_at_utc=BASE_NOW_UTC + 900,
+            wait_no_edge_symbols=("BTCUSDT",),
+            persist=True,
+        )
+        self.assertEqual(hb2["stats"]["cycles_audited"], 2)
+        self.assertEqual(hb2["stats"]["wait_no_edge_cycles"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

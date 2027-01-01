@@ -25,6 +25,7 @@ from backend.agents.strategic_planner import (
     DEFAULT_FACTOR_WEIGHTS,
     MAX_FACTOR_WEIGHT,
     MIN_FACTOR_WEIGHT,
+    asset_weight_category,
     build_asset_strategic_assessment,
     compute_close_volatility_pct,
     compute_macd_decimal,
@@ -108,6 +109,32 @@ def compute_rsi_decimal(values: list[Decimal], period: int = 14) -> Decimal | No
         rs = avg_gain / avg_loss
         rsi = Decimal("100") - (Decimal("100") / (Decimal("1") + rs))
         return rsi.quantize(QUANT_2DP, rounding=ROUND_HALF_UP)
+
+
+def compute_efficiency_ratio_decimal(
+    values: list[Decimal], period: int = 14
+) -> Decimal | None:
+    """Compute Kaufman Efficiency Ratio ER(14) strictly in `decimal.Decimal` (ZERO floats).
+
+    Returns a value in `[0.0000, 1.0000]`:
+    - Low values (`< 0.22`) indicate sideways chop / whipsaw with high noise.
+    - High values (`>= 0.35`) indicate clean directional trend efficiency.
+    """
+    if len(values) <= period or period <= 0:
+        return None
+    window = values[-(period + 1) :]
+    with localcontext() as ctx:
+        ctx.prec = 28
+        net_move = abs(window[-1] - window[0])
+        path_len = Decimal("0")
+        for idx in range(1, len(window)):
+            path_len += abs(window[idx] - window[idx - 1])
+        if path_len <= Decimal("0"):
+            return Decimal("0.0000")
+        er = net_move / path_len
+        if er > Decimal("1"):
+            er = Decimal("1")
+        return er.quantize(QUANT_4DP, rounding=ROUND_HALF_UP)
 
 
 def compute_atr_pct_decimal(
@@ -426,6 +453,7 @@ def score_asset_quant_signal(
             "ema50": None,
             "rsi14": None,
             "macd_hist": None,
+            "efficiency_ratio": None,
             "strategic_plan": None,
         }
 
@@ -436,6 +464,7 @@ def score_asset_quant_signal(
     rsi14 = compute_rsi_decimal(closes, 14)
     _, _, macd_hist = compute_macd_decimal(closes)
     vol_pct = compute_close_volatility_pct(closes, 14)
+    efficiency_ratio = compute_efficiency_ratio_decimal(closes, 14)
 
     is_crypto = asset in CRYPTO_QUANT_ASSETS
     score = 0
@@ -574,7 +603,17 @@ def score_asset_quant_signal(
         score += _scale_factor_pts(macro_raw, fw["macro_dxy_yield"])
         factor_votes["macro_dxy_yield"] = 1 if macro_raw > 0 else -1
 
-    # Stage 3 Choppy High-Volatility Dampener (reduces whipsaw false calls)
+    # Stage 3 Choppy / Sideways Whipsaw Regime Dampeners (pure Decimal, ZERO floats)
+    # Apply only when real bar-to-bar oscillation exists (vol_pct > 0), preserving pure funding/macro warnings on flat inputs.
+    if (
+        efficiency_ratio is not None
+        and efficiency_ratio < Decimal("0.22")
+        and vol_pct is not None
+        and vol_pct > Decimal("0")
+    ):
+        # Sideways whipsaw market: compress directional conviction so weak noise stays neutral
+        score = (score * 65) // 100
+
     chop_vol = Decimal("3.80") if is_crypto else Decimal("1.10")
     if (
         vol_pct is not None
@@ -655,6 +694,7 @@ def score_asset_quant_signal(
         "ema50": format(ema50, "f") if ema50 is not None else None,
         "rsi14": format(rsi14, "f") if rsi14 is not None else None,
         "macd_hist": format(macd_hist, "f") if macd_hist is not None else None,
+        "efficiency_ratio": format(efficiency_ratio, "f") if efficiency_ratio is not None else None,
         "strategic_plan": strategic_plan,
     }
 
@@ -829,62 +869,71 @@ async def collect_quant_macro_signals(
         if isinstance(evo.get("factor_weights"), dict)
         else dict(DEFAULT_FACTOR_WEIGHTS)
     )
+    evo_cat_weights = (
+        evo.get("category_factor_weights")
+        if isinstance(evo.get("category_factor_weights"), dict)
+        else {}
+    )
+
+    def _weights_for(asset_sym: str) -> dict[str, int]:
+        cat_w = evo_cat_weights.get(asset_weight_category(asset_sym))
+        return cat_w if isinstance(cat_w, dict) else evo_factor_weights
 
     asset_scores: dict[str, dict[str, Any]] = {
         "USD": score_asset_quant_signal(
             asset="USD", closes=dxy_closes, dxy_change_pct=dxy_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("USD", 0)),
-            factor_weights=evo_factor_weights,
+            factor_weights=_weights_for("USD"),
         ),
         "EUR": score_asset_quant_signal(
             asset="EUR", closes=eur_closes, dxy_change_pct=dxy_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("EUR", 0)),
-            factor_weights=evo_factor_weights,
+            factor_weights=_weights_for("EUR"),
         ),
         "GBP": score_asset_quant_signal(
             asset="GBP", closes=gbp_closes, dxy_change_pct=dxy_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("GBP", 0)),
-            factor_weights=evo_factor_weights,
+            factor_weights=_weights_for("GBP"),
         ),
         "XAU": score_asset_quant_signal(
             asset="XAU", closes=xau_closes, dxy_change_pct=dxy_chg, us10y_change_pct=us10y_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("XAU", 0)),
-            factor_weights=evo_factor_weights,
+            factor_weights=_weights_for("XAU"),
         ),
         "XAG": score_asset_quant_signal(
             asset="XAG", closes=xag_closes, dxy_change_pct=dxy_chg, us10y_change_pct=us10y_chg,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("XAG", 0)),
-            factor_weights=evo_factor_weights,
+            factor_weights=_weights_for("XAG"),
         ),
         "BTC": score_asset_quant_signal(
             asset="BTC", closes=btc_closes, funding_rate_pct=btc_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("BTC", 0)),
-            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+            factor_weights=_weights_for("BTC"), stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
         "ETH": score_asset_quant_signal(
             asset="ETH", closes=eth_closes, funding_rate_pct=eth_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("ETH", 0)),
-            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+            factor_weights=_weights_for("ETH"), stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
         "SOL": score_asset_quant_signal(
             asset="SOL", closes=sol_closes, funding_rate_pct=sol_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("SOL", 0)),
-            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+            factor_weights=_weights_for("SOL"), stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
         "XRP": score_asset_quant_signal(
             asset="XRP", closes=xrp_closes, funding_rate_pct=xrp_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("XRP", 0)),
-            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+            factor_weights=_weights_for("XRP"), stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
         "BNB": score_asset_quant_signal(
             asset="BNB", closes=bnb_closes, funding_rate_pct=bnb_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("BNB", 0)),
-            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+            factor_weights=_weights_for("BNB"), stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
         "DOGE": score_asset_quant_signal(
             asset="DOGE", closes=doge_closes, funding_rate_pct=doge_funding,
             abstention_band=evo_band, asset_caution_penalty=int(evo_penalties.get("DOGE", 0)),
-            factor_weights=evo_factor_weights, stablecoin_net_flow_m=stablecoin_net_flow_m,
+            factor_weights=_weights_for("DOGE"), stablecoin_net_flow_m=stablecoin_net_flow_m,
         ),
     }
 

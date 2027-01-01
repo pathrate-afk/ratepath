@@ -861,3 +861,89 @@ def test_empty_eligible_pairs_forces_shadow_only_zero_vip_posts(tmp_path: Path) 
             assert all(r["mode"] == "shadow" and r["is_shadow"] is True for r in saved)
 
     asyncio.run(_run())
+
+
+def test_per_category_weights_isolated_and_chop_efficiency_filter(tmp_path: Path) -> None:
+    """Verify: (1) crypto miss never alters metal/fiat weights, (2) symmetric 70..130 bounds + flat mean-reversion, (3) Kaufman ER chop dampener."""
+    from backend.agents.forecast_tracker import evaluate_active_forecasts
+    from backend.agents.quant_macro_signals import compute_efficiency_ratio_decimal, score_asset_quant_signal
+    from backend.agents.strategic_planner import (
+        LEARNED_MAX_FACTOR_WEIGHT,
+        LEARNED_MIN_FACTOR_WEIGHT,
+        load_local_evolution_profile,
+    )
+
+    # 1. Pure-Decimal Kaufman Efficiency Ratio: straight trend = 1.0000, pure alternating chop = 0.0000
+    trend_closes = [Decimal("100") + Decimal(i) * Decimal("2") for i in range(60)]
+    chop_closes = [Decimal("100") + (Decimal("3") if i % 2 == 0 else Decimal("-3")) for i in range(60)]
+    er_trend = compute_efficiency_ratio_decimal(trend_closes, 14)
+    er_chop = compute_efficiency_ratio_decimal(chop_closes, 14)
+    assert er_trend == Decimal("1.0000")
+    assert er_chop == Decimal("0.0000")
+
+    chop_scored = score_asset_quant_signal(asset="BTC", closes=chop_closes)
+    assert chop_scored["efficiency_ratio"] == "0.0000"
+    assert chop_scored["bias"] == "neutral"
+
+    # 2. Symmetric 70..130 bounds + mean-reversion on expired_flat
+    miss_rec = {
+        "id": "iso-doge-miss",
+        "asset": "DOGE",
+        "category": "crypto",
+        "mode": "shadow",
+        "horizon": "short_term_scalp",
+        "direction": "bullish",
+        "entry_price": "0.2000",
+        "target_level": "0.2070",
+        "invalidation_level": "0.1930",
+        "status": "active",
+        "created_at": "2026-12-30T00:00:00Z",
+        "factor_votes": {"ema_trend": 1, "rsi_momentum": 1, "macd_slope": 1},
+    }
+    diag_floor = diagnose_and_reinforce_forecast(
+        miss_rec,
+        outcome="miss",
+        move_pct=Decimal("-4.00"),
+        current_macro={},
+        factor_weights={**DEFAULT_FACTOR_WEIGHTS, "ema_trend": 71},
+    )
+    assert diag_floor["updated_factor_weights"]["ema_trend"] == LEARNED_MIN_FACTOR_WEIGHT
+    assert diag_floor["updated_factor_weights"]["rsi_momentum"] == 97  # symmetric -3
+
+    diag_flat = diagnose_and_reinforce_forecast(
+        miss_rec,
+        outcome="expired_flat",
+        move_pct=Decimal("0.00"),
+        current_macro={},
+        factor_weights={**DEFAULT_FACTOR_WEIGHTS, "ema_trend": 80, "macd_slope": 120},
+    )
+    assert diag_flat["updated_factor_weights"]["ema_trend"] == 81
+    assert diag_flat["updated_factor_weights"]["macd_slope"] == 119
+    assert LEARNED_MAX_FACTOR_WEIGHT == 130
+
+    # 3. Per-category isolation: DOGE miss lowers ONLY crypto weights; metal & fiat stay at 100!
+    cfg = _make_settings(live_tg=False, live_redis=False)
+    ledger = ForecastLedgerStore(
+        settings=cfg,
+        local_ledger_path=tmp_path / "iso_forecasts.tmp.json",
+        local_cooldown_path=tmp_path / "iso_cd.tmp.json",
+    )
+    evo_path = tmp_path / "iso_evo.tmp.json"
+
+    async def _run() -> None:
+        await ledger.save_forecasts([miss_rec])
+        res = await evaluate_active_forecasts(
+            {"DOGE": Decimal("0.1900")},
+            settings=cfg,
+            ledger=ledger,
+            now_utc=datetime(2026, 12, 30, 6, 0, tzinfo=timezone.utc),
+            local_evo_path=evo_path,
+        )
+        assert res["misses"] == 1
+        saved_evo = load_local_evolution_profile(path=evo_path)
+        cfw = saved_evo["category_factor_weights"]
+        assert cfw["crypto"]["ema_trend"] == 97
+        assert cfw["metal"]["ema_trend"] == 100
+        assert cfw["fiat"]["ema_trend"] == 100
+
+    asyncio.run(_run())

@@ -37,6 +37,7 @@ from backend.agents.strategic_planner import (
     DEFAULT_FACTOR_WEIGHTS,
     compute_stage4_per_asset_audit,
     compute_stage5_evolution_profile,
+    default_category_factor_weights,
     load_evolution_profile,
     save_evolution_profile,
 )
@@ -424,8 +425,13 @@ async def run_daily_calibration_lab(
         current_weights=prev_weights,
         previous_abstention_band=int(prev_evo.get("abstention_band", DEFAULT_ABSTENTION_BAND)),
     )
-    # Preserve learned indicator factor weights & VIP/shadow training stats across daily recalibrations
+    # Preserve learned indicator factor weights (global + per-category) & VIP/shadow training stats
     stage5_evo["factor_weights"] = dict(prev_evo.get("factor_weights") or DEFAULT_FACTOR_WEIGHTS)
+    stage5_evo["category_factor_weights"] = (
+        {k: dict(v) for k, v in prev_evo["category_factor_weights"].items() if isinstance(v, dict)}
+        if isinstance(prev_evo.get("category_factor_weights"), dict)
+        else default_category_factor_weights()
+    )
     stage5_evo["forecast_stats"] = dict(
         prev_evo.get("forecast_stats")
         or {
@@ -437,6 +443,7 @@ async def run_daily_calibration_lab(
             "short_term_misses": 0,
             "long_term_hits": 0,
             "long_term_misses": 0,
+            "expired_flat": 0,
         }
     )
 

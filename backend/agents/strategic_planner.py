@@ -43,6 +43,9 @@ MIN_ABSTENTION_BAND: int = 30
 MAX_ABSTENTION_BAND: int = 50
 MIN_FACTOR_WEIGHT: int = 50
 MAX_FACTOR_WEIGHT: int = 150
+LEARNED_MIN_FACTOR_WEIGHT: int = 70
+LEARNED_MAX_FACTOR_WEIGHT: int = 130
+ASSET_WEIGHT_CATEGORIES: tuple[str, ...] = ("crypto", "metal", "fiat")
 DEFAULT_FACTOR_WEIGHTS: dict[str, int] = {
     "ema_trend": 100,
     "rsi_momentum": 100,
@@ -53,6 +56,22 @@ DEFAULT_FACTOR_WEIGHTS: dict[str, int] = {
     "structural_trend": 100,
 }
 CRYPTO_STRATEGIC_ASSETS: frozenset[str] = frozenset({"BTC", "ETH", "SOL", "XRP", "BNB", "DOGE"})
+METAL_STRATEGIC_ASSETS: frozenset[str] = frozenset({"XAU", "XAG"})
+
+
+def asset_weight_category(asset: str) -> str:
+    """Map an asset symbol to its isolated factor-weight category (`crypto`, `metal`, or `fiat`)."""
+    sym = str(asset or "").strip().upper()
+    if sym in CRYPTO_STRATEGIC_ASSETS:
+        return "crypto"
+    if sym in METAL_STRATEGIC_ASSETS:
+        return "metal"
+    return "fiat"
+
+
+def default_category_factor_weights() -> dict[str, dict[str, int]]:
+    """Return fresh isolated per-category factor weights initialized to 100."""
+    return {cat: dict(DEFAULT_FACTOR_WEIGHTS) for cat in ASSET_WEIGHT_CATEGORIES}
 EVOLUTION_PROFILE_REDIS_KEY: str = "ratepath:evolution_profile_v1"
 LOCAL_EVOLUTION_STATE_PATH: Path = WORKSPACE_ROOT / "backend" / "evolution_state.tmp.json"
 
@@ -432,6 +451,7 @@ def _default_evolution_profile() -> dict[str, Any]:
         "overall_accuracy_pct": None,
         "directional_precision_pct": None,
         "factor_weights": dict(DEFAULT_FACTOR_WEIGHTS),
+        "category_factor_weights": default_category_factor_weights(),
         "forecast_stats": {
             "vip_hits": 0,
             "vip_misses": 0,
@@ -441,6 +461,7 @@ def _default_evolution_profile() -> dict[str, Any]:
             "short_term_misses": 0,
             "long_term_hits": 0,
             "long_term_misses": 0,
+            "expired_flat": 0,
         },
     }
 
@@ -476,6 +497,25 @@ def _sanitize_evolution_profile(parsed: Any) -> dict[str, Any]:
                 except Exception:
                     continue
         defaults["factor_weights"] = merged_fw
+    if isinstance(parsed.get("category_factor_weights"), dict):
+        merged_cfw = default_category_factor_weights()
+        for cat in ASSET_WEIGHT_CATEGORIES:
+            raw_cat = parsed["category_factor_weights"].get(cat)
+            if isinstance(raw_cat, dict):
+                for fk, fv in raw_cat.items():
+                    if fk in merged_cfw[cat]:
+                        try:
+                            merged_cfw[cat][fk] = max(MIN_FACTOR_WEIGHT, min(MAX_FACTOR_WEIGHT, int(fv)))
+                        except Exception:
+                            continue
+        defaults["category_factor_weights"] = merged_cfw
+    elif isinstance(parsed.get("factor_weights"), dict):
+        # Legacy Redis profile without per-category map: seed safely clamped to learned bounds
+        seeded_cfw = default_category_factor_weights()
+        for cat in ASSET_WEIGHT_CATEGORIES:
+            for fk, fv in defaults["factor_weights"].items():
+                seeded_cfw[cat][fk] = max(LEARNED_MIN_FACTOR_WEIGHT, min(LEARNED_MAX_FACTOR_WEIGHT, int(fv)))
+        defaults["category_factor_weights"] = seeded_cfw
     if isinstance(parsed.get("forecast_stats"), dict):
         stats_clean: dict[str, int] = dict(defaults["forecast_stats"])
         for sk in stats_clean:

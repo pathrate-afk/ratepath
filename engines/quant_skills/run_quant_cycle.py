@@ -258,6 +258,22 @@ def run_quant_cycle(
             "calibration": calibration_info,
         }
 
+    # Always persist live calibration stats heartbeat (even when 0 HIGH_CONVICTION setups fired)
+    heartbeat_info: dict[str, Any] | None = None
+    if not skip_calibration:
+        wait_syms = [
+            s
+            for s, info in results.items()
+            if isinstance(info, dict)
+            and info.get("status") == "OK"
+            and info.get("signal_state") != "HIGH_CONVICTION"
+        ]
+        heartbeat_info = ledger.publish_stats_heartbeat(
+            evaluated_at_utc=now_ts,
+            wait_no_edge_symbols=wait_syms,
+            persist=not dry_run,
+        )
+
     return {
         "dry_run": dry_run,
         "evaluated_at_utc": now_ts,
@@ -267,6 +283,7 @@ def run_quant_cycle(
         "twelvedata_key_count": len(td_keys),
         "oanda_configured": oanda_configured,
         "symbols": results,
+        "calibration_heartbeat": heartbeat_info,
         "disclaimer_en": DISCLAIMER_EN,
         "disclaimer_ar": DISCLAIMER_AR,
     }

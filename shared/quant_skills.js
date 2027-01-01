@@ -597,7 +597,7 @@ export function formatSimStatsHtml(stats) {
   const cumR =
     stats.cumulative_r !== null && stats.cumulative_r !== undefined ? `${stats.cumulative_r}R` : "0.0000R";
 
-  return [
+  const lines = [
     "📊 <b>RatePath Quant Calibration — Audited Stats</b>",
     "<i>إحصائيات الدقة الحقيقية المدقّقة (تشمل الإشارات المنتهية بدون تضخيم)</i>",
     "",
@@ -607,10 +607,21 @@ export function formatSimStatsHtml(stats) {
     `• EXPIRED / انتهت المدة: <code>${expired}</code>`,
     `• Audited Win Rate / الدقة الفعلية: <code>${escapeHtml(winRate)}</code>`,
     `• Avg Realized EV / متوسط العائد: <code>${escapeHtml(avgEv)}</code>  |  Cumulative: <code>${escapeHtml(cumR)}</code>`,
+  ];
+
+  const cycles = Number(stats.cycles_audited || 0);
+  if (cycles > 0) {
+    const waitCycles = Number(stats.wait_no_edge_cycles || 0);
+    lines.push(
+      `• Cycles Audited / الدورات المفحوصة: <code>${cycles}</code> (WAIT_NO_EDGE: <code>${waitCycles}</code>)`
+    );
+  }
+  lines.push(
     "",
     `ℹ️ <i>${escapeHtml(stats.disclaimer_en || DISCLAIMER_EN)}</i>`,
-    `ℹ️ <i>${escapeHtml(stats.disclaimer_ar || DISCLAIMER_AR)}</i>`,
-  ].join("\n");
+    `ℹ️ <i>${escapeHtml(stats.disclaimer_ar || DISCLAIMER_AR)}</i>`
+  );
+  return lines.join("\n");
 }
 
 export function buildRiskUsageHtml() {
