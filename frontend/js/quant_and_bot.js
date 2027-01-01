@@ -367,6 +367,90 @@ export function createQuantAndBotController({
     const dxyChg = Number(data?.macro_context?.dxy_24h_pct ?? 0);
     const btcSig = byAsset.BTC?.bias || "neutral";
 
+    const parsePct = (raw) => {
+      if (raw === null || raw === undefined || raw === "") return null;
+      const n = Number(String(raw).replace(/[^0-9.+-]/g, ""));
+      return Number.isFinite(n) ? n : null;
+    };
+    const btcChg24 =
+      parsePct(appState.catalog?.byId?.BTC?.change24hPct) ??
+      parsePct(byAsset.BTC?.change_24h_pct);
+    const xauChg24 =
+      parsePct(byAsset.XAU?.change_24h_pct) ??
+      parsePct(appState.catalog?.byId?.XAU_OZ?.change24hPct);
+
+    const fmtSignedPct = (n) => `${n > 0 ? "+" : ""}${n.toFixed(2)}%`;
+
+    let goldTone = xauSig;
+    let goldText = "";
+    if (xauChg24 !== null && xauChg24 >= 0.35) {
+      goldTone = "bullish";
+      const pctStr = fmtSignedPct(xauChg24);
+      const cautionAr = xauSig === "bearish" ? " مع بقاء الاتجاه العام حذراً." : ".";
+      const cautionEn = xauSig === "bearish" ? " while the broader trend remains cautious." : ".";
+      goldText = isAr
+        ? `ارتداد صاعد اليوم (${pctStr})${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام` : ""}${cautionAr}`
+        : `Rebounding today (${pctStr})${g21Price ? ` — 21K near ${g21Price}/g` : ""}${cautionEn}`;
+    } else if (xauChg24 !== null && xauChg24 <= -0.35) {
+      goldTone = "bearish";
+      const pctStr = fmtSignedPct(xauChg24);
+      goldText = isAr
+        ? `تراجع اليوم (${pctStr})${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
+        : `Pulling back today (${pctStr})${g21Price ? ` — 21K near ${g21Price}/g.` : "."}`;
+    } else if (xauSig === "bullish") {
+      goldText = isAr
+        ? `يميل للارتفاع الهادئ اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
+        : `Gently edging higher today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`;
+    } else if (xauSig === "bearish") {
+      goldText = isAr
+        ? `ضغط هابط هادئ اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
+        : `Mild downward pressure today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`;
+    } else {
+      goldText = isAr
+        ? `مستقر وهادئ في تداولات اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
+        : `Calm and steady today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`;
+    }
+
+    let cryptoTone = btcSig;
+    let cryptoText = "";
+    if (btcChg24 !== null && btcChg24 <= -2.0) {
+      cryptoTone = "bearish";
+      const pctStr = fmtSignedPct(btcChg24);
+      cryptoText = isAr
+        ? `تراجع واضح اليوم (بيتكوين ${pctStr}) مع ضغط بيعي في السوق الرقمي.`
+        : `Noticeable pullback today (Bitcoin ${pctStr}) across major digital coins.`;
+    } else if (btcChg24 !== null && btcChg24 <= -0.5) {
+      cryptoTone = "bearish";
+      const pctStr = fmtSignedPct(btcChg24);
+      cryptoText = isAr
+        ? `تراجع طفيف اليوم (بيتكوين ${pctStr}) في السوق الرقمي.`
+        : `Mild dip today (Bitcoin ${pctStr}) across major digital coins.`;
+    } else if (btcChg24 !== null && btcChg24 >= 2.0) {
+      cryptoTone = "bullish";
+      const pctStr = fmtSignedPct(btcChg24);
+      cryptoText = isAr
+        ? `صعود ملحوظ اليوم (بيتكوين ${pctStr}) مع زخم شرائي واضح.`
+        : `Strong rally today (Bitcoin ${pctStr}) with active buying across crypto.`;
+    } else if (btcChg24 !== null && btcChg24 >= 0.5) {
+      cryptoTone = "bullish";
+      const pctStr = fmtSignedPct(btcChg24);
+      cryptoText = isAr
+        ? `حركة إيجابية اليوم (بيتكوين ${pctStr}) في السوق الرقمي.`
+        : `Positive tone today (Bitcoin ${pctStr}) across major digital coins.`;
+    } else if (btcSig === "bullish") {
+      cryptoText = isAr
+        ? "حركة إيجابية متماسكة في بيتكوين والسوق الرقمي اليوم."
+        : "Steady upward tone across Bitcoin and major digital coins.";
+    } else if (btcSig === "bearish") {
+      cryptoText = isAr
+        ? "تراجع وتهدئة طفيفة في بيتكوين والعملات الرقمية اليوم."
+        : "Mild pullback and calm trading across major digital coins.";
+    } else {
+      cryptoText = isAr
+        ? "حركة متوازنة وهادئة في بيتكوين ومعظم العملات الرقمية."
+        : "Balanced, calm movement across Bitcoin and digital assets.";
+    }
+
     const dotColor = (tone) =>
       tone === "bullish"
         ? "var(--pill-buy-text)"
@@ -376,20 +460,9 @@ export function createQuantAndBotController({
 
     const bullets = [
       {
-        tone: xauSig,
+        tone: goldTone,
         label: isAr ? "الذهب:" : "Gold:",
-        text:
-          xauSig === "bullish"
-            ? isAr
-              ? `يميل للارتفاع الهادئ اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
-              : `Gently edging higher today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`
-            : xauSig === "bearish"
-            ? isAr
-              ? `تراجع طفيف وهادئ اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
-              : `Cooling slightly today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`
-            : isAr
-            ? `مستقر وهادئ في تداولات اليوم${g21Price ? ` — عيار 21 قرب ${g21Price} للغرام.` : "."}`
-            : `Calm and steady today${g21Price ? ` — 21K near ${g21Price} per gram.` : "."}`,
+        text: goldText,
       },
       {
         tone: dxyChg > 0.25 ? "bullish" : dxyChg < -0.25 ? "bearish" : "neutral",
@@ -419,20 +492,9 @@ export function createQuantAndBotController({
           : "Parallel market (SP-Today) rate is steady today.",
       },
       {
-        tone: btcSig,
+        tone: cryptoTone,
         label: isAr ? "العملات الرقمية:" : "Crypto:",
-        text:
-          btcSig === "bullish"
-            ? isAr
-              ? "حركة إيجابية متماسكة في بيتكوين والسوق الرقمي اليوم."
-              : "Steady upward tone across Bitcoin and major digital coins."
-            : btcSig === "bearish"
-            ? isAr
-              ? "تراجع وتهدئة طفيفة في بيتكوين والعملات الرقمية اليوم."
-              : "Mild pullback and calm trading across major digital coins."
-            : isAr
-            ? "حركة متوازنة وهادئة في بيتكوين ومعظم العملات الرقمية."
-            : "Balanced, calm movement across Bitcoin and digital assets.",
+        text: cryptoText,
       },
     ];
 
@@ -448,10 +510,16 @@ export function createQuantAndBotController({
       .join("");
 
     if (updatedTag) {
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
-      updatedTag.textContent = isAr ? `تحديث ${hh}:${mm}` : `Updated ${hh}:${mm}`;
+      const refIso = data?.generated_at || appState.feed?.meta?.generated_at || "";
+      const refTime = refIso ? formatLocalTime(refIso, isAr ? "ar" : "en") : "";
+      if (refTime) {
+        updatedTag.textContent = isAr ? `تحديث ${refTime}` : `Updated ${refTime}`;
+      } else {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, "0");
+        const mm = String(now.getMinutes()).padStart(2, "0");
+        updatedTag.textContent = isAr ? `تحديث ${hh}:${mm}` : `Updated ${hh}:${mm}`;
+      }
     }
   }
 

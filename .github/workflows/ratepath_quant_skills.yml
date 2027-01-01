@@ -46,7 +46,7 @@ jobs:
       - name: Verify offline Quant Skills unit tests
         run: python -m unittest discover -s engines/quant_skills -v
 
-      - name: Run Quant Skills cycle (Upstash Redis TTL 900s + additive calibration)
+      - name: Run Quant Skills cycle (Upstash Redis TTL 28800s + additive calibration)
         env:
           PYTHONUTF8: "1"
           UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
@@ -62,5 +62,5 @@ jobs:
           if [ "${QUANT_DRY_RUN}" = "true" ]; then
             python -m engines.quant_skills.run_quant_cycle --dry-run --symbols "${QUANT_SYMBOLS}"
           else
-            python -m engines.quant_skills.run_quant_cycle --symbols "${QUANT_SYMBOLS}"
+            python -m engines.quant_skills.run_quant_cycle --ttl 28800 --symbols "${QUANT_SYMBOLS}"
           fi

@@ -79,15 +79,29 @@ function withTimeout(init = {}, ms = 6000) {
 }
 
 function decodeHtmlEntities(s) {
-  return String(s || "")
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/&nbsp;/g, " ")
+  let out = String(s || "").replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1");
+  // Decode entities BEFORE stripping HTML tags (Google News RSS XML-escapes <a>/<font> markup).
+  // Run twice to catch double-encoded sequences like `&amp;lt;a href=...&amp;gt;`.
+  for (let i = 0; i < 2; i += 1) {
+    out = out
+      .replace(/&amp;/gi, "&")
+      .replace(/&lt;/gi, "<")
+      .replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&nbsp;/gi, " ")
+      .replace(/&#(\d+);/g, (_, dec) => {
+        const code = Number(dec);
+        return Number.isFinite(code) && code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+      })
+      .replace(/&#x([0-9a-f]+);/gi, (_, hex) => {
+        const code = Number.parseInt(hex, 16);
+        return Number.isFinite(code) && code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : " ";
+      });
+  }
+  return out
+    .replace(/<[^>]*>/g, " ")
+    .replace(/<[a-zA-Z!/][^>]*$/g, " ")
     .replace(/[ \t\r\n]+/g, " ")
     .trim();
 }

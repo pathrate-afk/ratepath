@@ -294,3 +294,45 @@ def test_24h_self_evaluation_loop_and_history_seeder(tmp_path: Path) -> None:
         {"XAU_OZ": "2040.00", "BTC": "82000.00"},
     )
     assert direct_grade["accuracy_score"] == "50.00"
+
+
+def test_deterministic_news_classifier_never_marks_bearish_btc_or_gold_as_bullish() -> None:
+    """Regression test: bearish crypto/gold headlines must NEVER be classified bullish by fallback."""
+    placeholder_settings = _make_placeholder_settings()
+    ctx = {"XAU_OZ": "3575.71", "BTC": "49261.01"}
+    items = [
+        RawNewsItem(
+            id="rp-reg-btc-loss",
+            published_at="2026-12-31T23:09:38Z",
+            source_name="Investing Crypto",
+            source_url="https://www.investing.com/news/cryptocurrency-news/bitcoin-loss-1",
+            title="Bitcoin gives up earlier gains, on track for worst year since 2022 with 43% loss",
+            summary="Bitcoin gives up earlier gains, on track for worst year since 2022 with 43% loss",
+        ),
+        RawNewsItem(
+            id="rp-reg-gold-drop",
+            published_at="2026-12-31T22:01:17Z",
+            source_name="Investing Commodities",
+            source_url="https://www.investing.com/news/commodities-news/gold-drop-1",
+            title="Gold prices see worst year since 2013, with spot prices down 36% from record high",
+            summary="Gold prices see worst year since 2013, with spot prices down 36% from record high",
+        ),
+        RawNewsItem(
+            id="rp-reg-crypto-sold",
+            published_at="2026-12-31T18:01:03Z",
+            source_name="Decrypt",
+            source_url="https://decrypt.co/385830/crypto-ai-sold-billions",
+            title="Out of Crypto, Into AI: Why Treasury Firms Swapped Tokens for Data Centers",
+            summary="In 2026, crypto treasury companies and Bitcoin miners sold billions of dollars in tokens.",
+        ),
+    ]
+    analyzed, mode = asyncio.run(
+        analyze_macro_news_batch(items, ctx, settings=placeholder_settings)
+    )
+    assert mode == "deterministic_fallback"
+    by_id = {rec.id: rec for rec in analyzed}
+    assert by_id["rp-reg-btc-loss"].assets_bias_24h.BTC == "bearish"
+    assert "إيجابي" not in by_id["rp-reg-btc-loss"].ar.title
+    assert by_id["rp-reg-gold-drop"].assets_bias_24h.XAU == "bearish"
+    assert by_id["rp-reg-crypto-sold"].assets_bias_24h.BTC == "bearish"
+    assert "إيجابي" not in by_id["rp-reg-crypto-sold"].ar.title
