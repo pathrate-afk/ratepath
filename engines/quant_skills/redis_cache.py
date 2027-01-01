@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import ssl
 import time
 import urllib.error
 import urllib.request
@@ -92,6 +93,15 @@ def quant_snapshot_key(symbol: str) -> str:
     return f"{QUANT_REDIS_KEY_PREFIX}{sym}"
 
 
+def _build_ssl_context() -> ssl.SSLContext:
+    """Build verified TLS context, preferring `certifi` CA bundle when installed (stdlib fallback)."""
+    try:
+        import certifi  # type: ignore[import-not-found]
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 def _default_http_post(
     url: str,
     headers: Mapping[str, str],
@@ -100,7 +110,7 @@ def _default_http_post(
 ) -> tuple[int, str]:
     req = urllib.request.Request(url=url, data=body, headers=dict(headers), method="POST")
     try:
-        with urllib.request.urlopen(req, timeout=timeout_sec) as resp:
+        with urllib.request.urlopen(req, timeout=timeout_sec, context=_build_ssl_context()) as resp:
             status = int(getattr(resp, "status", 200))
             return status, resp.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as exc:
