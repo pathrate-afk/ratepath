@@ -41,12 +41,12 @@ html[data-theme="light"] {
   --row-hover: #f9f8f4;
   --row-active: rgba(31, 111, 91, 0.07);
   --row-alt: #faf9f5;
-  --rp-gold: #9a6700;
+  --rp-gold: #784900;
   --rp-gold-bg: #fef3c7;
-  --rp-gold-border: rgba(154, 103, 0, 0.28);
-  --rp-tg: #0b78b8;
-  --rp-tg-soft: rgba(11, 120, 184, 0.09);
-  --rp-tg-border: rgba(11, 120, 184, 0.28);
+  --rp-gold-border: rgba(120, 73, 0, 0.28);
+  --rp-tg: #075985;
+  --rp-tg-soft: rgba(7, 89, 133, 0.09);
+  --rp-tg-border: rgba(7, 89, 133, 0.28);
   --rp-vw: 100vw;
   --rp-vh: 1vh;
   --rp-header-h: 72px;
