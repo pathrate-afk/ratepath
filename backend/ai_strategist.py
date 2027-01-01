@@ -305,17 +305,9 @@ _RISK_OFF_SAFE_HAVEN_TERMS = (
     "gold rises",
     "gold hits",
 )
-_CRYPTO_ASSET_TERMS = (
-    "bitcoin",
-    "btc",
-    "crypto",
-    "cryptocurrency",
-    "digital asset",
-    "ethereum",
-    "eth",
-    "solana",
-    "sol",
-)
+# Whole words for short names: "eth" is also in "whether", "sol" in "solution", "gold" in "Goldman"
+_CRYPTO_ASSET_RE = re.compile(r"\b(?:bitcoin|btc|crypto|digital asset|ethereum|solana|(?:eth|sol)\b)")
+_GOLD_ASSET_RE = re.compile(r"\b(?:gold\b|xau)")
 _CRYPTO_BULL_TERMS = (
     "etf inflow",
     "etf inflows",
@@ -425,8 +417,8 @@ def _deterministic_strategist_pass1(
     is_hawkish = _contains_any(corpus, _HAWKISH_USD_TERMS)
     is_dovish = _contains_any(corpus, _DOVISH_USD_TERMS)
     is_safe_haven = _contains_any(corpus, _RISK_OFF_SAFE_HAVEN_TERMS)
-    mentions_crypto = _contains_any(corpus, _CRYPTO_ASSET_TERMS)
-    mentions_gold = "gold" in corpus or "xau" in corpus
+    mentions_crypto = bool(_CRYPTO_ASSET_RE.search(corpus))
+    mentions_gold = bool(_GOLD_ASSET_RE.search(corpus))
     is_crypto_bull = mentions_crypto and _contains_any(corpus, _CRYPTO_BULL_TERMS)
     is_crypto_bear = mentions_crypto and _contains_any(corpus, _CRYPTO_BEAR_TERMS)
     is_gold_bull = mentions_gold and _contains_any(corpus, _GOLD_BULL_TERMS)

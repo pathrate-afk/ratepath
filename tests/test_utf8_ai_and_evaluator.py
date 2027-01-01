@@ -336,3 +336,14 @@ def test_deterministic_news_classifier_never_marks_bearish_btc_or_gold_as_bullis
     assert by_id["rp-reg-gold-drop"].assets_bias_24h.XAU == "bearish"
     assert by_id["rp-reg-crypto-sold"].assets_bias_24h.BTC == "bearish"
     assert "إيجابي" not in by_id["rp-reg-crypto-sold"].ar.title
+
+
+def test_news_asset_detection_matches_whole_words_only() -> None:
+    from backend.ai_strategist import _CRYPTO_ASSET_RE, _GOLD_ASSET_RE
+
+    for text in ("whether losses continue", "a new solution as output falls", "ethiopia exports hit record high"):
+        assert not _CRYPTO_ASSET_RE.search(text), text
+    for text in ("eth drops 5%", "sol rallies", "cryptocurrency losses", "bitcoin's rise"):
+        assert _CRYPTO_ASSET_RE.search(text), text
+    assert not _GOLD_ASSET_RE.search("goldman sachs posts monthly loss")
+    assert _GOLD_ASSET_RE.search("gold falls") and _GOLD_ASSET_RE.search("xauusd slips")

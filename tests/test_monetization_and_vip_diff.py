@@ -140,6 +140,9 @@ const mockIpnFetch = async (url, init) => {{
   if (u.includes("vip_subscriptions") && (!init?.method || init.method === "GET")) {{
     return new Response(JSON.stringify([{{ order_id: ipnBody.order_id, lang: "ar", telegram_user_id: "55512345", payment_status: "waiting" }}]), {{ status: 200 }});
   }}
+  if (u.includes("vip_subscriptions") && init.method === "PATCH") {{
+    return new Response(JSON.stringify([{{ order_id: ipnBody.order_id }}]), {{ status: 200 }});
+  }}
   if (u.includes("createChatInviteLink")) {{
     tgApiCalls.push({{ method: "createChatInviteLink", body: JSON.parse(init.body) }});
     return new Response(JSON.stringify({{ ok: true, result: {{ invite_link: "https://t.me/+UniqueSingleUseVIP" }} }}), {{ status: 200 }});

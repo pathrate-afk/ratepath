@@ -16,7 +16,7 @@ from backend.telegram_bot import PUBLIC_DAILY_POST_CAP, claim_public_daily_slot
 
 _JS = r"""
 import assert from "node:assert/strict";
-import { createVipCheckoutSession } from "./functions/api/create-vip-checkout.js";
+import { createVipCheckoutSession, onRequestPost as checkoutPost } from "./functions/api/create-vip-checkout.js";
 import { processNowPaymentsIpn } from "./functions/api/nowpayments-webhook.js";
 import { processTelegramUpdate } from "./functions/api/telegram-webhook.js";
 import { selectGeoCompliantPartners } from "./frontend/js/affiliates.js";
@@ -27,24 +27,35 @@ const env = {
   UPSTASH_REDIS_REST_URL: "https://redis.test", UPSTASH_REDIS_REST_TOKEN: "t",
   TELEGRAM_BOT_TOKEN: "1:B", TELEGRAM_VIP_CHANNEL_AR: "-1001", ADMIN_CHAT_ID: "999",
 };
-const rows = new Map(), redis = new Map(), sent = [];
-let invoice, invites = 0;
+const rows = new Map(), redis = new Map(), botUsers = new Map(), sent = [], kicked = [];
+let invoice, invites = 0, redisDown = false, dbDown = false;
 const json = (o) => new Response(JSON.stringify(o), { status: 200 });
 const mock = async (url, init = {}) => {
   const u = String(url), body = init.body ? JSON.parse(init.body) : null;
   if (u.includes("nowpayments.io")) { invoice = body; return json({ id: 7, invoice_url: "https://nowpayments.io/i" }); }
   if (u.startsWith("https://redis.test")) {
+    if (redisDown) return new Response("quota", { status: 429 });
     const [c, k, v] = body;
     if (c === "SET") redis.set(k, v);
     if (c === "INCR") { redis.set(k, (redis.get(k) || 0) + 1); return json({ result: redis.get(k) }); }
     return json({ result: c === "GET" ? redis.get(k) ?? null : "OK" });
   }
+  if (dbDown && u.includes("supabase.co")) return new Response("down", { status: 503 });
+  if (u.includes("/telegram_bot_users")) {
+    const id = body?.telegram_user_id || (new URL(u).searchParams.get("telegram_user_id") || "").replace("eq.", "");
+    if (body) { botUsers.set(id, { ...botUsers.get(id), ...body }); return json([]); }
+    return json(botUsers.has(id) ? [botUsers.get(id)] : []);
+  }
+  if (u.includes("banChatMember") && !u.includes("unban")) { kicked.push(String(body.user_id)); return json({ ok: true }); }
   if (u.includes("/vip_subscriptions")) {
     if (init.method === "POST") { rows.set(body.order_id, { telegram_user_id: null, expires_at: null, ...body }); return json([]); }
     const q = new URL(u).searchParams, row = rows.get((q.get("order_id") || "").replace("eq.", ""));
     if (init.method === "PATCH") {
-      if (row && !(q.get("telegram_user_id") === "is.null" && row.telegram_user_id)) Object.assign(row, body);
-      return new Response(null, { status: 204 });
+      const done = ["finished", "confirmed"].includes(row?.payment_status), want = q.get("payment_status") || "";
+      const hit = row && !(q.get("telegram_user_id") === "is.null" && row.telegram_user_id) &&
+        !(want.startsWith("not.in.") && done) && !(want.startsWith("in.") && !done);
+      if (hit) Object.assign(row, body);
+      return init.headers.Prefer === "return=representation" ? json(hit ? [{ order_id: row.order_id }] : []) : new Response(null, { status: 204 });
     }
     return json(row ? [row] : []);
   }
@@ -95,6 +106,7 @@ assert.equal(invoice.price_amount, 39);
 assert.equal((await ipn(y, "confirming", 1)).status, "confirming");
 assert.equal((await ipn(y, "confirmed", 38)).status, "confirmed");
 assert.equal(rows.get(y).expires_at, null);
+assert.equal(rows.get(y).payment_status, "partially_paid"); // "confirmed" would unlock VIP in the bot
 sent.length = 0;
 await ipn(y, "partially_paid", 38);
 assert.ok(sent.some((m) => String(m.chat_id) === "50009" && m.text.includes(y)));
@@ -122,6 +134,53 @@ assert.equal(days(rows.get(w).expires_at), 30);
 // 4e. Orders sold before the price change still activate
 const legacy = await processNowPaymentsIpn({ order_id: "50012_pro19_1760000000", payment_status: "finished", price_amount: 19, payment_id: 4 }, env, mock);
 assert.equal(legacy.plan_tier, "monthly_personal_bot");
+
+// 4f. Redis outage: selling and activating go on, a renewal keeps its days, and simultaneous webhooks count once
+const buy = async (id) => (await createVipCheckoutSession({ telegram_user_id: id }, env, mock)).payload.order_id;
+await pay("50020_vip5_1760000000");
+redisDown = true;
+const r2 = await buy("50020");
+const outage = (await Promise.all([ipn(r2, "confirming", 39), ipn(r2, "confirmed", 39)])).map((r) => r.status).sort();
+assert.deepEqual(outage, ["fulfilled", "in_progress"]);
+assert.equal(days(rows.get(r2).expires_at), 60);
+const realFetch = globalThis.fetch;
+globalThis.fetch = mock;
+const press = await checkoutPost({ env, request: new Request("https://ratepathlive.com/api/create-vip-checkout", { method: "POST", headers: { "Content-Type": "application/json", Origin: "https://ratepathlive.com" }, body: "{}" }) });
+globalThis.fetch = realFetch;
+assert.equal(press.status, 200);
+redisDown = false;
+
+// 4g. Database outage: nothing is half-activated, the webhook fails so NOWPayments sends it again
+const db = await buy("50021");
+dbDown = true;
+await assert.rejects(pay(db));
+dbDown = false;
+assert.equal((await pay(db)).status, "fulfilled");
+
+// 4h. Refunding a renewal takes back only its own days; refunding the last paid order ends VIP
+const profile = (id) => JSON.parse(redis.get(`ratepath:tg_user:${id}`));
+const first = "50022_vip5_1760000000"; await pay(first); // order ids carry the second they were made in
+const renewal = await buy("50022"); await pay(renewal);
+assert.equal((await ipn(renewal, "refunded")).status, "revoked");
+assert.equal((await ipn(renewal, "refunded")).status, "refunded");
+assert.equal(profile("50022").plan_tier, "monthly_business_vip");
+assert.equal(days(profile("50022").expires_at), 30);
+assert.equal(days(botUsers.get("50022").expires_at), 30);
+assert.deepEqual(kicked, []);
+await ipn(first, "refunded");
+assert.equal(profile("50022").plan_tier, "free");
+assert.equal(botUsers.get("50022").plan_tier, "free");
+assert.deepEqual(kicked, ["50022"]);
+
+// 4i. A paid order is claimable while its subscription runs, not after
+const late = (await createVipCheckoutSession({}, env, mock)).payload.order_id;
+await pay(late);
+rows.get(late).created_at = new Date(Date.now() - 20 * 864e5).toISOString();
+assert.equal((await start(50023, late)).status, "activated");
+const over = (await createVipCheckoutSession({}, env, mock)).payload.order_id;
+await pay(over);
+rows.get(over).expires_at = new Date(Date.now() - 864e5).toISOString();
+assert.equal((await start(50024, over)).status, "invalid");
 
 // 5. Offshore exchanges are never promoted in the EU, Turkey, Syria or an unknown country; only links that pay are shown
 for (const countryCode of ["DE", "SE", "TR", "SY", "GLOBAL", "XX"]) {

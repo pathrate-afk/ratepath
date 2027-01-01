@@ -227,6 +227,32 @@ async function sendTelegramMessage(chatId, text, botToken, fetchImpl = fetch, re
   }
 }
 
+/** Redis profile backed by its Supabase copy, so a Redis outage never loses days the customer already paid for. */
+async function loadStoredProfile(tgUserId, env, supa, fetchImpl) {
+  let cached = null;
+  let row = null;
+  const rawCached = await upstashCmd(env, ["GET", `${TG_USER_REDIS_PREFIX}${tgUserId}`], fetchImpl);
+  try {
+    cached = JSON.parse(rawCached);
+  } catch {
+    // Unreadable cache entry: use the Supabase copy
+  }
+  if (supa) {
+    try {
+      const resp = await fetchImpl(
+        `${supa.restBase}/telegram_bot_users?telegram_user_id=eq.${encodeURIComponent(tgUserId)}&select=*&limit=1`,
+        { headers: supa.headers }
+      );
+      if (resp.ok) row = (await resp.json())?.[0] || null;
+    } catch {
+      // The Redis copy is enough
+    }
+  }
+  if (!cached && !row) return null;
+  const laterMs = Math.max(Date.parse(cached?.expires_at || "") || 0, Date.parse(row?.expires_at || "") || 0);
+  return { ...row, ...cached, expires_at: laterMs ? new Date(laterMs).toISOString() : null };
+}
+
 /** `isClaim`: a paid web order is being linked to its buyer's Telegram, so deliver it without re-extending it. */
 export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, { isClaim = false } = {}) {
   const orderId = String(ipnPayload?.order_id || "").trim();
@@ -254,24 +280,28 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
     "Content-Type": "application/json",
   };
 
+  const supa = hasSupa ? { restBase, headers: supaHeaders } : null;
+  const orderUrl = `${restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}`;
+  // True when a row matched. Throws when the database is unavailable, so NOWPayments sends the webhook again.
+  const patchOrder = async (filter, body) => {
+    const resp = await fetchImpl(`${orderUrl}${filter}&select=order_id`, {
+      method: "PATCH",
+      headers: { ...supaHeaders, Prefer: "return=representation" },
+      body: JSON.stringify(body),
+    });
+    if (!resp.ok) throw new Error(`order_update_failed_${resp.status}`);
+    return (await resp.json()).length > 0;
+  };
+
   const botToken = String(env?.TELEGRAM_BOT_TOKEN || "").trim();
   const rawAdminId = String(env?.ADMIN_TELEGRAM_ID || env?.ADMIN_CHAT_ID || "").trim();
   const adminId = rawAdminId.toLowerCase() === "placeholder" ? "" : rawAdminId;
 
   let existingRow = null;
   if (hasSupa) {
-    try {
-      const rGet = await fetchImpl(
-        `${restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}&select=*&limit=1`,
-        { headers: supaHeaders }
-      );
-      if (rGet.ok) {
-        const rows = await rGet.json();
-        if (Array.isArray(rows) && rows.length > 0) existingRow = rows[0];
-      }
-    } catch {
-      // Continue safely
-    }
+    const rGet = await fetchImpl(`${orderUrl}&select=*&limit=1`, { headers: supaHeaders });
+    if (!rGet.ok) throw new Error(`order_read_failed_${rGet.status}`);
+    existingRow = (await rGet.json())?.[0] || null;
   }
 
   // Idempotency guard: if already fulfilled for this order, skip duplicate fulfillment (but REVOKE on failed/refunded!)
@@ -282,79 +312,66 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
     (existingRow.invite_link_issued || existingRow.expires_at)
   ) {
     if (paymentStatus === "failed" || paymentStatus === "refunded") {
-      const revTgId = existingRow.telegram_user_id ? String(existingRow.telegram_user_id) : null;
-      if (hasSupa) {
-        await fetchImpl(
-          `${restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}`,
-          {
-            method: "PATCH",
-            headers: { ...supaHeaders, Prefer: "return=minimal" },
-            body: JSON.stringify({ payment_status: paymentStatus }),
-          }
-        ).catch(() => {});
+      // Only one webhook may take this order's days back
+      if (!(await patchOrder("&payment_status=in.(finished,confirmed)", { payment_status: paymentStatus }))) {
+        return { handled: true, status: "already_revoked", order_id: orderId };
       }
-      if (revTgId) {
-        const rawProf = await upstashCmd(env, ["GET", `${TG_USER_REDIS_PREFIX}${revTgId}`], fetchImpl);
-        if (typeof rawProf === "string" && rawProf.trim()) {
-          try {
-            const pObj = JSON.parse(rawProf);
-            pObj.plan_tier = "free";
-            pObj.expires_at = null;
-            await upstashCmd(env, ["SET", `${TG_USER_REDIS_PREFIX}${revTgId}`, JSON.stringify(pObj)], fetchImpl);
-          } catch {
-            // Best-effort downgrade
-          }
+      const revTgId = existingRow.telegram_user_id ? String(existingRow.telegram_user_id) : null;
+      const stored = revTgId ? await loadStoredProfile(revTgId, env, supa, fetchImpl) : null;
+      // Take back only what this order added; days from other payments stay
+      const leftMs = (Date.parse(stored?.expires_at || "") || 0) - parsedMeta.durationDays * 86400 * 1000;
+      const keepsVip = leftMs > Date.now();
+      const next = {
+        plan_tier: keepsVip ? stored.plan_tier : "free",
+        expires_at: keepsVip ? new Date(leftMs).toISOString() : null,
+      };
+      const patchRow = (query, body) =>
+        fetchImpl(`${restBase}/${query}`, {
+          method: "PATCH",
+          headers: { ...supaHeaders, Prefer: "return=minimal" },
+          body: JSON.stringify(body),
+        }).catch(() => {});
+      if (stored) {
+        await upstashCmd(
+          env,
+          ["SET", `${TG_USER_REDIS_PREFIX}${revTgId}`, JSON.stringify({ ...stored, ...next })],
+          fetchImpl
+        );
+        await patchRow(`telegram_bot_users?telegram_user_id=eq.${encodeURIComponent(revTgId)}`, next);
+      }
+      if (!keepsVip) {
+        const free = { plan_tier: "free" };
+        if (revTgId) {
+          await patchRow(`user_tracker_profiles?telegram_chat_id=eq.${encodeURIComponent(revTgId)}`, free);
+          await removeUserFromVipChannels(revTgId, env, fetchImpl);
         }
-        await removeUserFromVipChannels(revTgId, env, fetchImpl);
+        if (existingRow.user_email) {
+          await patchRow(`user_tracker_profiles?email=eq.${encodeURIComponent(existingRow.user_email)}`, free);
+        }
       }
       await sendTelegramMessage(
         adminId,
-        `⚠️ Order <code>${escapeHtml(orderId)}</code> was activated, but its payment is now <b>${escapeHtml(paymentStatus)}</b>. VIP access has been revoked.`,
+        `⚠️ Order <code>${escapeHtml(orderId)}</code> was activated, but its payment is now <b>${escapeHtml(paymentStatus)}</b>. ` +
+          (keepsVip
+            ? `Its ${parsedMeta.durationDays} days were removed; VIP from earlier payments runs until ${next.expires_at.slice(0, 10)}.`
+            : "VIP access has been revoked."),
         botToken,
         fetchImpl
       );
-      return { handled: true, status: "revoked", order_id: orderId };
+      return { handled: true, status: "revoked", order_id: orderId, expires_at: next.expires_at };
     }
     return { handled: true, status: "already_fulfilled", order_id: orderId };
   }
 
   const expectedMinUsd = getExpectedMinPriceUsd(orderId, existingRow);
   const isPaid = isPaymentSufficient(ipnPayload, paymentStatus, expectedMinUsd);
-  if (isPaid && !isClaim) {
-    // Status webhooks can arrive together; only one may add days to the subscription
-    const hasLiveRedis = Boolean(
-      String(env?.UPSTASH_REDIS_REST_URL || "").trim() &&
-      String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim() &&
-      String(env?.UPSTASH_REDIS_REST_URL || "").trim().toLowerCase() !== "placeholder" &&
-      String(env?.UPSTASH_REDIS_REST_TOKEN || "").trim().toLowerCase() !== "placeholder"
-    );
-    const lockKey = `ratepath:order_lock:${orderId}`;
-    const lockRes = await upstashCmd(env, ["INCR", lockKey], fetchImpl);
-    if (hasLiveRedis && lockRes === null) {
-      return { handled: false, status: "in_progress", order_id: orderId };
-    }
-    const holders = Number(lockRes || 0);
-    await upstashCmd(env, ["EXPIRE", lockKey, "120"], fetchImpl);
-    if (holders > 1) return { handled: false, status: "in_progress", order_id: orderId };
-  }
   let inviteLink = existingRow?.invite_link_issued || null;
   let expiresAt = existingRow?.expires_at || null;
 
   const tgUserId =
     String(existingRow?.telegram_user_id || parsedMeta.telegramUserId || "").trim() || null;
 
-  // Detect preferred language from Redis profile if not stored on subscription row
-  let cachedRedisProfile = null;
-  if (tgUserId) {
-    const rawCached = await upstashCmd(env, ["GET", `${TG_USER_REDIS_PREFIX}${tgUserId}`], fetchImpl);
-    if (typeof rawCached === "string" && rawCached.trim()) {
-      try {
-        cachedRedisProfile = JSON.parse(rawCached);
-      } catch {
-        cachedRedisProfile = null;
-      }
-    }
-  }
+  const cachedRedisProfile = tgUserId ? await loadStoredProfile(tgUserId, env, supa, fetchImpl) : null;
 
   const lang =
     existingRow?.lang === "en" || cachedRedisProfile?.lang === "en" ? "en" : "ar";
@@ -378,39 +395,41 @@ export async function processNowPaymentsIpn(ipnPayload, env, fetchImpl = fetch, 
   }
 
   if (hasSupa) {
+    // Every reader treats "confirmed" / "finished" as an active subscription, so a short payment never gets them
+    let storedStatus = paymentStatus || "waiting";
+    if (isPaid && paymentStatus !== "finished") storedStatus = "confirmed";
+    if (!isPaid && COMPLETED_STATUSES.has(paymentStatus)) storedStatus = "partially_paid";
     const patchBody = {
-      // "confirmed" is what every reader treats as an active subscription
-      payment_status: isPaid && paymentStatus !== "finished" ? "confirmed" : paymentStatus || "waiting",
+      payment_status: storedStatus,
       payment_id: paymentId || existingRow?.payment_id || null,
       // Omitted when unknown so a claim made meanwhile is not erased
       ...(tgUserId ? { telegram_user_id: tgUserId } : {}),
       invite_link_issued: inviteLink,
       expires_at: expiresAt,
     };
-    try {
-      if (existingRow) {
-        await fetchImpl(
-          `${restBase}/vip_subscriptions?order_id=eq.${encodeURIComponent(orderId)}`,
-          {
-            method: "PATCH",
-            headers: { ...supaHeaders, Prefer: "return=minimal" },
-            body: JSON.stringify(patchBody),
-          }
-        );
-      } else {
-        await fetchImpl(`${restBase}/vip_subscriptions`, {
-          method: "POST",
-          headers: { ...supaHeaders, Prefer: "return=minimal" },
-          body: JSON.stringify({
-            order_id: orderId,
-            amount_usd: Number.isFinite(priceAmount) ? priceAmount : 5,
-            plan_tier: resolvedTier,
-            lang,
-            ...patchBody,
-          }),
-        });
-      }
+    let saved;
+    if (existingRow) {
+      // Status webhooks can arrive together; only the first to complete the order may add days
+      saved = await patchOrder(isClaim ? "" : "&payment_status=not.in.(finished,confirmed)", patchBody);
+    } else {
+      const resp = await fetchImpl(`${restBase}/vip_subscriptions`, {
+        method: "POST",
+        headers: { ...supaHeaders, Prefer: "return=minimal" },
+        body: JSON.stringify({
+          order_id: orderId,
+          amount_usd: Number.isFinite(priceAmount) ? priceAmount : 5,
+          plan_tier: resolvedTier,
+          lang,
+          ...patchBody,
+        }),
+      });
+      // `order_id` is unique: 409 means another webhook stored it first
+      if (!resp.ok && resp.status !== 409) throw new Error(`order_insert_failed_${resp.status}`);
+      saved = resp.ok;
+    }
+    if (isPaid && !saved) return { handled: false, status: "in_progress", order_id: orderId };
 
+    try {
       // Sync active paid tier into user_tracker_profiles & telegram_bot_users when paid
       if (isPaid) {
         if (existingRow?.user_email) {

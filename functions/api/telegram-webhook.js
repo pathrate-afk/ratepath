@@ -2658,8 +2658,8 @@ async function claimWebOrder(orderId, userId, env, fetchImpl) {
     if (!resp.ok) return { status: "unavailable" };
     const row = (await resp.json())?.[0];
     if (!row || String(row.telegram_user_id) !== uid) return { status: "invalid" };
-    // Expire unclaimed web order links after 7 days
-    if (row.created_at && Date.now() - Date.parse(row.created_at) > 7 * 86400 * 1000) {
+    // A paid order can be claimed for as long as its subscription runs
+    if (row.payment_status === "expired" || Date.parse(row.expires_at || "") <= Date.now()) {
       return { status: "invalid" };
     }
     if (!["finished", "confirmed"].includes(row.payment_status)) return { status: "pending" };

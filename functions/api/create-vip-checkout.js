@@ -278,7 +278,7 @@ async function checkCheckoutRateLimit(request, env) {
       headers: { Authorization: `Bearer ${redisToken}`, "Content-Type": "application/json" },
       body: JSON.stringify([["INCR", key], ["EXPIRE", key, 600]]),
     }, 1500));
-    if (!resp.ok) return { allowed: false, unavailable: true };
+    if (!resp.ok) return { allowed: true };
     const data = await resp.json();
     const count = Number(data?.[0]?.result);
     if (Number.isFinite(count) && count > CHECKOUT_RATE_LIMIT_MAX_10M) {
@@ -286,7 +286,8 @@ async function checkCheckoutRateLimit(request, env) {
     }
     return { allowed: true };
   } catch {
-    return { allowed: false, unavailable: true };
+    // Fail open: a Redis outage must not stop sales
+    return { allowed: true };
   }
 }
 
@@ -310,8 +311,8 @@ export async function onRequestPost(context) {
 
   const rl = await checkCheckoutRateLimit(request, env);
   if (!rl.allowed) {
-    return new Response(JSON.stringify({ ok: false, error: rl.unavailable ? "rate_limiter_unavailable" : "checkout_rate_limited" }), {
-      status: rl.unavailable ? 503 : 429,
+    return new Response(JSON.stringify({ ok: false, error: "checkout_rate_limited" }), {
+      status: 429,
       headers: { ...JSON_HEADERS, "Retry-After": "60" },
     });
   }
