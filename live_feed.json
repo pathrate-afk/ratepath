@@ -1,0 +1,290 @@
+{
+  "meta": {
+    "platform": "RatePath",
+    "platform_ar": "ريت باث",
+    "schema_version": "1.0.0",
+    "generated_at": "2027-01-02T17:20:59Z",
+    "ai_mode": "deterministic_fallback",
+    "status": "healthy"
+  },
+  "fiat": {
+    "base": "USD",
+    "updated_at": "2027-01-02T17:20:57Z",
+    "source": "open.er-api.com",
+    "rates": {
+      "EUR": {
+        "units_per_usd": "0.9468",
+        "usd_per_unit": "1.0561",
+        "pair_label": "EUR/USD",
+        "display_rate": "1.0561"
+      },
+      "GBP": {
+        "units_per_usd": "0.7881",
+        "usd_per_unit": "1.2689",
+        "pair_label": "GBP/USD",
+        "display_rate": "1.2689"
+      },
+      "TRY": {
+        "units_per_usd": "51.8675",
+        "usd_per_unit": "0.0193",
+        "pair_label": "USD/TRY",
+        "display_rate": "51.8675"
+      },
+      "SAR": {
+        "units_per_usd": "3.7500",
+        "usd_per_unit": "0.2667",
+        "pair_label": "USD/SAR",
+        "display_rate": "3.7500"
+      },
+      "AED": {
+        "units_per_usd": "3.6725",
+        "usd_per_unit": "0.2723",
+        "pair_label": "USD/AED",
+        "display_rate": "3.6725"
+      },
+      "EGP": {
+        "units_per_usd": "53.3399",
+        "usd_per_unit": "0.0187",
+        "pair_label": "USD/EGP",
+        "display_rate": "53.3399"
+      },
+      "SYP": {
+        "units_per_usd": "142.8750",
+        "usd_per_unit": "0.0070",
+        "pair_label": "USD/SYP",
+        "display_rate": "142.8750"
+      }
+    }
+  },
+  "gold": {
+    "currency": "USD",
+    "troy_ounce_grams": "31.1034768",
+    "updated_at": "2027-01-02T17:20:57Z",
+    "source": "swissquote_xau_bbo",
+    "screen_vs_real_spread_pct": "1.28",
+    "prices": {
+      "XAU_OZ": "3575.71",
+      "GRAM_24K": "114.96",
+      "GRAM_21K": "100.59",
+      "GRAM_18K": "86.22"
+    }
+  },
+  "crypto": {
+    "quote_currency": "USD",
+    "updated_at": "2027-01-02T17:20:57Z",
+    "assets": {
+      "BTC": {
+        "symbol": "BTC",
+        "spot_price": "46959.86",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "0.00000023",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00003800",
+          "net_spread": "0.00003823",
+          "spread_bps": "0.38",
+          "annualized_spread_pct": "4.19",
+          "arbitrage_signal": "short_okx_long_bitget"
+        }
+      },
+      "ETH": {
+        "symbol": "ETH",
+        "spot_price": "1498.63",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00005898",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00002300",
+          "net_spread": "-0.00003598",
+          "spread_bps": "0.36",
+          "annualized_spread_pct": "3.94",
+          "arbitrage_signal": "short_bitget_long_okx"
+        }
+      },
+      "SOL": {
+        "symbol": "SOL",
+        "spot_price": "57.11",
+        "spot_source": "binance_vision",
+        "funding": {
+          "primary_exchange": "okx",
+          "primary_rate": "-0.00005655",
+          "secondary_exchange": "bitget",
+          "secondary_rate": "-0.00008700",
+          "net_spread": "0.00003045",
+          "spread_bps": "0.30",
+          "annualized_spread_pct": "3.33",
+          "arbitrage_signal": "short_okx_long_bitget"
+        }
+      }
+    }
+  },
+  "news": [
+    {
+      "id": "rp-74ccf19c2aca049b",
+      "published_at": "2027-01-02T16:51:48Z",
+      "source_name": "Investing.com",
+      "source_url": "https://www.investing.com/news/economy-news/uks-burnham-urges-trump-to-use-economic-pressure-on-iran-not-military-action-now-5109770",
+      "en": {
+        "title": "UK’s Burnham urges Trump to use economic pressure on Iran, not military action now",
+        "summary": "UK’s Burnham urges Trump to use economic pressure on Iran, not military action now",
+        "macro_thesis": "Calm & Steady Market: Latest updates from Investing.com suggest calm, steady movement across currencies and gold today while markets wait for new economic data."
+      },
+      "ar": {
+        "title": "ريت باث | استقرار وهدوء في السوق — قراءة في تقرير إنفستينج (Investing.com)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من إنفستينج (Investing.com) بعنوان: «UK’s Burnham urges Trump to use economic pressure on Iran, not military action now». يأتي هذا التطور بينما يتداول الذهب قرب 3575.71 دولار للأونصة والبيتكوين قرب 46959.86 دولار اليوم.",
+        "macro_thesis": "تشير التطورات الاقتصادية من إنفستينج (Investing.com) إلى حركة هادئة ومستقرة في العملات والذهب اليوم بانتظار بيانات اقتصادية جديدة."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-3ab92f907dccfadf",
+      "published_at": "2027-01-02T16:01:04Z",
+      "source_name": "Decrypt",
+      "source_url": "https://decrypt.co/385851/post-quantum-crypto-101-what-every-holder-should-know-2027",
+      "en": {
+        "title": "Post-Quantum Crypto 101: What Every Holder Should Know Heading Into 2027",
+        "summary": "Exchanges are migrating wallets, Ethereum is planning a quantum-focused upgrade, and Bitcoin developers owe the community proposals by the end of January. Here's what's actually at risk, what's being done, and what holders can do now.",
+        "macro_thesis": "Calm & Steady Market: Latest updates from Decrypt suggest calm, steady movement across currencies and gold today while markets wait for new economic data."
+      },
+      "ar": {
+        "title": "ريت باث | استقرار وهدوء في السوق — قراءة في تقرير المصدر المالي (Decrypt)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Decrypt) بعنوان: «Post-Quantum Crypto 101: What Every Holder Should Know Heading Into 2027». يأتي هذا التطور بينما يتداول الذهب قرب 3575.71 دولار للأونصة والبيتكوين قرب 46959.86 دولار اليوم.",
+        "macro_thesis": "تشير التطورات الاقتصادية من Decrypt إلى حركة هادئة ومستقرة في العملات والذهب اليوم بانتظار بيانات اقتصادية جديدة."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-389f008283076685",
+      "published_at": "2027-01-02T10:16:13Z",
+      "source_name": "Investing Commodities",
+      "source_url": "https://www.investing.com/news/commodities-news/oillinked-crypto-futures-surge-on-hyperliquid-after-usisrael-strikes-on-iran-5109740",
+      "en": {
+        "title": "Oil-linked crypto futures surge on Hyperliquid after US-Israel strikes on Iran",
+        "summary": "Oil-linked crypto futures surge on Hyperliquid after US-Israel strikes on Iran",
+        "macro_thesis": "Calm & Steady Market: Latest updates from Investing Commodities suggest calm, steady movement across currencies and gold today while markets wait for new economic data."
+      },
+      "ar": {
+        "title": "ريت باث | استقرار وهدوء في السوق — قراءة في تقرير المصدر المالي (Investing Commodities)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Investing Commodities) بعنوان: «Oil-linked crypto futures surge on Hyperliquid after US-Israel strikes on Iran». يأتي هذا التطور بينما يتداول الذهب قرب 3575.71 دولار للأونصة والبيتكوين قرب 46959.86 دولار اليوم.",
+        "macro_thesis": "تشير التطورات الاقتصادية من Investing Commodities إلى حركة هادئة ومستقرة في العملات والذهب اليوم بانتظار بيانات اقتصادية جديدة."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "neutral",
+        "ETH": "neutral",
+        "SOL": "neutral"
+      },
+      "confidence_score": 68,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-0e559ac4f15cfb7d",
+      "published_at": "2027-01-02T08:51:00Z",
+      "source_name": "CoinTelegraph",
+      "source_url": "https://cointelegraph.com/news/december-crypto-hack-losses-fall-25-to-206m-peckshield-says?utm_source=rss_feed&utm_medium=rss&utm_campaign=rss_partner_inbound",
+      "en": {
+        "title": "December crypto hack losses fall 25% to $206M, PeckShield says",
+        "summary": "Security firm said Coinbase’s Christmas Day hack was December’s biggest case at about $80 million, though the company put the loss higher.",
+        "macro_thesis": "Pressure on Digital Currencies: Cautious headlines from CoinTelegraph point to selling pressure and softer sentiment across Bitcoin and major digital currencies today."
+      },
+      "ar": {
+        "title": "ريت باث | ضغط وتراجع في العملات الرقمية — قراءة في تقرير المصدر المالي (CoinTelegraph)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (CoinTelegraph) بعنوان: «December crypto hack losses fall 25% to $206M, PeckShield says». يأتي هذا التطور بينما يتداول الذهب قرب 3575.71 دولار للأونصة والبيتكوين قرب 46959.86 دولار اليوم.",
+        "macro_thesis": "تشير أخبار CoinTelegraph إلى ضغط بيعي وحذر واضح في بيتكوين والعملات الرقمية الرئيسية اليوم."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "neutral",
+        "EUR": "neutral",
+        "GBP": "neutral",
+        "XAU": "neutral",
+        "BTC": "bearish",
+        "ETH": "bearish",
+        "SOL": "bearish"
+      },
+      "confidence_score": 72,
+      "auditor_verified": true
+    },
+    {
+      "id": "rp-9fd9bd2f410bf3dc",
+      "published_at": "2027-01-02T05:52:37Z",
+      "source_name": "Investing Crypto",
+      "source_url": "https://www.investing.com/news/cryptocurrency-news/bitcoin-pinned-below-50k-as-2027-heralds-more-rate-pain-5109642",
+      "en": {
+        "title": "Bitcoin drops below $47,000 as Iran war escalation, Fed rate hike fears rattle",
+        "summary": "Bitcoin drops below $47,000 as Iran war escalation, Fed rate hike fears rattle",
+        "macro_thesis": "Stronger US Dollar: Updates from Investing Crypto point to stronger demand for the US dollar, which may keep pressure on gold and major currencies in the short term."
+      },
+      "ar": {
+        "title": "ريت باث | قوة في سعر الدولار الأمريكي — قراءة في تقرير المصدر المالي (Investing Crypto)",
+        "summary": "رصدت منصة ريت باث خبراً اقتصادياً من المصدر المالي (Investing Crypto) بعنوان: «Bitcoin drops below $47,000 as Iran war escalation, Fed rate hike fears rattle». يأتي هذا التطور بينما يتداول الذهب قرب 3575.71 دولار للأونصة والبيتكوين قرب 46959.86 دولار اليوم.",
+        "macro_thesis": "تشير أخبار Investing Crypto إلى قوة واضحة في الدولار الأمريكي، ما قد يضغط قليلاً على أسعار الذهب وبقية العملات الرئيسية اليوم."
+      },
+      "priced_in_warning": {
+        "active": false,
+        "severity": "low",
+        "en": "This is fresh market news that may gradually influence currency and gold prices today.",
+        "ar": "هذا خبر جديد في السوق وقد ينعكس تدريجياً على أسعار العملات والذهب خلال الساعات القادمة."
+      },
+      "assets_bias_24h": {
+        "USD": "bullish",
+        "EUR": "bearish",
+        "GBP": "bearish",
+        "XAU": "bullish",
+        "BTC": "bearish",
+        "ETH": "bearish",
+        "SOL": "bearish"
+      },
+      "confidence_score": 76,
+      "auditor_verified": true
+    }
+  ]
+}
